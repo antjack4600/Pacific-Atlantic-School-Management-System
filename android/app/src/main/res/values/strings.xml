@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pacific Atlantic School Management System</string>
+    <string name="title_activity_main">Pacific Atlantic School Management System</string>
+    <string name="package_name">com.pacificatlantic.sms</string>
+    <string name="custom_url_scheme">com.pacificatlantic.sms</string>
+</resources>

@@ -50,6 +50,10 @@
   },
   "desktopName": "pacific-atlantic-school-management-system",
   "dependencies": {
-    "exceljs": "^4.4.0"
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "^14.5.1"
   }
 }

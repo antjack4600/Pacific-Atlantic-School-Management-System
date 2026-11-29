@@ -21,3 +21,12 @@ opencode.json
 .superpowers/
 .idea/
 .vscode/
+
+# capacitor / android generated
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/
+release/

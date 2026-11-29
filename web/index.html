@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacific Atlantic School Management System</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="appbar"><img class="logo" alt="" src="assets/logo.svg" onerror="this.style.display='none'"><h1 id="appTitle">Pacific Atlantic School Management System</h1></header>
+<nav class="tabs" aria-label="Sections">
+  <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
+  <button class="tab" data-tab="roster">Roster</button>
+  <button class="tab" data-tab="classes">Classes</button>
+  <button class="tab" data-tab="attendance">Attendance</button>
+  <button class="tab" data-tab="grades">Grades</button>
+  <button class="tab" data-tab="gradebook">Gradebook</button>
+  <button class="tab" data-tab="portal">Portal</button>
+  <button class="tab" data-tab="messages">Messages</button>
+  <button class="tab" data-tab="finance">Finance</button>
+</nav>
+<main id="main">
+  <section id="dashboard" class="panel"><h2>Dashboard</h2><p class="muted">Separate project; not Pedalion. American scale (fail &lt;70; C 70–79; B 80–89; A 90–100). Local-first; no network.</p><div id="counts" class="cards" aria-live="polite"></div></section>
+</main>
+<footer class="appfoot muted">Pacific Atlantic School Management System · mobile · local · not Pedalion</footer>
+<script type="module" src="sms-shim.mjs"></script>
+<script type="module" src="renderer-mobile.js"></script>
+</body>
+</html>

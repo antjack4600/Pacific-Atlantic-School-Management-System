@@ -1,0 +1,47 @@
+// Pacific Atlantic School Management System — SERVER-ONLY grades + separate Firebase project.
+// NOT Pedalion. Deploy to a SEPARATE Firebase project. No client writes to /grades.
+// Writes happen only via trusted server (firebase-admin) / callable. (Server-only; not emulator-verified here.)
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    match /admins/{adminId} { allow read: if isOwner(adminId) || isAdmin(); allow create, update, delete: if isAdmin(); }
+    match /parents/{parentId} { allow read: if isOwner(parentId) || isAdmin(); allow create, update: if isOwner(parentId) || isAdmin(); allow delete: if isAdmin(); }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAdmin() || (isSignedIn() && request.auth.uid == userId && request.resource.data.role in ['teacher','student','parent']);
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name','email','created_at']));
+      allow delete: if isAdmin();
+    }
+
+    match /classes/{classId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
+      allow update, delete: if isAdmin() || resource.data.teacher_id == request.auth.uid;
+    }
+
+    match /subjects/{subjectId} { allow read: if true; allow create, update, delete: if isAdmin(); }
+
+    match /attendance/{attendanceId} {
+      allow read: if isAdmin() || resource.data.teacher_id == request.auth.uid || resource.data.student_id == request.auth.uid;
+      allow create, update, delete: if isAdmin(); // server-only writes recommended; relax per product need
+    }
+
+    // /grades SERVER-ONLY: no client writes; Admin SDK (trusted server) writes. Reads scoped.
+    match /grades/{gradeId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
+        || (isSignedIn() && resource.data.student_id == request.auth.uid)
+        || (isSignedIn() && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
+          && get(/databases/$(database)/documents/parents/$(request.auth.uid)).student_id == resource.data.student_id);
+      allow create, update, delete: if false; // server-only
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
