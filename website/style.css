@@ -15,3 +15,16 @@ section{background:var(--surface);border:1px solid var(--border);border-radius:v
 .muted{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1322;--surface:#121d31;--ink:#e8eef7;--muted:#a9b6cc;--border:#27344b;--navy:#1D5FBF;--navy2:#102D55}}
+
+/* extended sections */
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.8rem;color:#dbe4f3;margin:.4em 0 0}
+.stats{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stats li{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;color:#e8eef7}
+.stats strong{display:block;color:#fff;margin-bottom:4px}
+.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.nav{border-bottom:1px solid var(--border);background:var(--surface)}
+.nav .wrap{display:flex;gap:18px;flex-wrap:wrap;padding:12px 24px}
+.nav a{color:var(--navy);text-decoration:none;font-weight:600}.nav a:hover{text-decoration:underline}
+.feats li h3{margin:0 0 4px;color:var(--navy);font-size:1.02rem}
+section[id]{scroll-margin-top:80px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}

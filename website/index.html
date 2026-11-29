@@ -4,38 +4,81 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pacific Atlantic School Management System</title>
-<meta name="description" content="Pacific Atlantic School Management System — a separate, sellable Electron school management app. Not a Pedalion product. Roster, attendance, grading, gradebook.">
+<meta name="description" content="Pacific Atlantic School Management System — a separate, sellable school management app (Electron desktop + mobile + separate website). Not a Pedalion product. Roster, attendance, grading, gradebook, portals, messaging, finance. American scale; spreadsheet-compatible.">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#102D55">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+
 <header class="hero">
   <div class="wrap">
     <img class="logo" src="assets/logo.svg" alt="Pacific Atlantic School Management System logo" width="72" height="72">
+    <p class="eyebrow">School Management System</p>
     <h1>Pacific Atlantic School Management System</h1>
-    <p class="tag">A separate school management app. Roster, attendance, grading, gradebook. <strong>Not a Pedalion product.</strong></p>
-    <p class="cta"><a class="btn" href="#features">Explore features</a></p>
+    <p class="tag">Run roster, attendance, grading, gradebook, portals, messaging, and finance in one separate app. <strong>Not a Pedalion product.</strong> Electron desktop + mobile + separate website.</p>
+    <p class="cta"><a class="btn" href="#features">Explore features</a> <a class="btn ghost" href="#download">Download</a></p>
+    <ul class="stats" aria-label="At a glance">
+      <li><strong>American scale</strong>fail &lt;70; C 70–79; B 80–89; A 90–100</li>
+      <li><strong>Spreadsheet-ready</strong>XLSX + CSV gradebook export</li>
+      <li><strong>Free tier</strong>local-first; optional separate Firebase</li>
+    </ul>
   </div>
 </header>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap"><a href="#features">Features</a><a href="#portals">Portals</a><a href="#trust">Security</a><a href="#download">Download</a><a href="#about">About</a></div>
+</nav>
+
 <main id="main" class="wrap">
   <section id="features" aria-labelledby="f-h">
     <h2 id="f-h">What it does</h2>
     <ul class="feats">
-      <li><strong>Roster</strong> — students, classes, teachers.</li>
-      <li><strong>Attendance</strong> — present / absent / tardy / leave.</li>
-      <li><strong>Grading</strong> — American scale (fail &lt;70; C 70–79; B 80–89; A 90–100); single authority.</li>
-      <li><strong>Gradebook</strong> — per-student, spreadsheet-compatible data; export-ready.</li>
-      <li><strong>Separate</strong> — nothing connected to Pedalion.</li>
-      <li><strong>Local-first</strong> — offline; no secrets; secure Electron.</li>
+      <li><h3>Roster</h3><p>Students, classes, teachers, rosters; classes without a roster are a Phase-1 option.</p></li>
+      <li><h3>Attendance</h3><p>present / absent / tardy / leave; per class + student.</p></li>
+      <li><h3>Grading + gradebook</h3><p>Single <strong>American authority</strong>; caller-supplied grades ignored; per-class teacher + roster scoping; no bypass.</p></li>
+      <li><h3>Spreadsheet export</h3><p>Flat-scalar <strong>XLSX + CSV</strong>; Excel / Google Sheets / LibreOffice.</p></li>
+      <li><h3>Parent communication</h3><p>School↔parent messaging; read-only parent portal for linked child.</p></li>
+      <li><h3>Teacher↔teacher</h3><p>Staff messaging; nothing Pedalion.</p></li>
+      <li><h3>Finance</h3><p>Per-student charges / payments; totals; no payment processing.</p></li>
+      <li><h3>Separate</h3><p>Not Pedalion. Optional Pedalion score integration later with permission only.</p></li>
     </ul>
   </section>
-  <section aria-labelledby="app-h">
-    <h2 id="app-h">The app</h2>
-    <p>Downloadable Electron desktop app. Click the icon on your Desktop to open. (Separate website; separate project; optional later Pedalion score integration with permission.)</p>
+
+  <section id="portals" aria-labelledby="p-h">
+    <h2 id="p-h">Teacher / student / parent portals</h2>
+    <ul class="feats">
+      <li><h3>Teacher</h3><p>Own classes, roster, attendance, own grades; grade entry.</p></li>
+      <li><h3>Student</h3><p>Own grades + attendance; read-only.</p></li>
+      <li><h3>Parent</h3><p>Linked child only; read-only; parent communication.</p></li>
+      <li><h3>Admin</h3><p>Full; server-authoritative roles.</p></li>
+    </ul>
+  </section>
+
+  <section id="trust" aria-labelledby="t-h">
+    <h2 id="t-h">Security &amp; trust</h2>
+    <ul class="feats">
+      <li><h3>Local-first</h3><p>Offline; no network; no secrets in app; no remote content.</p></li>
+      <li><h3>Secure Electron</h3><p>contextIsolation; no nodeIntegration; sandbox; CSP; minimal preload; no client-auth forwarding.</p></li>
+      <li><h3>Trusted backend (optional)</h3><p>Separate Firebase project (not Pedalion); verified token; role server-side; <strong>`/grades` server-only</strong>; service account `chmod 600` never printed; free tier.</p></li>
+      <li><h3>Single authority</h3><p>American grading; denormalized re-validation; no grade path bypasses.</p></li>
+    </ul>
+  </section>
+
+  <section id="download" aria-labelledby="d-h">
+    <h2 id="d-h">Download</h2>
+    <p>Separate <strong>Electron desktop</strong> app (Linux / Windows / macOS targets) + <strong>Capacitor mobile</strong> + this separate website. Click on your Desktop to open.</p>
+    <p class="muted">Sellable-shaped; no payment required for free local use. Not a Pedalion product. (License/legal review before selling.)</p>
+  </section>
+
+  <section id="about" aria-labelledby="a-h">
+    <h2 id="a-h">About</h2>
+    <p><strong>Pacific Atlantic School Management System</strong> — separate project; not Pedalion Edtech. Built accessibly + responsively. Optional Pedalion integration later with explicit permission only.</p>
   </section>
 </main>
-<footer class="wrap muted">Pacific Atlantic School Management System · separate project · not Pedalion</footer>
+
+<footer class="wrap muted appfoot">Pacific Atlantic School Management System · separate project · not Pedalion · local-first</footer>
 </body>
 </html>
