@@ -116,6 +116,18 @@ function renderPortal(p) {
     <h3>Attendance</h3><ul>${p.attendance.map((a)=>`<li>${escapeHtml(a.student_id)} · ${escapeHtml(a.status)} · ${escapeHtml(a.taken_at ?? '')}</li>`).join('')||'<li class="muted">none</li>'}</ul>`;
 }
 
+// messages + finance
+const messageForm = document.querySelector('#messageForm');
+if (messageForm) messageForm.addEventListener('submit', async (e) => { e.preventDefault(); const fd=Object.fromEntries(new FormData(e.target).entries()); try { await window.sms.sendMessage(fd); e.target.reset(); await refreshMessages(); } catch (err) { showError(err); } });
+const financeForm = document.querySelector('#financeForm');
+if (financeForm) financeForm.addEventListener('submit', async (e) => { e.preventDefault(); const fd=Object.fromEntries(new FormData(e.target).entries()); fd.amount=Number(fd.amount); try { await window.sms.createFinance(fd); e.target.reset(); await refreshFinance(); } catch (err) { showError(err); } });
+
+async function refreshMessages() { try { const { messages } = await window.sms.getMessages({}); const ul=document.querySelector('#messagesBody'); if(ul) ul.innerHTML=messages.map((m)=>`<li><strong>${escapeHtml(m.from)}→${escapeHtml(m.to)}</strong> ${escapeHtml(m.subject||'')}: ${escapeHtml(m.body)}</li>`).join('')||'<li class="muted">No messages.</li>'; } catch {} }
+async function refreshFinance() { try { const { records, totals } = await window.sms.getFinance({}); const t=document.querySelector('#financeTotals'); if(t) t.textContent=`Charged ${totals.charged} · Paid ${totals.paid} · Balance ${totals.balance}`; const body=document.querySelector('#financeBody'); if(body) body.innerHTML=records.map((r)=>`<tr><td>${escapeHtml(r.student_id)}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.amount)}</td><td>${escapeHtml(r.category ?? '')}</td><td>${escapeHtml(r.term ?? '')}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">No records.</td></tr>'; } catch {} }
+
+// tab hooks for messages/finance
+document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); }));
+
 const attForm = document.querySelector('#attendanceForm');
 if (attForm) attForm.addEventListener('submit', async (e) => {
   e.preventDefault();

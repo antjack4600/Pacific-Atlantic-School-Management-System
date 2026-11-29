@@ -10,6 +10,8 @@ import { createGradeStore } from '../../sms/sms-store.mjs';
 import { isValidAttendance, ATTENDANCE_STATUSES } from '../../sms/sms-types.mjs';
 import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 import { buildPortal } from '../portals.mjs';
+import { createMessage, messagesFor } from '../messaging.mjs';
+import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -221,6 +223,33 @@ function registerIpc() {
     const parent = { parent_id, student_id: requireString(data.student_id, 'student_id'), name: typeof data.name === 'string' ? data.name : undefined };
     await db.collection('parents').doc(parent_id).set(parent);
     return parent;
+  });
+
+  ipcMain.handle('sms:sendMessage', async (_e, data = {}) => {
+    const m = createMessage(data);
+    await db.collection('messages').doc(m.message_id).set(m);
+    return m;
+  });
+
+  ipcMain.handle('sms:getMessages', async (_e, args = {}) => {
+    const snap = await db.collection('messages').get();
+    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+    const uid = typeof args.uid === 'string' ? args.uid : null;
+    return { messages: uid ? messagesFor(uid, rows) : rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) };
+  });
+
+  ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
+    const r = createFinanceRecord(data);
+    await db.collection('finance').doc(r.record_id).set(r);
+    return r;
+  });
+
+  ipcMain.handle('sms:getFinance', async (_e, args = {}) => {
+    const snap = await db.collection('finance').get();
+    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+    const student_id = typeof args.student_id === 'string' ? args.student_id : null;
+    const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
+    return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null };
   });
 
   ipcMain.handle('sms:getPortal', async (_e, args = {}) => {

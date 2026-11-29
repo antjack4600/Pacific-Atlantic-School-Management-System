@@ -23,6 +23,8 @@
   <button class="tab" data-tab="grades">Grades</button>
   <button class="tab" data-tab="gradebook">Gradebook</button>
   <button class="tab" data-tab="portal">Portal</button>
+  <button class="tab" data-tab="messages">Messages</button>
+  <button class="tab" data-tab="finance">Finance</button>
 </nav>
 
 <main id="main">
@@ -103,6 +105,35 @@
       <button type="submit">Open portal</button>
     </form>
     <div id="portalView" aria-live="polite"></div>
+  </section>
+  <section id="messages" class="panel" hidden aria-labelledby="msg-h">
+    <h2 id="msg-h">Messages</h2>
+    <p class="muted">Parent communication + teacher↔teacher. Local; no external send. (Not Pedalion.)</p>
+    <form id="messageForm" class="inline-form">
+      <label>From <input name="from" required autocomplete="off"></label>
+      <label>To <input name="to" required autocomplete="off"></label>
+      <label>Kind <select name="kind"><option value="parent">parent</option><option value="teacher">teacher</option></select></label>
+      <label>Child <input name="student_id" autocomplete="off"></label>
+      <label>Subject <input name="subject" autocomplete="off"></label>
+      <label>Message <input name="body" required autocomplete="off"></label>
+      <button type="submit">Send</button>
+    </form>
+    <ul id="messagesBody"></ul>
+  </section>
+
+  <section id="finance" class="panel" hidden aria-labelledby="fin-h">
+    <h2 id="fin-h">Finance</h2>
+    <p class="muted">Per-student charges/payments; totals. No payment processing. (Not Pedalion.)</p>
+    <form id="financeForm" class="inline-form">
+      <label>Student ID <input name="student_id" required autocomplete="off"></label>
+      <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option></select></label>
+      <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
+      <label>Category <input name="category" autocomplete="off"></label>
+      <label>Term <input name="term" autocomplete="off"></label>
+      <button type="submit">Add</button>
+    </form>
+    <p id="financeTotals" class="muted"></p>
+    <div class="table-wrap"><table class="table"><caption>Finance</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th></tr></thead><tbody id="financeBody"></tbody></table></div>
   </section>
 </main>
 

@@ -15,5 +15,9 @@ contextBridge.exposeInMainWorld('sms', {
   exportGradebook: (format) => ipcRenderer.invoke('sms:exportGradebook', format || 'csv'),
   createParent: (data) => ipcRenderer.invoke('sms:createParent', data),
   getPortal: (args) => ipcRenderer.invoke('sms:getPortal', args || {}),
+  sendMessage: (data) => ipcRenderer.invoke('sms:sendMessage', data),
+  getMessages: (args) => ipcRenderer.invoke('sms:getMessages', args || {}),
+  createFinance: (data) => ipcRenderer.invoke('sms:createFinance', data),
+  getFinance: (args) => ipcRenderer.invoke('sms:getFinance', args || {}),
   onError: (cb) => { ipcRenderer.on('sms:error', (_e, err) => cb(err)); },
 });
