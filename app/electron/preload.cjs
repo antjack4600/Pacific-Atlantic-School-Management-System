@@ -1,0 +1,14 @@
+// Preload: expose a minimal, safe API. No node integration; no raw ipcRenderer.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('sms', {
+  appName: 'Pacific Atlantic School Management System',
+  snapshot: () => ipcRenderer.invoke('sms:snapshot'),
+  createClass: (data) => ipcRenderer.invoke('sms:createClass', data),
+  createStudent: (data) => ipcRenderer.invoke('sms:createStudent', data),
+  createTeacher: (data) => ipcRenderer.invoke('sms:createTeacher', data),
+  updateRoster: (data) => ipcRenderer.invoke('sms:updateRoster', data),
+  submitGrade: (data) => ipcRenderer.invoke('sms:submitGrade', data),
+  getGrades: (filters) => ipcRenderer.invoke('sms:getGrades', filters || {}),
+  onError: (cb) => { ipcRenderer.on('sms:error', (_e, err) => cb(err)); },
+});

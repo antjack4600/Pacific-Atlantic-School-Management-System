@@ -1,0 +1,184 @@
+// Pacific Atlantic School Management System — Electron main process.
+// Security: contextIsolation ON, nodeIntegration OFF, sandbox ON, no remote
+// content, permission requests denied, no secrets exposed, IPC validated.
+import { app, BrowserWindow, ipcMain, session } from 'electron';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import { createLocalFirestore } from '../local-firestore.mjs';
+import { createGradeStore } from '../../sms/sms-store.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const APP_NAME = 'Pacific Atlantic School Management System';
+// Single local operator. Role is server-side; never sourced from the renderer.
+const ACTOR = { uid: 'local-admin', role: 'admin' };
+
+let db;
+let store;
+let mainWindow;
+
+function dataFile() {
+  return path.join(app.getPath('userData'), 'pacific-atlantic-sms.json');
+}
+
+function logoPath() {
+  const candidates = ['logo.svg', 'logo.png', 'logo.icns', 'logo.ico', 'logo.jpeg', 'logo.jpg'];
+  for (const c of candidates) {
+    const p = path.join(app.getAppPath(), 'assets', c);
+    if (fs.existsSync(p)) return p;
+  }
+  return undefined;
+}
+
+function requireString(v, name) {
+  if (typeof v !== 'string' || v.trim().length === 0) throw new Error(`invalid-argument: ${name} required`);
+  return v.trim();
+}
+
+async function readJson(collection) {
+  const snap = await db.collection(collection).get();
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+}
+
+function safeErr(e) {
+  return { code: e?.code || 'internal', message: String(e?.message || e) };
+}
+
+async function init() {
+  app.setName(APP_NAME);
+  db = await createLocalFirestore(dataFile());
+  store = createGradeStore({ db, now: () => new Date().toISOString() });
+
+  // Deny all permission requests (no camera/mic/geolocation/notifications).
+  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+
+  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
+
+  const icon = logoPath();
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 840,
+    minWidth: 960,
+    minHeight: 640,
+    title: APP_NAME,
+    icon: icon ?? undefined,
+    backgroundColor: '#0f172a',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+    },
+  });
+
+  // Never navigate away; no new windows.
+  mainWindow.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  // SMOKE mode: verify render + IPC, capture screenshot, print, quit.
+  if (process.env.SMOKE) {
+    mainWindow.webContents.once('did-finish-load', async () => {
+      try {
+        await new Promise((r) => setTimeout(r, 800));
+        const snap = await readJson('classes');
+        const rendered = await mainWindow.webContents.executeJavaScript(`({
+          title: document.querySelector('#appTitle')?.textContent || '',
+          counts: document.querySelector('#counts')?.innerText || '',
+          appName: window.sms?.appName || ''
+        })`);
+        const img = await mainWindow.webContents.capturePage();
+        const shot = process.env.SMOKE_SHOT || path.join(app.getPath('temp'), 'pasms-smoke.png');
+        await fs.promises.writeFile(shot, img.toPNG());
+        console.log('SMOKE_RENDERED ' + JSON.stringify({ rendered, snapClasses: snap.length, shot }));
+      } catch (e) { console.log('SMOKE_ERROR ' + String(e?.message || e)); }
+      app.quit();
+    });
+  }
+
+  await mainWindow.loadFile(path.join(__dirname, 'renderer.html'));
+}
+
+function registerIpc() {
+  ipcMain.handle('sms:snapshot', async () => {
+    const [classes, students, teachers, grades] = await Promise.all([
+      readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'),
+    ]);
+    return {
+      appName: APP_NAME,
+      counts: { classes: classes.length, students: students.length, teachers: teachers.length, grades: grades.length },
+      classes, students, teachers, grades,
+    };
+  });
+
+  ipcMain.handle('sms:createClass', async (_e, data = {}) => {
+    const class_id = requireString(data.class_id ?? data.name ?? '', 'class_id or name');
+    const id = requireString(data.class_id ?? class_id, 'class_id').replace(/\s+/g, '-').toLowerCase();
+    const cls = {
+      class_id: id,
+      name: requireString(data.name ?? class_id, 'name'),
+      subject_id: requireString(data.subject_id ?? 'general', 'subject_id'),
+      teacher_id: requireString(data.teacher_id ?? 'unassigned', 'teacher_id'),
+      student_ids: Array.isArray(data.student_ids) ? data.student_ids.filter((s) => typeof s === 'string') : [],
+      grade_level: typeof data.grade_level === 'string' ? data.grade_level : undefined,
+      room: typeof data.room === 'string' ? data.room : undefined,
+    };
+    await db.collection('classes').doc(id).set(cls);
+    return cls;
+  });
+
+  ipcMain.handle('sms:createStudent', async (_e, data = {}) => {
+    const student_id = requireString(data.student_id ?? data.name ?? '', 'student_id or name');
+    const id = requireString(data.student_id ?? student_id, 'student_id').replace(/\s+/g, '-').toLowerCase();
+    const stu = {
+      student_id: id,
+      name: requireString(data.name ?? student_id, 'name'),
+      grade_level: typeof data.grade_level === 'string' ? data.grade_level : undefined,
+    };
+    await db.collection('students').doc(id).set(stu);
+    return stu;
+  });
+
+  ipcMain.handle('sms:createTeacher', async (_e, data = {}) => {
+    const teacher_id = requireString(data.teacher_id ?? data.name ?? '', 'teacher_id or name');
+    const id = requireString(data.teacher_id ?? teacher_id, 'teacher_id').replace(/\s+/g, '-').toLowerCase();
+    const t = { teacher_id: id, name: requireString(data.name ?? teacher_id, 'name'), subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined };
+    await db.collection('teachers').doc(id).set(t);
+    return t;
+  });
+
+  ipcMain.handle('sms:updateRoster', async (_e, data = {}) => {
+    const class_id = requireString(data.class_id, 'class_id');
+    const student_id = requireString(data.student_id, 'student_id');
+    const snap = await db.collection('classes').doc(class_id).get();
+    if (!snap.exists) throw new Error('not-found: class');
+    const cls = snap.data() || {};
+    const ids = Array.isArray(cls.student_ids) ? [...cls.student_ids] : [];
+    const has = ids.includes(student_id);
+    const add = data.add !== false;
+    const next = add ? (has ? ids : [...ids, student_id]) : ids.filter((x) => x !== student_id);
+    await db.collection('classes').doc(class_id).set({ ...cls, student_ids: next });
+    return { class_id, student_ids: next };
+  });
+
+  ipcMain.handle('sms:submitGrade', async (_e, data = {}) => {
+    const input = {
+      student_id: requireString(data.student_id, 'student_id'),
+      class_id: requireString(data.class_id, 'class_id'),
+      score_percent: data.score_percent,
+      subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined,
+      term: typeof data.term === 'string' ? data.term : undefined,
+    };
+    return store.submitGrade(input, ACTOR); // single grading authority; admin local actor
+  });
+
+  ipcMain.handle('sms:getGrades', async (_e, filters = {}) => store.getGrades(filters || {}, ACTOR));
+}
+
+app.whenReady().then(async () => { await init(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) init(); }); });
+
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+// Surface safe errors to renderer without leaking internals.
+process.on('uncaughtException', (err) => { try { mainWindow?.webContents.send('sms:error', safeErr(err)); } catch {} });

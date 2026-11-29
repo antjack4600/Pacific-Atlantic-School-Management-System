@@ -2,8 +2,51 @@
   "name": "pacific-atlantic-school-management-system",
   "version": "0.1.0",
   "private": true,
-  "description": "Pacific Atlantic School Management System — separate project, not a Pedalion product.",
+  "description": "Pacific Atlantic School Management System \u2014 separate project, not a Pedalion product.",
   "type": "module",
-  "scripts": { "test": "node --test tests/*.test.mjs" },
-  "license": "UNLICENSED"
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Pacific Atlantic School Management System",
+  "main": "app/electron/main.mjs",
+  "build": {
+    "appId": "com.pacificatlantic.sms",
+    "productName": "Pacific Atlantic School Management System",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "app/**",
+      "sms/**",
+      "assets/**",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education",
+      "icon": "assets/icon.png",
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "icon": "assets/icon.png"
+  },
+  "desktopName": "pacific-atlantic-school-management-system"
 }

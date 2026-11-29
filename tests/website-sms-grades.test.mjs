@@ -6,19 +6,19 @@ import assert from 'node:assert/strict';
 // The client NEVER forwards caller-supplied `auth`; a trusted server (Firebase
 // callable injecting verified context.auth) is the source of identity.
 
-test('website-sms-grades exposes submitGrade/getGrades hooks that delegate to window.PedalionSmsApi', async () => {
+test('website-sms-grades exposes submitGrade/getGrades hooks that delegate to window.PasmsApi', async () => {
   const calls = [];
   const fakeApi = {
     async submitGrade(...args) { calls.push(['submitGrade', ...args]); return { grade_id: 'g1', letter: 'B' }; },
     async getGrades(...args) { calls.push(['getGrades', ...args]); return { grades: [] }; },
   };
 
-  globalThis.window = { PedalionSmsApi: fakeApi };
+  globalThis.window = { PasmsApi: fakeApi };
 
   await import('../website-sms-grades.js');
 
-  const hook = globalThis.window.PedalionSmsGrades;
-  assert.ok(hook, 'window.PedalionSmsGrades should be exposed');
+  const hook = globalThis.window.PasmsGrades;
+  assert.ok(hook, 'window.PasmsGrades should be exposed');
 
   const saved = await hook.submitGrade({ student_id: 's1', class_id: 'c7', score_percent: 85 });
   assert.deepEqual(saved, { grade_id: 'g1', letter: 'B' });
@@ -34,13 +34,13 @@ test('website-sms-grades exposes submitGrade/getGrades hooks that delegate to wi
 test('hooks pass empty inputs through; no client auth is forwarded', async () => {
   const calls = [];
   const win = globalThis.window; // module already attached hooks
-  win.PedalionSmsApi = {
+  win.PasmsApi = {
     async submitGrade(...args) { calls.push(['submitGrade', ...args]); return {}; },
     async getGrades(...args) { calls.push(['getGrades', ...args]); return { grades: [] }; },
   };
-  win.PedalionSmsAuth = { auth: { uid: 't1' } }; // must be ignored
+  win.PasmsAuth = { auth: { uid: 't1' } }; // must be ignored
 
-  const hook = win.PedalionSmsGrades;
+  const hook = win.PasmsGrades;
 
   await hook.submitGrade({ student_id: 's1', class_id: 'c7', score_percent: 70 });
   await hook.getGrades(undefined);
