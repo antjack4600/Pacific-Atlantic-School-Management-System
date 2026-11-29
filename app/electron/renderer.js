@@ -17,6 +17,7 @@ async function refresh() {
     renderStudents();
     renderClasses();
     renderGradebook();
+    renderAttendance();
     fillGradeSelects();
   } catch (e) { showError(e); }
 }
@@ -47,6 +48,17 @@ function fillGradeSelects() {
   const students = state.students || [];
   $('#gradeClass').innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
   $('#gradeStudent').innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
+  // attendance selects
+  const attClass = document.querySelector('#attClass'); const attStudent = document.querySelector('#attStudent');
+  if (attClass) attClass.innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
+  if (attStudent) attStudent.innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
+}
+
+function renderAttendance() {
+  const body = document.querySelector('#attendanceBody');
+  if (!body) return;
+  const rows = (state.attendance || []).slice().sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
+  body.innerHTML = rows.map((a) => `<tr><td>${escapeHtml(a.student_id)}</td><td>${escapeHtml(a.class_id)}</td><td>${escapeHtml(a.status)}</td><td>${escapeHtml(a.taken_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">No attendance yet.</td></tr>`;
 }
 
 // Tabs
@@ -80,6 +92,17 @@ $('#gradeForm').addEventListener('submit', async (e) => {
     await refresh();
   } catch (err) { $('#gradeResult').textContent = 'Error: ' + (err?.message || err); }
 });
+
+const attForm = document.querySelector('#attendanceForm');
+if (attForm) attForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  try { await window.sms.createAttendance(fd); await refresh(); } catch (err) { showError(err); }
+});
+
+// gradebook export
+document.querySelector('#exportCsv')?.addEventListener('click', async () => { try { await window.sms.exportGradebook('csv'); } catch (err) { showError(err); } });
+document.querySelector('#exportXlsx')?.addEventListener('click', async () => { try { await window.sms.exportGradebook('xlsx'); } catch (err) { showError(err); } });
 
 if (window.sms?.onError) window.sms.onError((err) => console.error('main error', err));
 

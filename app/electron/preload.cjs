@@ -10,5 +10,8 @@ contextBridge.exposeInMainWorld('sms', {
   updateRoster: (data) => ipcRenderer.invoke('sms:updateRoster', data),
   submitGrade: (data) => ipcRenderer.invoke('sms:submitGrade', data),
   getGrades: (filters) => ipcRenderer.invoke('sms:getGrades', filters || {}),
+  createAttendance: (data) => ipcRenderer.invoke('sms:createAttendance', data),
+  getAttendance: (filters) => ipcRenderer.invoke('sms:getAttendance', filters || {}),
+  exportGradebook: (format) => ipcRenderer.invoke('sms:exportGradebook', format || 'csv'),
   onError: (cb) => { ipcRenderer.on('sms:error', (_e, err) => cb(err)); },
 });

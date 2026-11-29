@@ -1,12 +1,14 @@
 // Pacific Atlantic School Management System — Electron main process.
 // Security: contextIsolation ON, nodeIntegration OFF, sandbox ON, no remote
 // content, permission requests denied, no secrets exposed, IPC validated.
-import { app, BrowserWindow, ipcMain, session } from 'electron';
+import { app, BrowserWindow, ipcMain, session, dialog } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { createLocalFirestore } from '../local-firestore.mjs';
 import { createGradeStore } from '../../sms/sms-store.mjs';
+import { isValidAttendance, ATTENDANCE_STATUSES } from '../../sms/sms-types.mjs';
+import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -171,6 +173,46 @@ function registerIpc() {
       term: typeof data.term === 'string' ? data.term : undefined,
     };
     return store.submitGrade(input, ACTOR); // single grading authority; admin local actor
+  });
+
+  ipcMain.handle('sms:createAttendance', async (_e, data = {}) => {
+    const rec = {
+      student_id: requireString(data.student_id, 'student_id'),
+      class_id: requireString(data.class_id, 'class_id'),
+      status: requireString(data.status, 'status'),
+      teacher_id: requireString(data.teacher_id ?? 'local-admin', 'teacher_id'),
+      recorded_by: 'local-admin',
+      taken_at: typeof data.taken_at === 'string' && data.taken_at ? data.taken_at : new Date().toISOString(),
+    };
+    if (!ATTENDANCE_STATUSES.includes(rec.status)) throw new Error(`invalid-argument: status must be ${ATTENDANCE_STATUSES.join('|')}`);
+    if (!isValidAttendance(rec)) throw new Error('invalid-argument: attendance');
+    const id = `att-${rec.class_id}-${rec.student_id}-${rec.taken_at}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    await db.collection('attendance').doc(id).set(rec);
+    return rec;
+  });
+
+  ipcMain.handle('sms:getAttendance', async (_e, filters = {}) => {
+    const snap = await db.collection('attendance').get();
+    let rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+    if (filters && filters.class_id) rows = rows.filter((r) => r.class_id === filters.class_id);
+    if (filters && filters.student_id) rows = rows.filter((r) => r.student_id === filters.student_id);
+    rows.sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
+    return { attendance: rows };
+  });
+
+  ipcMain.handle('sms:exportGradebook', async (_e, format = 'csv') => {
+    const { grades } = await store.getGrades({}, ACTOR);
+    const isXlsx = format === 'xlsx';
+    const ext = isXlsx ? 'xlsx' : 'csv';
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export gradebook',
+      defaultPath: `gradebook.${ext}`,
+      filters: [{ name: isXlsx ? 'Excel Workbook' : 'CSV', extensions: [ext] }],
+    });
+    if (res.canceled || !res.filePath) return { canceled: true };
+    const out = isXlsx ? await gradesToXlsx(grades) : gradesToCsv(grades);
+    await fs.promises.writeFile(res.filePath, out);
+    return { canceled: false, filePath: res.filePath, count: grades.length };
   });
 
   ipcMain.handle('sms:getGrades', async (_e, filters = {}) => store.getGrades(filters || {}, ACTOR));

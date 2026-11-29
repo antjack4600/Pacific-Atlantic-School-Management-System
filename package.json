@@ -2,7 +2,7 @@
   "name": "pacific-atlantic-school-management-system",
   "version": "0.1.0",
   "private": true,
-  "description": "Pacific Atlantic School Management System \u2014 separate project, not a Pedalion product.",
+  "description": "Pacific Atlantic School Management System — separate project, not a Pedalion product.",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
@@ -48,5 +48,8 @@
     },
     "icon": "assets/icon.png"
   },
-  "desktopName": "pacific-atlantic-school-management-system"
+  "desktopName": "pacific-atlantic-school-management-system",
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
 }

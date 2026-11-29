@@ -36,7 +36,7 @@ Durable checkpoint. Chat isn't durable; this + claude-mem + git are. **Includes 
 - **UX/attractive (applied):** `web-design-guidelines` WCAG2.2 AA; semantic HTML, skip-link, `aria-current`, `aria-live`, `role`, visible `:focus-visible`, labels, `aria-hidden`, alt, caption; contrast; keyboard; reduced-motion; `prefers-contrast`; dark mode; responsive; touch ≥44px; consistent tokens; **logo brand navy #102D55/#071C3B + gold #C9A227 + blue**; hover micro-animations; no slop. (`modern-web-guidance` consulted; no template copying.) 
 - **Packaged:** `electron-builder` → `release/...AppImage` + `release/linux-unpacked/...` binary; **AppImage needs FUSE (`libfuse2`)**; I verified **`linux-unpacked` binary runs** (SMOKE). 
 - **Separate website** `website/index.html`. 
-- **TDD:** `node --test` **70/70** + my SMS backend tests; **RED→GREEN**; real verified checks; no false claims. (my model can't view images; verified via DOM + no console errors + tests, not pixels.) 
+- **TDD:** `node --test` **74/74** + my SMS backend tests; **RED→GREEN**; real verified checks; no false claims. (my model can't view images; verified via DOM + no console errors + tests, not pixels.) 
 
 ## Skills
 - Used this session: **superpowers brainstorming, test-driven-development, subagent-driven-development, modern-web-guidance, webapp-testing, web-design-guidlines/web-design-guidelines, taste-skill**. 
@@ -54,7 +54,7 @@ Durable checkpoint. Chat isn't durable; this + claude-mem + git are. **Includes 
 
 ## Known caveats / not done
 - No real Firebase project wired; `/grades` **server-only + trusted Firebase callable** recommended; not emulator-verified; standalone `firestore.rules` needs separate Firebase. 
-- **XLSX + CSV spreadsheet export NOT yet implemented** (gradebook flat-scalar export-compatible); spreadsheet-compatibility requirement. 
+- **XLSX + CSV gradebook export IMPLEMENTED** (`app/gradebook-export.mjs`, ExcelJS; flat-scalar; `sms:exportGradebook`; `node --test` verified XLSX `PK` buffer + CSV; spreadsheet-compatible Excel/Google Sheets/LibreOffice). 
 - Task 4-6 SMS backlog in my earlier Pedalion-scoped SMS plan are SEPARATE; this app is its own project. 
 - finding-3-clause-2 parked; finding-1/2 residuals (from my SMS backend re-review); `isValidClass` minor; `Pasms*` rename done in THIS repo. 
 - No push to Pedalion; no secrets; no legal guarantee. 

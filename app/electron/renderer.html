@@ -57,7 +57,16 @@
 
   <section id="attendance" class="panel" hidden aria-labelledby="attendance-h">
     <h2 id="attendance-h">Attendance</h2>
-    <p class="muted">Attendance records use <code>present | absent | tardy | leave</code>. (Backend `/attendance` shape ready; UI marking in progress.)</p>
+    <form id="attendanceForm" class="inline-form">
+      <label>Class <select name="class_id" id="attClass" required></select></label>
+      <label>Student <select name="student_id" id="attStudent" required></select></label>
+      <label>Status <select name="status" required>
+        <option value="present">present</option><option value="absent">absent</option><option value="tardy">tardy</option><option value="leave">leave</option>
+      </select></label>
+      <button type="submit">Mark attendance</button>
+    </form>
+    <p class="muted">Statuses: <code>present | absent | tardy | leave</code>.</p>
+    <div class="table-wrap"><table class="table"><caption>Attendance</caption><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>When</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
   </section>
 
   <section id="grades" class="panel" hidden aria-labelledby="grades-h">
@@ -75,6 +84,8 @@
 
   <section id="gradebook" class="panel" hidden aria-labelledby="gradebook-h">
     <h2 id="gradebook-h">Gradebook</h2>
+    <p class="inline-form"><button type="button" id="exportCsv">Export CSV</button> <button type="button" id="exportXlsx">Export XLSX</button></p>
+    <p class="muted">Spreadsheet-compatible (Excel / Google Sheets / LibreOffice); flat scalar cells.</p>
     <div class="table-wrap"><table class="table"><caption>Grades</caption><thead><tr><th>Student</th><th>Subject</th><th>%</th><th>Letter</th><th>Passed</th><th>Term</th><th>When</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
   </section>
 </main>
