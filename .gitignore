@@ -40,3 +40,7 @@ website/Key/
 *firebase-adminsdk*.json
 **/*firebase-adminsdk*.json
 *.pem
+
+*.odt
+**/*.odt
+Web API Key.odt
