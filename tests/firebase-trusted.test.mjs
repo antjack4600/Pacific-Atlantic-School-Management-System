@@ -5,7 +5,7 @@ import { initFirebaseAdmin, createTrustedSmsApi, resolveTrustedActor } from '../
 test('initFirebaseAdmin requires serviceAccountPath + projectId; never reads/prints without path', () => {
   assert.throws(() => initFirebaseAdmin({}), /serviceAccountPath required/);
   assert.throws(() => initFirebaseAdmin({ serviceAccountPath: '/x' }), /projectId required/);
-  assert.throws(() => initFirebaseAdmin({ serviceAccountPath: '/x', projectId: 'not-pedalion' }), (e) => e.code === 'ENOENT' || true); // path read attempted; secrets not printed
+  assert.throws(() => initFirebaseAdmin({ serviceAccountPath: '/nonexistent/key.json', projectId: 'not-pedalion' })); // path read attempted; secrets not printed
 });
 
 test('createTrustedSmsApi requires adminApp + db; exposes submitGrade/getGrades; appName not Pedalion', () => {
