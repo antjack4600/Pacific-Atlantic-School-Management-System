@@ -23,245 +23,245 @@ let store;
 let mainWindow;
 
 function dataFile() {
-  return path.join(app.getPath('userData'), 'pacific-atlantic-sms.json');
+ return path.join(app.getPath('userData'), 'pacific-atlantic-sms.json');
 }
 
 function logoPath() {
-  const candidates = ['logo.svg', 'logo.png', 'logo.icns', 'logo.ico', 'logo.jpeg', 'logo.jpg'];
-  for (const c of candidates) {
-    const p = path.join(app.getAppPath(), 'assets', c);
-    if (fs.existsSync(p)) return p;
-  }
-  return undefined;
+ const candidates = ['logo.svg', 'logo.png', 'logo.icns', 'logo.ico', 'logo.jpeg', 'logo.jpg'];
+ for (const c of candidates) {
+ const p = path.join(app.getAppPath(), 'assets', c);
+ if (fs.existsSync(p)) return p;
+ }
+ return undefined;
 }
 
 function requireString(v, name) {
-  if (typeof v !== 'string' || v.trim().length === 0) throw new Error(`invalid-argument: ${name} required`);
-  return v.trim();
+ if (typeof v !== 'string' || v.trim().length === 0) throw new Error(`invalid-argument: ${name} required`);
+ return v.trim();
 }
 
 async function readJson(collection) {
-  const snap = await db.collection(collection).get();
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+ const snap = await db.collection(collection).get();
+ return snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
 }
 
 function safeErr(e) {
-  return { code: e?.code || 'internal', message: String(e?.message || e) };
+ return { code: e?.code || 'internal', message: String(e?.message || e) };
 }
 
 async function init() {
-  app.setName(APP_NAME);
-  db = await createLocalFirestore(dataFile());
-  store = createGradeStore({ db, now: () => new Date().toISOString() });
+ app.setName(APP_NAME);
+ db = await createLocalFirestore(dataFile());
+ store = createGradeStore({ db, now: () => new Date().toISOString() });
 
-  // Deny all permission requests (no camera/mic/geolocation/notifications).
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+ // Deny all permission requests (no camera/mic/geolocation/notifications).
+ session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 
-  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
+ registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
 
-  const icon = logoPath();
-  mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 840,
-    minWidth: 960,
-    minHeight: 640,
-    title: APP_NAME,
-    icon: icon ?? undefined,
-    backgroundColor: '#0f172a',
-    autoHideMenuBar: true,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-    },
-  });
+ const icon = logoPath();
+ mainWindow = new BrowserWindow({
+ width: 1280,
+ height: 840,
+ minWidth: 960,
+ minHeight: 640,
+ title: APP_NAME,
+ icon: icon ?? undefined,
+ backgroundColor: '#0f172a',
+ autoHideMenuBar: true,
+ webPreferences: {
+ preload: path.join(__dirname, 'preload.cjs'),
+ contextIsolation: true,
+ nodeIntegration: false,
+ sandbox: true,
+ webSecurity: true,
+ },
+ });
 
-  // Never navigate away; no new windows.
-  mainWindow.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+ // Never navigate away; no new windows.
+ mainWindow.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+ mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
-  // SMOKE mode: verify render + IPC, capture screenshot, print, quit.
-  if (process.env.SMOKE) {
-    mainWindow.webContents.once('did-finish-load', async () => {
-      try {
-        await new Promise((r) => setTimeout(r, 800));
-        const snap = await readJson('classes');
-        const rendered = await mainWindow.webContents.executeJavaScript(`({
-          title: document.querySelector('#appTitle')?.textContent || '',
-          counts: document.querySelector('#counts')?.innerText || '',
-          appName: window.sms?.appName || ''
-        })`);
-        const img = await mainWindow.webContents.capturePage();
-        const shot = process.env.SMOKE_SHOT || path.join(app.getPath('temp'), 'pasms-smoke.png');
-        await fs.promises.writeFile(shot, img.toPNG());
-        console.log('SMOKE_RENDERED ' + JSON.stringify({ rendered, snapClasses: snap.length, shot }));
-      } catch (e) { console.log('SMOKE_ERROR ' + String(e?.message || e)); }
-      app.quit();
-    });
-  }
+ // SMOKE mode: verify render + IPC, capture screenshot, print, quit.
+ if (process.env.SMOKE) {
+ mainWindow.webContents.once('did-finish-load', async () => {
+ try {
+ await new Promise((r) => setTimeout(r, 800));
+ const snap = await readJson('classes');
+ const rendered = await mainWindow.webContents.executeJavaScript(`({
+ title: document.querySelector('#appTitle')?.textContent || '',
+ counts: document.querySelector('#counts')?.innerText || '',
+ appName: window.sms?.appName || ''
+ })`);
+ const img = await mainWindow.webContents.capturePage();
+ const shot = process.env.SMOKE_SHOT || path.join(app.getPath('temp'), 'pasms-smoke.png');
+ await fs.promises.writeFile(shot, img.toPNG());
+ console.log('SMOKE_RENDERED ' + JSON.stringify({ rendered, snapClasses: snap.length, shot }));
+ } catch (e) { console.log('SMOKE_ERROR ' + String(e?.message || e)); }
+ app.quit();
+ });
+ }
 
-  await mainWindow.loadFile(path.join(__dirname, 'renderer.html'));
+ await mainWindow.loadFile(path.join(__dirname, 'renderer.html'));
 }
 
 function registerIpc() {
-  ipcMain.handle('sms:snapshot', async () => {
-    const [classes, students, teachers, grades] = await Promise.all([
-      readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'),
-    ]);
-    return {
-      appName: APP_NAME,
-      counts: { classes: classes.length, students: students.length, teachers: teachers.length, grades: grades.length },
-      classes, students, teachers, grades,
-    };
-  });
+ ipcMain.handle('sms:snapshot', async () => {
+ const [classes, students, teachers, grades] = await Promise.all([
+ readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'),
+ ]);
+ return {
+ appName: APP_NAME,
+ counts: { classes: classes.length, students: students.length, teachers: teachers.length, grades: grades.length },
+ classes, students, teachers, grades,
+ };
+ });
 
-  ipcMain.handle('sms:createClass', async (_e, data = {}) => {
-    const class_id = requireString(data.class_id ?? data.name ?? '', 'class_id or name');
-    const id = requireString(data.class_id ?? class_id, 'class_id').replace(/\s+/g, '-').toLowerCase();
-    const cls = {
-      class_id: id,
-      name: requireString(data.name ?? class_id, 'name'),
-      subject_id: requireString(data.subject_id ?? 'general', 'subject_id'),
-      teacher_id: requireString(data.teacher_id ?? 'unassigned', 'teacher_id'),
-      student_ids: Array.isArray(data.student_ids) ? data.student_ids.filter((s) => typeof s === 'string') : [],
-      grade_level: typeof data.grade_level === 'string' ? data.grade_level : undefined,
-      room: typeof data.room === 'string' ? data.room : undefined,
-    };
-    await db.collection('classes').doc(id).set(cls);
-    return cls;
-  });
+ ipcMain.handle('sms:createClass', async (_e, data = {}) => {
+ const class_id = requireString(data.class_id ?? data.name ?? '', 'class_id or name');
+ const id = requireString(data.class_id ?? class_id, 'class_id').replace(/\s+/g, '-').toLowerCase();
+ const cls = {
+ class_id: id,
+ name: requireString(data.name ?? class_id, 'name'),
+ subject_id: requireString(data.subject_id ?? 'general', 'subject_id'),
+ teacher_id: requireString(data.teacher_id ?? 'unassigned', 'teacher_id'),
+ student_ids: Array.isArray(data.student_ids) ? data.student_ids.filter((s) => typeof s === 'string') : [],
+ grade_level: typeof data.grade_level === 'string' ? data.grade_level : undefined,
+ room: typeof data.room === 'string' ? data.room : undefined,
+ };
+ await db.collection('classes').doc(id).set(cls);
+ return cls;
+ });
 
-  ipcMain.handle('sms:createStudent', async (_e, data = {}) => {
-    const student_id = requireString(data.student_id ?? data.name ?? '', 'student_id or name');
-    const id = requireString(data.student_id ?? student_id, 'student_id').replace(/\s+/g, '-').toLowerCase();
-    const stu = {
-      student_id: id,
-      name: requireString(data.name ?? student_id, 'name'),
-      grade_level: typeof data.grade_level === 'string' ? data.grade_level : undefined,
-    };
-    await db.collection('students').doc(id).set(stu);
-    return stu;
-  });
+ ipcMain.handle('sms:createStudent', async (_e, data = {}) => {
+ const student_id = requireString(data.student_id ?? data.name ?? '', 'student_id or name');
+ const id = requireString(data.student_id ?? student_id, 'student_id').replace(/\s+/g, '-').toLowerCase();
+ const stu = {
+ student_id: id,
+ name: requireString(data.name ?? student_id, 'name'),
+ grade_level: typeof data.grade_level === 'string' ? data.grade_level : undefined,
+ };
+ await db.collection('students').doc(id).set(stu);
+ return stu;
+ });
 
-  ipcMain.handle('sms:createTeacher', async (_e, data = {}) => {
-    const teacher_id = requireString(data.teacher_id ?? data.name ?? '', 'teacher_id or name');
-    const id = requireString(data.teacher_id ?? teacher_id, 'teacher_id').replace(/\s+/g, '-').toLowerCase();
-    const t = { teacher_id: id, name: requireString(data.name ?? teacher_id, 'name'), subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined };
-    await db.collection('teachers').doc(id).set(t);
-    return t;
-  });
+ ipcMain.handle('sms:createTeacher', async (_e, data = {}) => {
+ const teacher_id = requireString(data.teacher_id ?? data.name ?? '', 'teacher_id or name');
+ const id = requireString(data.teacher_id ?? teacher_id, 'teacher_id').replace(/\s+/g, '-').toLowerCase();
+ const t = { teacher_id: id, name: requireString(data.name ?? teacher_id, 'name'), subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined };
+ await db.collection('teachers').doc(id).set(t);
+ return t;
+ });
 
-  ipcMain.handle('sms:updateRoster', async (_e, data = {}) => {
-    const class_id = requireString(data.class_id, 'class_id');
-    const student_id = requireString(data.student_id, 'student_id');
-    const snap = await db.collection('classes').doc(class_id).get();
-    if (!snap.exists) throw new Error('not-found: class');
-    const cls = snap.data() || {};
-    const ids = Array.isArray(cls.student_ids) ? [...cls.student_ids] : [];
-    const has = ids.includes(student_id);
-    const add = data.add !== false;
-    const next = add ? (has ? ids : [...ids, student_id]) : ids.filter((x) => x !== student_id);
-    await db.collection('classes').doc(class_id).set({ ...cls, student_ids: next });
-    return { class_id, student_ids: next };
-  });
+ ipcMain.handle('sms:updateRoster', async (_e, data = {}) => {
+ const class_id = requireString(data.class_id, 'class_id');
+ const student_id = requireString(data.student_id, 'student_id');
+ const snap = await db.collection('classes').doc(class_id).get();
+ if (!snap.exists) throw new Error('not-found: class');
+ const cls = snap.data() || {};
+ const ids = Array.isArray(cls.student_ids) ? [...cls.student_ids] : [];
+ const has = ids.includes(student_id);
+ const add = data.add !== false;
+ const next = add ? (has ? ids : [...ids, student_id]) : ids.filter((x) => x !== student_id);
+ await db.collection('classes').doc(class_id).set({ ...cls, student_ids: next });
+ return { class_id, student_ids: next };
+ });
 
-  ipcMain.handle('sms:submitGrade', async (_e, data = {}) => {
-    const input = {
-      student_id: requireString(data.student_id, 'student_id'),
-      class_id: requireString(data.class_id, 'class_id'),
-      score_percent: data.score_percent,
-      subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined,
-      term: typeof data.term === 'string' ? data.term : undefined,
-    };
-    return store.submitGrade(input, ACTOR); // single grading authority; admin local actor
-  });
+ ipcMain.handle('sms:submitGrade', async (_e, data = {}) => {
+ const input = {
+ student_id: requireString(data.student_id, 'student_id'),
+ class_id: requireString(data.class_id, 'class_id'),
+ score_percent: data.score_percent,
+ subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined,
+ term: typeof data.term === 'string' ? data.term : undefined,
+ };
+ return store.submitGrade(input, ACTOR); // single grading authority; admin local actor
+ });
 
-  ipcMain.handle('sms:createAttendance', async (_e, data = {}) => {
-    const rec = {
-      student_id: requireString(data.student_id, 'student_id'),
-      class_id: requireString(data.class_id, 'class_id'),
-      status: requireString(data.status, 'status'),
-      teacher_id: requireString(data.teacher_id ?? 'local-admin', 'teacher_id'),
-      recorded_by: 'local-admin',
-      taken_at: typeof data.taken_at === 'string' && data.taken_at ? data.taken_at : new Date().toISOString(),
-    };
-    if (!ATTENDANCE_STATUSES.includes(rec.status)) throw new Error(`invalid-argument: status must be ${ATTENDANCE_STATUSES.join('|')}`);
-    if (!isValidAttendance(rec)) throw new Error('invalid-argument: attendance');
-    const id = `att-${rec.class_id}-${rec.student_id}-${rec.taken_at}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-    await db.collection('attendance').doc(id).set(rec);
-    return rec;
-  });
+ ipcMain.handle('sms:createAttendance', async (_e, data = {}) => {
+ const rec = {
+ student_id: requireString(data.student_id, 'student_id'),
+ class_id: requireString(data.class_id, 'class_id'),
+ status: requireString(data.status, 'status'),
+ teacher_id: requireString(data.teacher_id ?? 'local-admin', 'teacher_id'),
+ recorded_by: 'local-admin',
+ taken_at: typeof data.taken_at === 'string' && data.taken_at ? data.taken_at : new Date().toISOString(),
+ };
+ if (!ATTENDANCE_STATUSES.includes(rec.status)) throw new Error(`invalid-argument: status must be ${ATTENDANCE_STATUSES.join('|')}`);
+ if (!isValidAttendance(rec)) throw new Error('invalid-argument: attendance');
+ const id = `att-${rec.class_id}-${rec.student_id}-${rec.taken_at}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+ await db.collection('attendance').doc(id).set(rec);
+ return rec;
+ });
 
-  ipcMain.handle('sms:getAttendance', async (_e, filters = {}) => {
-    const snap = await db.collection('attendance').get();
-    let rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
-    if (filters && filters.class_id) rows = rows.filter((r) => r.class_id === filters.class_id);
-    if (filters && filters.student_id) rows = rows.filter((r) => r.student_id === filters.student_id);
-    rows.sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
-    return { attendance: rows };
-  });
+ ipcMain.handle('sms:getAttendance', async (_e, filters = {}) => {
+ const snap = await db.collection('attendance').get();
+ let rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+ if (filters && filters.class_id) rows = rows.filter((r) => r.class_id === filters.class_id);
+ if (filters && filters.student_id) rows = rows.filter((r) => r.student_id === filters.student_id);
+ rows.sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
+ return { attendance: rows };
+ });
 
-  ipcMain.handle('sms:exportGradebook', async (_e, format = 'csv') => {
-    const { grades } = await store.getGrades({}, ACTOR);
-    const isXlsx = format === 'xlsx';
-    const ext = isXlsx ? 'xlsx' : 'csv';
-    const res = await dialog.showSaveDialog(mainWindow, {
-      title: 'Export gradebook',
-      defaultPath: `gradebook.${ext}`,
-      filters: [{ name: isXlsx ? 'Excel Workbook' : 'CSV', extensions: [ext] }],
-    });
-    if (res.canceled || !res.filePath) return { canceled: true };
-    const out = isXlsx ? await gradesToXlsx(grades) : gradesToCsv(grades);
-    await fs.promises.writeFile(res.filePath, out);
-    return { canceled: false, filePath: res.filePath, count: grades.length };
-  });
+ ipcMain.handle('sms:exportGradebook', async (_e, format = 'csv') => {
+ const { grades } = await store.getGrades({}, ACTOR);
+ const isXlsx = format === 'xlsx';
+ const ext = isXlsx ? 'xlsx' : 'csv';
+ const res = await dialog.showSaveDialog(mainWindow, {
+ title: 'Export gradebook',
+ defaultPath: `gradebook.${ext}`,
+ filters: [{ name: isXlsx ? 'Excel Workbook' : 'CSV', extensions: [ext] }],
+ });
+ if (res.canceled || !res.filePath) return { canceled: true };
+ const out = isXlsx ? await gradesToXlsx(grades) : gradesToCsv(grades);
+ await fs.promises.writeFile(res.filePath, out);
+ return { canceled: false, filePath: res.filePath, count: grades.length };
+ });
 
-  ipcMain.handle('sms:createParent', async (_e, data = {}) => {
-    const parent_id = requireString(data.parent_id ?? data.name ?? '', 'parent_id or name').replace(/\s+/g, '-').toLowerCase();
-    const parent = { parent_id, student_id: requireString(data.student_id, 'student_id'), name: typeof data.name === 'string' ? data.name : undefined };
-    await db.collection('parents').doc(parent_id).set(parent);
-    return parent;
-  });
+ ipcMain.handle('sms:createParent', async (_e, data = {}) => {
+ const parent_id = requireString(data.parent_id ?? data.name ?? '', 'parent_id or name').replace(/\s+/g, '-').toLowerCase();
+ const parent = { parent_id, student_id: requireString(data.student_id, 'student_id'), name: typeof data.name === 'string' ? data.name : undefined };
+ await db.collection('parents').doc(parent_id).set(parent);
+ return parent;
+ });
 
-  ipcMain.handle('sms:sendMessage', async (_e, data = {}) => {
-    const m = createMessage(data);
-    await db.collection('messages').doc(m.message_id).set(m);
-    return m;
-  });
+ ipcMain.handle('sms:sendMessage', async (_e, data = {}) => {
+ const m = createMessage(data);
+ await db.collection('messages').doc(m.message_id).set(m);
+ return m;
+ });
 
-  ipcMain.handle('sms:getMessages', async (_e, args = {}) => {
-    const snap = await db.collection('messages').get();
-    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
-    const uid = typeof args.uid === 'string' ? args.uid : null;
-    return { messages: uid ? messagesFor(uid, rows) : rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) };
-  });
+ ipcMain.handle('sms:getMessages', async (_e, args = {}) => {
+ const snap = await db.collection('messages').get();
+ const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+ const uid = typeof args.uid === 'string' ? args.uid : null;
+ return { messages: uid ? messagesFor(uid, rows) : rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) };
+ });
 
-  ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
-    const r = createFinanceRecord(data);
-    await db.collection('finance').doc(r.record_id).set(r);
-    return r;
-  });
+ ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
+ const r = createFinanceRecord(data);
+ await db.collection('finance').doc(r.record_id).set(r);
+ return r;
+ });
 
-  ipcMain.handle('sms:getFinance', async (_e, args = {}) => {
-    const snap = await db.collection('finance').get();
-    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
-    const student_id = typeof args.student_id === 'string' ? args.student_id : null;
-    const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
-    return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null };
-  });
+ ipcMain.handle('sms:getFinance', async (_e, args = {}) => {
+ const snap = await db.collection('finance').get();
+ const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+ const student_id = typeof args.student_id === 'string' ? args.student_id : null;
+ const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
+ return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null };
+ });
 
-  ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
-    const role = requireString(args.role, 'role');
-    const uid = requireString(args.uid, 'uid');
-    const [classes, students, teachers, grades, attendance, parents] = await Promise.all([
-      readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('parents'),
-    ]);
-    return buildPortal(role, uid, { classes, students, teachers, grades, attendance, parents });
-  });
+ ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
+ const role = requireString(args.role, 'role');
+ const uid = requireString(args.uid, 'uid');
+ const [classes, students, teachers, grades, attendance, parents] = await Promise.all([
+ readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('parents'),
+ ]);
+ return buildPortal(role, uid, { classes, students, teachers, grades, attendance, parents });
+ });
 
-  ipcMain.handle('sms:getGrades', async (_e, filters = {}) => store.getGrades(filters || {}, ACTOR));
+ ipcMain.handle('sms:getGrades', async (_e, filters = {}) => store.getGrades(filters || {}, ACTOR));
 }
 
 app.whenReady().then(async () => { await init(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) init(); }); });

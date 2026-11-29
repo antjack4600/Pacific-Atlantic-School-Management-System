@@ -12,18 +12,18 @@ const MAX_PERCENT = 100;
  * (e.g. 69.95 -> 70.0, not 69.9).
  */
 function roundTo1Decimal(value) {
-  const scaled = Number(`${value}e1`);
-  // Exponent-notation values (e.g. 1e-7) cannot be scaled through a string.
-  return (Number.isFinite(scaled) ? Math.round(scaled) : Math.round(value * 10)) / 10;
+ const scaled = Number(`${value}e1`);
+ // Exponent-notation values (e.g. 1e-7) cannot be scaled through a string.
+ return (Number.isFinite(scaled) ? Math.round(scaled) : Math.round(value * 10)) / 10;
 }
 
 function assertPercent(percent, label) {
-  if (typeof percent !== 'number' || !Number.isFinite(percent)) {
-    throw new TypeError(`${label} must be a finite number`);
-  }
-  if (percent < MIN_PERCENT || percent > MAX_PERCENT) {
-    throw new RangeError(`${label} must be between 0 and 100`);
-  }
+ if (typeof percent !== 'number' || !Number.isFinite(percent)) {
+ throw new TypeError(`${label} must be a finite number`);
+ }
+ if (percent < MIN_PERCENT || percent > MAX_PERCENT) {
+ throw new RangeError(`${label} must be between 0 and 100`);
+ }
 }
 
 /**
@@ -35,20 +35,20 @@ function assertPercent(percent, label) {
  * @returns {{ letter: 'A'|'B'|'C'|'F', passed: boolean, level: string }}
  */
 export function gradeFromPercent(percent) {
-  assertPercent(percent, 'percent');
-  const rounded = roundTo1Decimal(percent);
+ assertPercent(percent, 'percent');
+ const rounded = roundTo1Decimal(percent);
 
-  let letter;
-  if (rounded >= 90) letter = 'A';
-  else if (rounded >= 80) letter = 'B';
-  else if (rounded >= PASS_PERCENT) letter = 'C';
-  else letter = 'F';
+ let letter;
+ if (rounded >= 90) letter = 'A';
+ else if (rounded >= 80) letter = 'B';
+ else if (rounded >= PASS_PERCENT) letter = 'C';
+ else letter = 'F';
 
-  return {
-    letter,
-    passed: rounded >= PASS_PERCENT,
-    level: letter,
-  };
+ return {
+ letter,
+ passed: rounded >= PASS_PERCENT,
+ level: letter,
+ };
 }
 
 /**
@@ -58,12 +58,12 @@ export function gradeFromPercent(percent) {
  * @returns {number}
  */
 export function aggregatePercent(scores) {
-  if (!Array.isArray(scores) || scores.length === 0) {
-    throw new TypeError('scores must be a non-empty array of numbers');
-  }
-  for (const score of scores) {
-    assertPercent(score, 'each score');
-  }
-  const total = scores.reduce((sum, score) => sum + score, 0);
-  return roundTo1Decimal(total / scores.length);
+ if (!Array.isArray(scores) || scores.length === 0) {
+ throw new TypeError('scores must be a non-empty array of numbers');
+ }
+ for (const score of scores) {
+ assertPercent(score, 'each score');
+ }
+ const total = scores.reduce((sum, score) => sum + score, 0);
+ return roundTo1Decimal(total / scores.length);
 }

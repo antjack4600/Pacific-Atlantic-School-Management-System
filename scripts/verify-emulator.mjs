@@ -1,6 +1,6 @@
 // Verify Pacific Atlantic SMS trusted Firebase backend end-to-end on the FREE emulator.
 // Run WHILE `firebase emulators:start --only auth,firestore` is running in another terminal.
-// No payment. No real secrets (emulator uses a fake API key + test user). NOT Pedalion.
+// No payment. No real secrets (emulator uses a fake API key + test user). .
 // Env MUST be set before importing firebase-admin.
 process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || 'localhost:9099';
 process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8080';
@@ -13,7 +13,7 @@ const { initFirebaseAdmin, createTrustedSmsApi } = await import('../app/firebase
 const { getFirestore } = await import('firebase-admin/firestore');
 
 // 1) trusted admin. On the emulator a service account is not strictly required,
-//    but reuse my secured file if present. Never print it.
+// but reuse my secured file if present. Never print it.
 let app;
 try { app = initFirebaseAdmin({ serviceAccountPath: SERVICE_ACCOUNT, projectId: PROJECT_ID }); }
 catch { const { initializeApp } = await import('firebase-admin/app'); app = initializeApp({ projectId: PROJECT_ID }); }
@@ -23,8 +23,8 @@ const api = createTrustedSmsApi({ adminApp: app, db, now: () => '2026-11-29T00:0
 
 // 2) create a TEST user on the auth emulator + get a REAL id token (never printed)
 const signUp = await fetch(`http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email: 'admin@example.test', password: 'test-password-123', returnSecureToken: true }),
+ method: 'POST', headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ email: 'admin@example.test', password: 'test-password-123', returnSecureToken: true }),
 }).then((r) => r.json());
 
 const uid = signUp.localId;
@@ -38,8 +38,8 @@ await db.collection('classes').doc('c1').set({ class_id: 'c1', name: 'Test', sub
 
 // 4) trusted callable: verified token + server-only /grades + single grading authority
 const grade = await api.submitGrade(
-  { student_id: 's1', class_id: 'c1', score_percent: 85, letter: 'F', passed: false, level: 'F' }, // caller letter ignored
-  idToken
+ { student_id: 's1', class_id: 'c1', score_percent: 85, letter: 'F', passed: false, level: 'F' }, // caller letter ignored
+ idToken
 );
 const view = await api.getGrades({}, idToken);
 

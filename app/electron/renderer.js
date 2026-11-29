@@ -5,92 +5,92 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 function escapeHtml(v) {
-  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+ return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 let state = { classes: [], students: [], teachers: [], grades: [], counts: {} };
 
 async function refresh() {
-  try {
-    state = await window.sms.snapshot();
-    renderCounts();
-    renderStudents();
-    renderClasses();
-    renderGradebook();
-    renderAttendance();
-    fillGradeSelects();
-  } catch (e) { showError(e); }
+ try {
+ state = await window.sms.snapshot();
+ renderCounts();
+ renderStudents();
+ renderClasses();
+ renderGradebook();
+ renderAttendance();
+ fillGradeSelects();
+ } catch (e) { showError(e); }
 }
 
 function showError(e) { console.error('SMS error', e); const r = $('#gradeResult'); if (r) r.textContent = 'Error: ' + (e?.message || e); }
 
 function renderCounts() {
-  const c = state.counts || {};
-  const items = [['Classes', c.classes], ['Students', c.students], ['Teachers', c.teachers], ['Grades', c.grades]];
-  $('#counts').innerHTML = items.map(([k, v]) => `<div class="card"><div class="num">${escapeHtml(v ?? 0)}</div><div class="lbl">${escapeHtml(k)}</div></div>`).join('');
+ const c = state.counts || {};
+ const items = [['Classes', c.classes], ['Students', c.students], ['Teachers', c.teachers], ['Grades', c.grades]];
+ $('#counts').innerHTML = items.map(([k, v]) => `<div class="card"><div class="num">${escapeHtml(v ?? 0)}</div><div class="lbl">${escapeHtml(k)}</div></div>`).join('');
 }
 
 function renderStudents() {
-  $('#studentsBody').innerHTML = (state.students || []).map((s) => `<tr><td>${escapeHtml(s.student_id ?? s.id)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.grade_level ?? '')}</td></tr>`).join('') || `<tr><td colspan="3" class="muted">No students yet.</td></tr>`;
+ $('#studentsBody').innerHTML = (state.students || []).map((s) => `<tr><td>${escapeHtml(s.student_id ?? s.id)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.grade_level ?? '')}</td></tr>`).join('') || `<tr><td colspan="3" class="muted">No students yet.</td></tr>`;
 }
 
 function renderClasses() {
-  $('#classesBody').innerHTML = (state.classes || []).map((c) => `<tr><td>${escapeHtml(c.class_id ?? c.id)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.subject_id ?? '')}</td><td>${escapeHtml(c.teacher_id ?? '')}</td><td>${(c.student_ids || []).length}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">No classes yet.</td></tr>`;
+ $('#classesBody').innerHTML = (state.classes || []).map((c) => `<tr><td>${escapeHtml(c.class_id ?? c.id)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.subject_id ?? '')}</td><td>${escapeHtml(c.teacher_id ?? '')}</td><td>${(c.student_ids || []).length}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">No classes yet.</td></tr>`;
 }
 
 function renderGradebook() {
-  const rows = (state.grades || []).slice().sort((a, b) => String(b.graded_at || '').localeCompare(String(a.graded_at || '')));
-  $('#gradesBody').innerHTML = rows.map((g) => `<tr><td>${escapeHtml(g.student_id)}</td><td>${escapeHtml(g.subject_id ?? '')}</td><td>${escapeHtml(g.score_percent)}</td><td>${escapeHtml(g.letter)}</td><td>${g.passed ? 'Pass' : 'Fail'}</td><td>${escapeHtml(g.term ?? '')}</td><td>${escapeHtml(g.graded_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="7" class="muted">No grades yet.</td></tr>`;
+ const rows = (state.grades || []).slice().sort((a, b) => String(b.graded_at || '').localeCompare(String(a.graded_at || '')));
+ $('#gradesBody').innerHTML = rows.map((g) => `<tr><td>${escapeHtml(g.student_id)}</td><td>${escapeHtml(g.subject_id ?? '')}</td><td>${escapeHtml(g.score_percent)}</td><td>${escapeHtml(g.letter)}</td><td>${g.passed ? 'Pass' : 'Fail'}</td><td>${escapeHtml(g.term ?? '')}</td><td>${escapeHtml(g.graded_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="7" class="muted">No grades yet.</td></tr>`;
 }
 
 function fillGradeSelects() {
-  const classes = state.classes || [];
-  const students = state.students || [];
-  $('#gradeClass').innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
-  $('#gradeStudent').innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
-  // attendance selects
-  const attClass = document.querySelector('#attClass'); const attStudent = document.querySelector('#attStudent');
-  if (attClass) attClass.innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
-  if (attStudent) attStudent.innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
+ const classes = state.classes || [];
+ const students = state.students || [];
+ $('#gradeClass').innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
+ $('#gradeStudent').innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
+ // attendance selects
+ const attClass = document.querySelector('#attClass'); const attStudent = document.querySelector('#attStudent');
+ if (attClass) attClass.innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
+ if (attStudent) attStudent.innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
 }
 
 function renderAttendance() {
-  const body = document.querySelector('#attendanceBody');
-  if (!body) return;
-  const rows = (state.attendance || []).slice().sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
-  body.innerHTML = rows.map((a) => `<tr><td>${escapeHtml(a.student_id)}</td><td>${escapeHtml(a.class_id)}</td><td>${escapeHtml(a.status)}</td><td>${escapeHtml(a.taken_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">No attendance yet.</td></tr>`;
+ const body = document.querySelector('#attendanceBody');
+ if (!body) return;
+ const rows = (state.attendance || []).slice().sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
+ body.innerHTML = rows.map((a) => `<tr><td>${escapeHtml(a.student_id)}</td><td>${escapeHtml(a.class_id)}</td><td>${escapeHtml(a.status)}</td><td>${escapeHtml(a.taken_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">No attendance yet.</td></tr>`;
 }
 
 // Tabs
 $$('.tab').forEach((btn) => btn.addEventListener('click', () => {
-  const tab = btn.dataset.tab;
-  $$('.tab').forEach((b) => b.setAttribute('aria-current', b === btn ? 'page' : 'false'));
-  $$('.panel').forEach((p) => { p.hidden = p.id !== tab; });
+ const tab = btn.dataset.tab;
+ $$('.tab').forEach((b) => b.setAttribute('aria-current', b === btn ? 'page' : 'false'));
+ $$('.panel').forEach((p) => { p.hidden = p.id !== tab; });
 }));
 
 // Forms
 $('#studentForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  await window.sms.createStudent(Object.fromEntries(fd.entries()));
-  e.target.reset(); await refresh();
+ e.preventDefault();
+ const fd = new FormData(e.target);
+ await window.sms.createStudent(Object.fromEntries(fd.entries()));
+ e.target.reset(); await refresh();
 });
 
 $('#classForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  await window.sms.createClass(Object.fromEntries(fd.entries()));
-  e.target.reset(); await refresh();
+ e.preventDefault();
+ const fd = new FormData(e.target);
+ await window.sms.createClass(Object.fromEntries(fd.entries()));
+ e.target.reset(); await refresh();
 });
 
 $('#gradeForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = Object.fromEntries(new FormData(e.target).entries());
-  try {
-    const grade = await window.sms.submitGrade({ ...fd, score_percent: Number(fd.score_percent) });
-    $('#gradeResult').textContent = `Saved: ${grade.letter} — ${grade.passed ? 'Pass' : 'Fail'} (${grade.score_percent}%, ${grade.letter}=${grade.level})`;
-    await refresh();
-  } catch (err) { $('#gradeResult').textContent = 'Error: ' + (err?.message || err); }
+ e.preventDefault();
+ const fd = Object.fromEntries(new FormData(e.target).entries());
+ try {
+ const grade = await window.sms.submitGrade({ ...fd, score_percent: Number(fd.score_percent) });
+ $('#gradeResult').textContent = `Saved: ${grade.letter} — ${grade.passed ? 'Pass' : 'Fail'} (${grade.score_percent}%, ${grade.letter}=${grade.level})`;
+ await refresh();
+ } catch (err) { $('#gradeResult').textContent = 'Error: ' + (err?.message || err); }
 });
 
 const parentForm = document.querySelector('#parentForm');
@@ -98,22 +98,22 @@ if (parentForm) parentForm.addEventListener('submit', async (e) => { e.preventDe
 
 const portalForm = document.querySelector('#portalForm');
 if (portalForm) portalForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = Object.fromEntries(new FormData(e.target).entries());
-  try { const p = await window.sms.getPortal(fd); renderPortal(p); } catch (err) { document.querySelector('#portalView').innerHTML = `<p class="muted">Error: ${escapeHtml(err?.message||err)}</p>`; }
+ e.preventDefault();
+ const fd = Object.fromEntries(new FormData(e.target).entries());
+ try { const p = await window.sms.getPortal(fd); renderPortal(p); } catch (err) { document.querySelector('#portalView').innerHTML = `<p class="muted">Error: ${escapeHtml(err?.message||err)}</p>`; }
 });
 
 function renderPortal(p) {
-  const host = document.querySelector('#portalView');
-  if (!host) return;
-  const ro = p.readOnly ? 'read-only' : 'can edit/grade';
-  const people = (p.students || (p.student ? [p.student] : []));
-  host.innerHTML = `
-    <p class="muted">Role <strong>${escapeHtml(p.role)}</strong> · ${escapeHtml(ro)} · ${p.classes.length} class(es) · ${people.length} student(s) · ${p.grades.length} grade(s) · ${p.attendance.length} attendance</p>
-    <h3>Classes</h3><ul>${p.classes.map((c)=>`<li>${escapeHtml(c.name)} (${escapeHtml(c.class_id ?? c.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
-    <h3>Student(s)</h3><ul>${people.map((s)=>`<li>${escapeHtml(s.name)} (${escapeHtml(s.student_id ?? s.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
-    <h3>Grades</h3><ul>${p.grades.map((g)=>`<li>${escapeHtml(g.student_id)} · ${escapeHtml(g.subject_id ?? '')} · ${escapeHtml(g.score_percent)}% · <strong>${escapeHtml(g.letter)}</strong> · ${g.passed?'Pass':'Fail'}</li>`).join('')||'<li class="muted">none</li>'}</ul>
-    <h3>Attendance</h3><ul>${p.attendance.map((a)=>`<li>${escapeHtml(a.student_id)} · ${escapeHtml(a.status)} · ${escapeHtml(a.taken_at ?? '')}</li>`).join('')||'<li class="muted">none</li>'}</ul>`;
+ const host = document.querySelector('#portalView');
+ if (!host) return;
+ const ro = p.readOnly ? 'read-only' : 'can edit/grade';
+ const people = (p.students || (p.student ? [p.student] : []));
+ host.innerHTML = `
+ <p class="muted">Role <strong>${escapeHtml(p.role)}</strong> · ${escapeHtml(ro)} · ${p.classes.length} class(es) · ${people.length} student(s) · ${p.grades.length} grade(s) · ${p.attendance.length} attendance</p>
+ <h3>Classes</h3><ul>${p.classes.map((c)=>`<li>${escapeHtml(c.name)} (${escapeHtml(c.class_id ?? c.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
+ <h3>Student(s)</h3><ul>${people.map((s)=>`<li>${escapeHtml(s.name)} (${escapeHtml(s.student_id ?? s.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
+ <h3>Grades</h3><ul>${p.grades.map((g)=>`<li>${escapeHtml(g.student_id)} · ${escapeHtml(g.subject_id ?? '')} · ${escapeHtml(g.score_percent)}% · <strong>${escapeHtml(g.letter)}</strong> · ${g.passed?'Pass':'Fail'}</li>`).join('')||'<li class="muted">none</li>'}</ul>
+ <h3>Attendance</h3><ul>${p.attendance.map((a)=>`<li>${escapeHtml(a.student_id)} · ${escapeHtml(a.status)} · ${escapeHtml(a.taken_at ?? '')}</li>`).join('')||'<li class="muted">none</li>'}</ul>`;
 }
 
 // messages + finance
@@ -130,9 +130,9 @@ document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ 
 
 const attForm = document.querySelector('#attendanceForm');
 if (attForm) attForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = Object.fromEntries(new FormData(e.target).entries());
-  try { await window.sms.createAttendance(fd); await refresh(); } catch (err) { showError(err); }
+ e.preventDefault();
+ const fd = Object.fromEntries(new FormData(e.target).entries());
+ try { await window.sms.createAttendance(fd); await refresh(); } catch (err) { showError(err); }
 });
 
 // gradebook export

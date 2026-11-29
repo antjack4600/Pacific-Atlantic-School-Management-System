@@ -1,16 +1,16 @@
 # School Management System — design doc (2026-11-28)
 
 ## Intent
-Anthony's Pedalion Edtech (K-12 exam-prep platform) is expanding into a full **School Management System (SMS)** for real school use: attendance, parent communication, academic scores, grading, finance, teacher-to-teacher communication, and whatever else the school needs.
+Anthony's (K-12 exam-prep platform) is expanding into a full **School Management System (SMS)** for real school use: attendance, parent communication, academic scores, grading, finance, teacher-to-teacher communication, and whatever else the school needs.
 
-The SMS will later integrate with the Pedalion quiz platform (student quiz/homework scores automatically recorded into the grading system) and add a supplemental app where a teacher photographs/videos a student's assignment and the system records the grade automatically.
+The SMS will later integrate with the quiz platform (student quiz/homework scores automatically recorded into the grading system) and add a supplemental app where a teacher photographs/videos a student's assignment and the system records the grade automatically.
 
 Delivery target: mobile app + website + downloadable desktop app (Linux/Windows/Mac). Start with the core; expand later. Grades must live in a spreadsheet compatible with Microsoft Excel, Google Sheets, and LibreOffice.
 
 ## Requirements (as stated by Anthony)
 - Modules: student attendance; parent communication; academic scores; grading system; finance management; teacher-to-teacher communication; and everything else a school would need to function.
 - Grading system: American scale — under 70% = failing; 70–79 = C; 80–89 = B; 90–100 = A.
-- Pedalion → SMS: automatically record Pedalion student work scores into the grading system.
+- : automatically record student work scores into the grading system.
 - Supplemental app: teacher takes picture(s)/video(s) of student assignment(s) → uploads → system records grade automatically.
 - Platforms: mobile app, website, downloadable app (Linux/Windows/Mac).
 - Phase 1 = core; later phases = integration, AI grading, packaging, deploy.
@@ -23,14 +23,14 @@ Delivery target: mobile app + website + downloadable desktop app (Linux/Windows/
 - **Approach A chosen:** phased greenfield on the stack already proven in this repo — Firebase backend (repo already on Firebase), React web + Capacitor mobile (`android/` + `capacitor.config.ts` already exist), Electron desktop later; backend-for-Firebase decisions deferred to plan phase.
 - **Phase 1 (core build):** student roster; attendance tracking; score entry + American grading scale (<70 fail / 70–79 C / 80–89 B / 90–100 A); teacher/staff/student/parent portals (web-first).
 - **Phase 2:** parent communication, teacher↔teacher communication, finance management.
-- **Phase 3:** Pedalion quiz-score → gradebook integration.
+- **Phase 3:** quiz-score → gradebook integration.
 - **Phase 4:** AI photo/video assignment grading (supplemental app).
 - **Phase 5:** mobile app completion, desktop (Electron) packaging, deployment.
 
 ## Approaches considered
-- **A (picked):** phased greenfield on the existing stack. Reuses proven Firebase/React/Capacitor patterns; keeps the later Pedalion integration path cleanest; mobile shell already scaffolded.
+- **A (picked):** phased greenfield on the existing stack. Reuses proven Firebase/React/Capacitor patterns; keeps the later path cleanest; mobile shell already scaffolded.
 - **B (rejected for now):** clean-slate custom backend (Node/Postgres etc.) + React Native/Expo + Next.js + Electron/Tauri. More control, slower start.
-- **C (rejected):** existing school-SMS platform or no-code builder. Rejected because the custom grading scale + Pedalion auto-grading integration are core to the product.
+- **C (rejected):** existing school-SMS platform or no-code builder. Rejected because the custom grading scale + auto-grading integration are core to the product.
 
 ## Competitor findings (2026-11-28 study — expanded)
 - **LAVSMS** (`4jean/lav_sms`): Laravel 8 / PHP / MIT; 7 roles (Super Admin, Admin, Librarian, Accountant, Teacher, Student, Parent); marksheet + print marksheet + tabulation sheet print-first-class; noticeboard/calendar, librarian/accountant modules marked WIP.
@@ -48,7 +48,7 @@ Delivery target: mobile app + website + downloadable desktop app (Linux/Windows/
 - Open-source, self-hostable.
 
 ## How we can improve (our differentiation)
-1. Pedalion quiz-engine → gradebook auto-grading (unique).
+1. quiz-engine → gradebook auto-grading (unique).
 2. AI photo/video assignment grading (supplemental app) (unique in intent).
 3. American grading scale (fail <70; C 70–79; B 80–89; A 90–100).
 4. Spreadsheet-native gradebook (Excel/Google Sheets/LibreOffice).
@@ -70,11 +70,11 @@ Delivery target: mobile app + website + downloadable desktop app (Linux/Windows/
 ## Touch points / technical direction (for the plan)
 - Gradebook: per student × subject/exam/assignment; American scale mapping from raw percentage.
 - Spreadsheet: XLSX + CSV export; Google Sheets API later.
-- Pedalion integration: consume quiz/challenge scores via existing scoring path.
+- : consume quiz/challenge scores via existing scoring path.
 - AI grading: media upload (photo/video) + grade capture flow.
 
 ## Non-goals / anti-goals
-- No AI grading in Phase 1; no Pedalion integration in Phase 1 (score ingestion design only).
+- No AI grading in Phase 1; integration in Phase 1 (score ingestion design only).
 - No full finance implementation in Phase 1 (core first).
 - Anti-goal: any grade path that bypasses the single American-scale authority.
 

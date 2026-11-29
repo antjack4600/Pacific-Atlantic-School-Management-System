@@ -11,133 +11,133 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="appbar">
-  <img id="logo" class="logo" alt="" src="../assets/logo.svg" onerror="this.style.display='none'">
-  <h1 id="appTitle">Pacific Atlantic School Management System</h1>
+ <img id="logo" class="logo" alt="" src="../assets/logo.svg" onerror="this.style.display='none'">
+ <h1 id="appTitle">Pacific Atlantic School Management System</h1>
 </header>
 
 <nav class="tabs" aria-label="Sections">
-  <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
-  <button class="tab" data-tab="roster">Roster</button>
-  <button class="tab" data-tab="classes">Classes</button>
-  <button class="tab" data-tab="attendance">Attendance</button>
-  <button class="tab" data-tab="grades">Grades</button>
-  <button class="tab" data-tab="gradebook">Gradebook</button>
-  <button class="tab" data-tab="portal">Portal</button>
-  <button class="tab" data-tab="messages">Messages</button>
-  <button class="tab" data-tab="finance">Finance</button>
+ <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
+ <button class="tab" data-tab="roster">Roster</button>
+ <button class="tab" data-tab="classes">Classes</button>
+ <button class="tab" data-tab="attendance">Attendance</button>
+ <button class="tab" data-tab="grades">Grades</button>
+ <button class="tab" data-tab="gradebook">Gradebook</button>
+ <button class="tab" data-tab="portal">Portal</button>
+ <button class="tab" data-tab="messages">Messages</button>
+ <button class="tab" data-tab="finance">Finance</button>
 </nav>
 
 <main id="main">
-  <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
-    <h2 id="dashboard-h">Dashboard</h2>
-    <p class="muted">School management: roster, attendance, grades. American scale (fail &lt;70; C 70–79; B 80–89; A 90–100). Separate project; not a Pedalion product.</p>
-    <div id="counts" class="cards" aria-live="polite"></div>
-  </section>
+ <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
+ <h2 id="dashboard-h">Dashboard</h2>
+ <p class="muted">School management: roster, attendance, grades. American scale (fail &lt;70; C 70–79; B 80–89; A 90–100). Separate project; .</p>
+ <div id="counts" class="cards" aria-live="polite"></div>
+ </section>
 
-  <section id="roster" class="panel" hidden aria-labelledby="roster-h">
-    <h2 id="roster-h">Roster</h2>
-    <form id="studentForm" class="inline-form">
-      <label>Name <input name="name" required autocomplete="off"></label>
-      <label>Student ID <input name="student_id" autocomplete="off"></label>
-      <label>Grade <input name="grade_level" autocomplete="off"></label>
-      <button type="submit">Add student</button>
-    </form>
-    <form id="parentForm" class="inline-form">
-      <label>Parent ID <input name="parent_id" autocomplete="off"></label>
-      <label>Child student ID <input name="student_id" required autocomplete="off"></label>
-      <label>Name <input name="name" autocomplete="off"></label>
-      <button type="submit">Add parent</button>
-    </form>
-    <div class="table-wrap"><table class="table"><caption>Students</caption><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody id="studentsBody"></tbody></table></div>
-  </section>
+ <section id="roster" class="panel" hidden aria-labelledby="roster-h">
+ <h2 id="roster-h">Roster</h2>
+ <form id="studentForm" class="inline-form">
+ <label>Name <input name="name" required autocomplete="off"></label>
+ <label>Student ID <input name="student_id" autocomplete="off"></label>
+ <label>Grade <input name="grade_level" autocomplete="off"></label>
+ <button type="submit">Add student</button>
+ </form>
+ <form id="parentForm" class="inline-form">
+ <label>Parent ID <input name="parent_id" autocomplete="off"></label>
+ <label>Child student ID <input name="student_id" required autocomplete="off"></label>
+ <label>Name <input name="name" autocomplete="off"></label>
+ <button type="submit">Add parent</button>
+ </form>
+ <div class="table-wrap"><table class="table"><caption>Students</caption><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody id="studentsBody"></tbody></table></div>
+ </section>
 
-  <section id="classes" class="panel" hidden aria-labelledby="classes-h">
-    <h2 id="classes-h">Classes</h2>
-    <form id="classForm" class="inline-form">
-      <label>Name <input name="name" required autocomplete="off"></label>
-      <label>Class ID <input name="class_id" autocomplete="off"></label>
-      <label>Subject <input name="subject_id" autocomplete="off" value="general"></label>
-      <label>Teacher ID <input name="teacher_id" autocomplete="off" value="unassigned"></label>
-      <label>Grade <input name="grade_level" autocomplete="off"></label>
-      <button type="submit">Add class</button>
-    </form>
-    <div class="table-wrap"><table class="table"><caption>Classes</caption><thead><tr><th>ID</th><th>Name</th><th>Subject</th><th>Teacher</th><th>Roster</th></tr></thead><tbody id="classesBody"></tbody></table></div>
-  </section>
+ <section id="classes" class="panel" hidden aria-labelledby="classes-h">
+ <h2 id="classes-h">Classes</h2>
+ <form id="classForm" class="inline-form">
+ <label>Name <input name="name" required autocomplete="off"></label>
+ <label>Class ID <input name="class_id" autocomplete="off"></label>
+ <label>Subject <input name="subject_id" autocomplete="off" value="general"></label>
+ <label>Teacher ID <input name="teacher_id" autocomplete="off" value="unassigned"></label>
+ <label>Grade <input name="grade_level" autocomplete="off"></label>
+ <button type="submit">Add class</button>
+ </form>
+ <div class="table-wrap"><table class="table"><caption>Classes</caption><thead><tr><th>ID</th><th>Name</th><th>Subject</th><th>Teacher</th><th>Roster</th></tr></thead><tbody id="classesBody"></tbody></table></div>
+ </section>
 
-  <section id="attendance" class="panel" hidden aria-labelledby="attendance-h">
-    <h2 id="attendance-h">Attendance</h2>
-    <form id="attendanceForm" class="inline-form">
-      <label>Class <select name="class_id" id="attClass" required></select></label>
-      <label>Student <select name="student_id" id="attStudent" required></select></label>
-      <label>Status <select name="status" required>
-        <option value="present">present</option><option value="absent">absent</option><option value="tardy">tardy</option><option value="leave">leave</option>
-      </select></label>
-      <button type="submit">Mark attendance</button>
-    </form>
-    <p class="muted">Statuses: <code>present | absent | tardy | leave</code>.</p>
-    <div class="table-wrap"><table class="table"><caption>Attendance</caption><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>When</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
-  </section>
+ <section id="attendance" class="panel" hidden aria-labelledby="attendance-h">
+ <h2 id="attendance-h">Attendance</h2>
+ <form id="attendanceForm" class="inline-form">
+ <label>Class <select name="class_id" id="attClass" required></select></label>
+ <label>Student <select name="student_id" id="attStudent" required></select></label>
+ <label>Status <select name="status" required>
+ <option value="present">present</option><option value="absent">absent</option><option value="tardy">tardy</option><option value="leave">leave</option>
+ </select></label>
+ <button type="submit">Mark attendance</button>
+ </form>
+ <p class="muted">Statuses: <code>present | absent | tardy | leave</code>.</p>
+ <div class="table-wrap"><table class="table"><caption>Attendance</caption><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>When</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
+ </section>
 
-  <section id="grades" class="panel" hidden aria-labelledby="grades-h">
-    <h2 id="grades-h">Grade entry</h2>
-    <form id="gradeForm" class="inline-form">
-      <label>Class <select name="class_id" id="gradeClass" required></select></label>
-      <label>Student <select name="student_id" id="gradeStudent" required></select></label>
-      <label>Score % <input name="score_percent" type="number" min="0" max="100" step="0.1" required></label>
-      <label>Term <input name="term" autocomplete="off"></label>
-      <button type="submit">Submit grade</button>
-    </form>
-    <p id="gradeResult" class="result" aria-live="polite"></p>
-    <p class="muted">Letter/passed/level are derived by the single grading authority; caller-supplied values are ignored.</p>
-  </section>
+ <section id="grades" class="panel" hidden aria-labelledby="grades-h">
+ <h2 id="grades-h">Grade entry</h2>
+ <form id="gradeForm" class="inline-form">
+ <label>Class <select name="class_id" id="gradeClass" required></select></label>
+ <label>Student <select name="student_id" id="gradeStudent" required></select></label>
+ <label>Score % <input name="score_percent" type="number" min="0" max="100" step="0.1" required></label>
+ <label>Term <input name="term" autocomplete="off"></label>
+ <button type="submit">Submit grade</button>
+ </form>
+ <p id="gradeResult" class="result" aria-live="polite"></p>
+ <p class="muted">Letter/passed/level are derived by the single grading authority; caller-supplied values are ignored.</p>
+ </section>
 
-  <section id="gradebook" class="panel" hidden aria-labelledby="gradebook-h">
-    <h2 id="gradebook-h">Gradebook</h2>
-    <p class="inline-form"><button type="button" id="exportCsv">Export CSV</button> <button type="button" id="exportXlsx">Export XLSX</button></p>
-    <p class="muted">Spreadsheet-compatible (Excel / Google Sheets / LibreOffice); flat scalar cells.</p>
-    <div class="table-wrap"><table class="table"><caption>Grades</caption><thead><tr><th>Student</th><th>Subject</th><th>%</th><th>Letter</th><th>Passed</th><th>Term</th><th>When</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
-  </section>
-  <section id="portal" class="panel" hidden aria-labelledby="portal-h">
-    <h2 id="portal-h">Portal</h2>
-    <form id="portalForm" class="inline-form">
-      <label>Role <select name="role" id="portalRole"><option value="teacher">teacher</option><option value="student">student</option><option value="parent">parent</option></select></label>
-      <label>Your ID <input name="uid" id="portalUid" required autocomplete="off"></label>
-      <button type="submit">Open portal</button>
-    </form>
-    <div id="portalView" aria-live="polite"></div>
-  </section>
-  <section id="messages" class="panel" hidden aria-labelledby="msg-h">
-    <h2 id="msg-h">Messages</h2>
-    <p class="muted">Parent communication + teacher↔teacher. Local; no external send. (Not Pedalion.)</p>
-    <form id="messageForm" class="inline-form">
-      <label>From <input name="from" required autocomplete="off"></label>
-      <label>To <input name="to" required autocomplete="off"></label>
-      <label>Kind <select name="kind"><option value="parent">parent</option><option value="teacher">teacher</option></select></label>
-      <label>Child <input name="student_id" autocomplete="off"></label>
-      <label>Subject <input name="subject" autocomplete="off"></label>
-      <label>Message <input name="body" required autocomplete="off"></label>
-      <button type="submit">Send</button>
-    </form>
-    <ul id="messagesBody"></ul>
-  </section>
+ <section id="gradebook" class="panel" hidden aria-labelledby="gradebook-h">
+ <h2 id="gradebook-h">Gradebook</h2>
+ <p class="inline-form"><button type="button" id="exportCsv">Export CSV</button> <button type="button" id="exportXlsx">Export XLSX</button></p>
+ <p class="muted">Spreadsheet-compatible (Excel / Google Sheets / LibreOffice); flat scalar cells.</p>
+ <div class="table-wrap"><table class="table"><caption>Grades</caption><thead><tr><th>Student</th><th>Subject</th><th>%</th><th>Letter</th><th>Passed</th><th>Term</th><th>When</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
+ </section>
+ <section id="portal" class="panel" hidden aria-labelledby="portal-h">
+ <h2 id="portal-h">Portal</h2>
+ <form id="portalForm" class="inline-form">
+ <label>Role <select name="role" id="portalRole"><option value="teacher">teacher</option><option value="student">student</option><option value="parent">parent</option></select></label>
+ <label>Your ID <input name="uid" id="portalUid" required autocomplete="off"></label>
+ <button type="submit">Open portal</button>
+ </form>
+ <div id="portalView" aria-live="polite"></div>
+ </section>
+ <section id="messages" class="panel" hidden aria-labelledby="msg-h">
+ <h2 id="msg-h">Messages</h2>
+ <p class="muted">Parent communication + teacher↔teacher. Local; no external send. (Not )</p>
+ <form id="messageForm" class="inline-form">
+ <label>From <input name="from" required autocomplete="off"></label>
+ <label>To <input name="to" required autocomplete="off"></label>
+ <label>Kind <select name="kind"><option value="parent">parent</option><option value="teacher">teacher</option></select></label>
+ <label>Child <input name="student_id" autocomplete="off"></label>
+ <label>Subject <input name="subject" autocomplete="off"></label>
+ <label>Message <input name="body" required autocomplete="off"></label>
+ <button type="submit">Send</button>
+ </form>
+ <ul id="messagesBody"></ul>
+ </section>
 
-  <section id="finance" class="panel" hidden aria-labelledby="fin-h">
-    <h2 id="fin-h">Finance</h2>
-    <p class="muted">Per-student charges/payments; totals. No payment processing. (Not Pedalion.)</p>
-    <form id="financeForm" class="inline-form">
-      <label>Student ID <input name="student_id" required autocomplete="off"></label>
-      <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option></select></label>
-      <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
-      <label>Category <input name="category" autocomplete="off"></label>
-      <label>Term <input name="term" autocomplete="off"></label>
-      <button type="submit">Add</button>
-    </form>
-    <p id="financeTotals" class="muted"></p>
-    <div class="table-wrap"><table class="table"><caption>Finance</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th></tr></thead><tbody id="financeBody"></tbody></table></div>
-  </section>
+ <section id="finance" class="panel" hidden aria-labelledby="fin-h">
+ <h2 id="fin-h">Finance</h2>
+ <p class="muted">Per-student charges/payments; totals. No payment processing. (Not )</p>
+ <form id="financeForm" class="inline-form">
+ <label>Student ID <input name="student_id" required autocomplete="off"></label>
+ <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option></select></label>
+ <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
+ <label>Category <input name="category" autocomplete="off"></label>
+ <label>Term <input name="term" autocomplete="off"></label>
+ <button type="submit">Add</button>
+ </form>
+ <p id="financeTotals" class="muted"></p>
+ <div class="table-wrap"><table class="table"><caption>Finance</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+ </section>
 </main>
 
-<footer class="appfoot"><span>Pacific Atlantic School Management System</span> <span class="muted">local · offline · no secrets · not Pedalion</span></footer>
+<footer class="appfoot"><span>Pacific Atlantic School Management System</span> <span class="muted">local · offline · no secrets </span></footer>
 <script src="renderer.js"></script>
 </body>
 </html>

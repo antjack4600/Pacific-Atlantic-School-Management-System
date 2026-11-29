@@ -1,118 +1,118 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
+ match /databases/{database}/documents {
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
+ function isSignedIn() {
+ return request.auth != null;
+ }
 
-    function isAdmin() {
-      return isSignedIn() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-    }
+ function isAdmin() {
+ return isSignedIn() &&
+ exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+ }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
+ function isOwner(userId) {
+ return isSignedIn() && request.auth.uid == userId;
+ }
 
-    // Admin list for isAdmin().
-    match /admins/{adminId} {
-      allow read: if isOwner(adminId) || isAdmin();
-      allow create, update, delete: if isAdmin();
-    }
+ // Admin list for isAdmin().
+ match /admins/{adminId} {
+ allow read: if isOwner(adminId) || isAdmin();
+ allow create, update, delete: if isAdmin();
+ }
 
-    // Parents: own doc; child linkage used by SMS parent reads.
-    match /parents/{parentId} {
-      allow read: if isOwner(parentId) || isAdmin();
-      allow create, update: if isOwner(parentId) || isAdmin();
-      allow delete: if isAdmin();
-    }
+ // Parents: own doc; child linkage used by SMS parent reads.
+ match /parents/{parentId} {
+ allow read: if isOwner(parentId) || isAdmin();
+ allow create, update: if isOwner(parentId) || isAdmin();
+ allow delete: if isAdmin();
+ }
 
-    // SMS Phase-1 identity store: top-level user docs carry a Phase-1 role.
-    // Self-service sign-up may only claim teacher/student/parent roles; admin
-    // docs are created by admins. Owners may update profile fields only.
-    match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow create: if isAdmin() || (
-        isSignedIn()
-        && request.auth.uid == userId
-        && request.resource.data.role in ['teacher', 'student', 'parent']
-      );
-      allow update: if isAdmin() || (
-        isOwner(userId) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'display_name', 'email', 'created_at'
-        ])
-      );
-      allow delete: if isAdmin();
-    }
+ // SMS Phase-1 identity store: top-level user docs carry a Phase-1 role.
+ // Self-service sign-up may only claim teacher/student/parent roles; admin
+ // docs are created by admins. Owners may update profile fields only.
+ match /users/{userId} {
+ allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+ allow create: if isAdmin() || (
+ isSignedIn()
+ && request.auth.uid == userId
+ && request.resource.data.role in ['teacher', 'student', 'parent']
+ );
+ allow update: if isAdmin() || (
+ isOwner(userId) &&
+ request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+ 'display_name', 'email', 'created_at'
+ ])
+ );
+ allow delete: if isAdmin();
+ }
 
-    // SMS classes: teachers manage the classes they teach; admins full access.
-    // Ruling T2-1-followup (2026-11-29): the "admins full access" comment intent is
-    // binding — admins get full access, including create. Teachers may create the
-    // classes they teach (teacher_id == auth.uid).
-    // Roster is a top-level doc; membership lives in the class doc's student_ids.
-    match /classes/{classId} {
-      allow read: if isSignedIn();
-      allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
-      allow update, delete: if isAdmin() || resource.data.teacher_id == request.auth.uid;
-    }
+ // SMS classes: teachers manage the classes they teach; admins full access.
+ // Ruling T2-1-followup (2026-11-29): the "admins full access" comment intent is
+ // binding — admins get full access, including create. Teachers may create the
+ // classes they teach (teacher_id == auth.uid).
+ // Roster is a top-level doc; membership lives in the class doc's student_ids.
+ match /classes/{classId} {
+ allow read: if isSignedIn();
+ allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
+ allow update, delete: if isAdmin() || resource.data.teacher_id == request.auth.uid;
+ }
 
-    // SMS subjects: public catalog read; admin-only writes.
-    match /subjects/{subjectId} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
-    }
+ // SMS subjects: public catalog read; admin-only writes.
+ match /subjects/{subjectId} {
+ allow read: if true;
+ allow create, update, delete: if isAdmin();
+ }
 
-    // SMS attendance: teachers record for classes they teach; admins full.
-    // Students read their own; parents read their own child's records.
-    // Teacher writes are per-class: the acting teacher must teach the class the
-    // record belongs to (class doc teacher_id == auth.uid). Admins bypass.
-    match /attendance/{attendanceId} {
-      allow create: if isAdmin() || (
-        isSignedIn()
-        && request.resource.data.teacher_id == request.auth.uid
-        && exists(/databases/$(database)/documents/classes/$(request.resource.data.class_id))
-        && get(/databases/$(database)/documents/classes/$(request.resource.data.class_id)).teacher_id == request.auth.uid
-      );
-      allow update: if isAdmin() || (
-        isSignedIn()
-        && resource.data.teacher_id == request.auth.uid
-        && exists(/databases/$(database)/documents/classes/$(resource.data.class_id))
-        && get(/databases/$(database)/documents/classes/$(resource.data.class_id)).teacher_id == request.auth.uid
-      );
-      allow read: if isAdmin()
-        || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
-        || (isSignedIn() && resource.data.student_id == request.auth.uid)
-        || (isSignedIn() && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
-          && get(/databases/$(database)/documents/parents/$(request.auth.uid)).student_id == resource.data.student_id);
-      allow delete: if isAdmin();
-    }
+ // SMS attendance: teachers record for classes they teach; admins full.
+ // Students read their own; parents read their own child's records.
+ // Teacher writes are per-class: the acting teacher must teach the class the
+ // record belongs to (class doc teacher_id == auth.uid). Admins bypass.
+ match /attendance/{attendanceId} {
+ allow create: if isAdmin() || (
+ isSignedIn()
+ && request.resource.data.teacher_id == request.auth.uid
+ && exists(/databases/$(database)/documents/classes/$(request.resource.data.class_id))
+ && get(/databases/$(database)/documents/classes/$(request.resource.data.class_id)).teacher_id == request.auth.uid
+ );
+ allow update: if isAdmin() || (
+ isSignedIn()
+ && resource.data.teacher_id == request.auth.uid
+ && exists(/databases/$(database)/documents/classes/$(resource.data.class_id))
+ && get(/databases/$(database)/documents/classes/$(resource.data.class_id)).teacher_id == request.auth.uid
+ );
+ allow read: if isAdmin()
+ || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
+ || (isSignedIn() && resource.data.student_id == request.auth.uid)
+ || (isSignedIn() && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
+ && get(/databases/$(database)/documents/parents/$(request.auth.uid)).student_id == resource.data.student_id);
+ allow delete: if isAdmin();
+ }
 
-    // SMS grades: teachers write grades for classes they teach; admins full.
-    // Students read their own; parents read their own child's grades.
-    // Letter/passed/level are denormalized from the Task 1 American authority.
-    // Per-class scoping: Phase-1 grade docs carry no class_id, so a strict
-    // teacher-per-class write check is not expressible yet. The strongest per-class
-    // guard available under the ruled shapes is the teacher-identity check above
-    // (teacher writes only under their own uid). Strict per-class enforcement
-    // (teacher must teach the class containing the graded student) lands with Task
-    // 3's grade-entry store once class linkage exists; shapes stay unchanged.
-    match /grades/{gradeId} {
-      allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
-      allow update: if isAdmin() || (isSignedIn() && resource.data.teacher_id == request.auth.uid);
-      allow delete: if isAdmin();
-      allow read: if isAdmin()
-        || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
-        || (isSignedIn() && resource.data.student_id == request.auth.uid)
-        || (isSignedIn() && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
-          && get(/databases/$(database)/documents/parents/$(request.auth.uid)).student_id == resource.data.student_id);
-    }
+ // SMS grades: teachers write grades for classes they teach; admins full.
+ // Students read their own; parents read their own child's grades.
+ // Letter/passed/level are denormalized from the Task 1 American authority.
+ // Per-class scoping: Phase-1 grade docs carry no class_id, so a strict
+ // teacher-per-class write check is not expressible yet. The strongest per-class
+ // guard available under the ruled shapes is the teacher-identity check above
+ // (teacher writes only under their own uid). Strict per-class enforcement
+ // (teacher must teach the class containing the graded student) lands with Task
+ // 3's grade-entry store once class linkage exists; shapes stay unchanged.
+ match /grades/{gradeId} {
+ allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
+ allow update: if isAdmin() || (isSignedIn() && resource.data.teacher_id == request.auth.uid);
+ allow delete: if isAdmin();
+ allow read: if isAdmin()
+ || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
+ || (isSignedIn() && resource.data.student_id == request.auth.uid)
+ || (isSignedIn() && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
+ && get(/databases/$(database)/documents/parents/$(request.auth.uid)).student_id == resource.data.student_id);
+ }
 
 
-    // Default deny.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
+ // Default deny.
+ match /{document=**} {
+ allow read, write: if false;
+ }
+ }
 }

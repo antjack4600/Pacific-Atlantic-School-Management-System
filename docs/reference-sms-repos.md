@@ -1,6 +1,6 @@
 # Reference school-management repos (inspected 2026-11-29)
 
-**Purpose:** inform Pacific Atlantic School Management System. **Not connected to Pedalion.** Referencing patterns; not copying code. **Pedalion integration (Pedalion quiz scores → gradebook) is separate, optional, later, with explicit permission.** My app name is **Pacific Atlantic School Management System**; my app already implements the American scale below; reference scales are NOT adopted.
+**Purpose:** inform Pacific Atlantic School Management System. **Not connected to ** Referencing patterns; not copying code. ** ( quiz scores → gradebook) is separate, optional, later, with explicit permission.** My app name is **Pacific Atlantic School Management System**; my app already implements the American scale below; reference scales are NOT adopted.
 
 Reference repos (cloned to `/tmp/opencode/refs/`, not into this project). User granted download permission.
 
@@ -40,4 +40,4 @@ Reference repos (cloned to `/tmp/opencode/refs/`, not into this project). User g
 ## What Pacific Atlantic School Management System already does differently
 - **Electron sellable app + separate website**, **local-first**, **secure** (contextIsolation, no nodeIntegration, sandbox, CSP, no secrets, read-only data, no network, no remote content), **offline**. 
 - **American grading authority** (fail <70; C 70–79; B 80–89; A 90–100; round 1dp; passed≥70; single source; no bypass; denormalized re-validation; no `class_id`; ruled shapes; per-class teacher scoping; admin full; server-authoritative trusted callable + `/grades` server-only recommended; read re-validation). 
-- **Not Pedalion.** Optional **Pedalion → gradebook** later with permission. **AI photo/video grading** later. **Spreadsheet-compatible gradebook; XLSX+CSV export** (planned). Phase-1 core first.
+- **Not ** Optional **** later with permission. **AI photo/video grading** later. **Spreadsheet-compatible gradebook; XLSX+CSV export** (planned). Phase-1 core first.

@@ -4,7 +4,7 @@
 
 **Goal:** Build the Phase-1 core of the School Management System — a web-based management system for one school covering roster, attendance, and the American-scale grading system, with teacher/staff/student/parent portals and a spreadsheet-compatible gradebook export.
 
-**Architecture:** Phased greenfield on the proven stack already in this repo — Firebase Auth + Firestore + Storage (client SDK, following existing Pedalion patterns), vanilla-JS frontend, Node ESM backend/tests via `node --test`. Phase 1 = web core only; mobile (Capacitor), desktop (Electron), AI photo/video grading, Pedalion integration, finance and teacher-comms arrive in later phases.
+**Architecture:** Phased greenfield on the proven stack already in this repo — Firebase Auth + Firestore + Storage (client SDK, following existing patterns), vanilla-JS frontend, Node ESM backend/tests via `node --test`. Phase 1 = web core only; mobile (Capacitor), desktop (Electron), AI photo/video grading, , finance and teacher-comms arrive in later phases.
 
 **Tech Stack:** Firebase Auth + Firestore + Storage (client + admin); vanilla JS frontend (`website-*.js` pattern); Node ESM (`"type": "module"`) tests via `node --test`; Capacitor for Android later.
 
@@ -14,7 +14,7 @@
 
 - American grading authority: fail <70; C = 70–79; B = 80–89; A = 90–100. Single authority; no grade path bypasses it.
 - Gradebook must be spreadsheet-compatible (Excel / Google Sheets / LibreOffice): XLSX + CSV export.
-- Phase 1 core only: roster, attendance, grading, portals. No AI grading, no Pedalion integration, no full finance in this plan.
+- Phase 1 core only: roster, attendance, grading, portals. No AI grading, integration, no full finance in this plan.
 - No pilot/sample: build the full Phase-1 core for the school.
 
 ## Review Focus
@@ -47,26 +47,26 @@ import assert from 'node:assert/strict';
 import { gradeFromPercent, aggregatePercent } from '../sms/grading.mjs';
 
 test('fail below 70', () => {
-  const g = gradeFromPercent(69);
-  assert.equal(g.passed, false);
-  assert.equal(g.letter, 'F');
+ const g = gradeFromPercent(69);
+ assert.equal(g.passed, false);
+ assert.equal(g.letter, 'F');
 });
 test('C band 70-79', () => {
-  assert.equal(gradeFromPercent(70).letter, 'C');
-  assert.equal(gradeFromPercent(79).letter, 'C');
-  assert.equal(gradeFromPercent(70).passed, true);
+ assert.equal(gradeFromPercent(70).letter, 'C');
+ assert.equal(gradeFromPercent(79).letter, 'C');
+ assert.equal(gradeFromPercent(70).passed, true);
 });
 test('B band 80-89', () => {
-  assert.equal(gradeFromPercent(80).letter, 'B');
-  assert.equal(gradeFromPercent(89).letter, 'B');
+ assert.equal(gradeFromPercent(80).letter, 'B');
+ assert.equal(gradeFromPercent(89).letter, 'B');
 });
 test('A band 90-100', () => {
-  assert.equal(gradeFromPercent(90).letter, 'A');
-  assert.equal(gradeFromPercent(100).letter, 'A');
+ assert.equal(gradeFromPercent(90).letter, 'A');
+ assert.equal(gradeFromPercent(100).letter, 'A');
 });
 test('aggregate averages scores', () => {
-  assert.equal(aggregatePercent([70, 80, 90]), 80);
-  assert.equal(aggregatePercent([70, 71]), 70.5);
+ assert.equal(aggregatePercent([70, 80, 90]), 80);
+ assert.equal(aggregatePercent([70, 71]), 70.5);
 });
 ```
 

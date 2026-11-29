@@ -7,45 +7,45 @@ import assert from 'node:assert/strict';
 // callable injecting verified context.auth) is the source of identity.
 
 test('website-sms-grades exposes submitGrade/getGrades hooks that delegate to window.PasmsApi', async () => {
-  const calls = [];
-  const fakeApi = {
-    async submitGrade(...args) { calls.push(['submitGrade', ...args]); return { grade_id: 'g1', letter: 'B' }; },
-    async getGrades(...args) { calls.push(['getGrades', ...args]); return { grades: [] }; },
-  };
+ const calls = [];
+ const fakeApi = {
+ async submitGrade(...args) { calls.push(['submitGrade', ...args]); return { grade_id: 'g1', letter: 'B' }; },
+ async getGrades(...args) { calls.push(['getGrades', ...args]); return { grades: [] }; },
+ };
 
-  globalThis.window = { PasmsApi: fakeApi };
+ globalThis.window = { PasmsApi: fakeApi };
 
-  await import('../website-sms-grades.js');
+ await import('../website-sms-grades.js');
 
-  const hook = globalThis.window.PasmsGrades;
-  assert.ok(hook, 'window.PasmsGrades should be exposed');
+ const hook = globalThis.window.PasmsGrades;
+ assert.ok(hook, 'window.PasmsGrades should be exposed');
 
-  const saved = await hook.submitGrade({ student_id: 's1', class_id: 'c7', score_percent: 85 });
-  assert.deepEqual(saved, { grade_id: 'g1', letter: 'B' });
+ const saved = await hook.submitGrade({ student_id: 's1', class_id: 'c7', score_percent: 85 });
+ assert.deepEqual(saved, { grade_id: 'g1', letter: 'B' });
 
-  const view = await hook.getGrades({ student_id: 's1' });
-  assert.deepEqual(view, { grades: [] });
+ const view = await hook.getGrades({ student_id: 's1' });
+ assert.deepEqual(view, { grades: [] });
 
-  // no client-supplied auth forwarded; single data/filters argument only
-  assert.deepEqual(calls[0], ['submitGrade', { student_id: 's1', class_id: 'c7', score_percent: 85 }]);
-  assert.deepEqual(calls[1], ['getGrades', { student_id: 's1' }]);
+ // no client-supplied auth forwarded; single data/filters argument only
+ assert.deepEqual(calls[0], ['submitGrade', { student_id: 's1', class_id: 'c7', score_percent: 85 }]);
+ assert.deepEqual(calls[1], ['getGrades', { student_id: 's1' }]);
 });
 
 test('hooks pass empty inputs through; no client auth is forwarded', async () => {
-  const calls = [];
-  const win = globalThis.window; // module already attached hooks
-  win.PasmsApi = {
-    async submitGrade(...args) { calls.push(['submitGrade', ...args]); return {}; },
-    async getGrades(...args) { calls.push(['getGrades', ...args]); return { grades: [] }; },
-  };
-  win.PasmsAuth = { auth: { uid: 't1' } }; // must be ignored
+ const calls = [];
+ const win = globalThis.window; // module already attached hooks
+ win.PasmsApi = {
+ async submitGrade(...args) { calls.push(['submitGrade', ...args]); return {}; },
+ async getGrades(...args) { calls.push(['getGrades', ...args]); return { grades: [] }; },
+ };
+ win.PasmsAuth = { auth: { uid: 't1' } }; // must be ignored
 
-  const hook = win.PasmsGrades;
+ const hook = win.PasmsGrades;
 
-  await hook.submitGrade({ student_id: 's1', class_id: 'c7', score_percent: 70 });
-  await hook.getGrades(undefined);
+ await hook.submitGrade({ student_id: 's1', class_id: 'c7', score_percent: 70 });
+ await hook.getGrades(undefined);
 
-  assert.deepEqual(calls[0], ['submitGrade', { student_id: 's1', class_id: 'c7', score_percent: 70 }]);
-  assert.deepEqual(calls[1], ['getGrades', {}]); // undefined filters -> {}; no auth forwarded
-  assert.equal(calls.length, 2);
+ assert.deepEqual(calls[0], ['submitGrade', { student_id: 's1', class_id: 'c7', score_percent: 70 }]);
+ assert.deepEqual(calls[1], ['getGrades', {}]); // undefined filters -> {}; no auth forwarded
+ assert.equal(calls.length, 2);
 });
