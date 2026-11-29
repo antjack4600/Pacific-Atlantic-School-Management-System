@@ -93,6 +93,29 @@ $('#gradeForm').addEventListener('submit', async (e) => {
   } catch (err) { $('#gradeResult').textContent = 'Error: ' + (err?.message || err); }
 });
 
+const parentForm = document.querySelector('#parentForm');
+if (parentForm) parentForm.addEventListener('submit', async (e) => { e.preventDefault(); const fd=Object.fromEntries(new FormData(e.target).entries()); try { await window.sms.createParent(fd); e.target.reset(); await refresh(); } catch (err) { showError(err); } });
+
+const portalForm = document.querySelector('#portalForm');
+if (portalForm) portalForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  try { const p = await window.sms.getPortal(fd); renderPortal(p); } catch (err) { document.querySelector('#portalView').innerHTML = `<p class="muted">Error: ${escapeHtml(err?.message||err)}</p>`; }
+});
+
+function renderPortal(p) {
+  const host = document.querySelector('#portalView');
+  if (!host) return;
+  const ro = p.readOnly ? 'read-only' : 'can edit/grade';
+  const people = (p.students || (p.student ? [p.student] : []));
+  host.innerHTML = `
+    <p class="muted">Role <strong>${escapeHtml(p.role)}</strong> · ${escapeHtml(ro)} · ${p.classes.length} class(es) · ${people.length} student(s) · ${p.grades.length} grade(s) · ${p.attendance.length} attendance</p>
+    <h3>Classes</h3><ul>${p.classes.map((c)=>`<li>${escapeHtml(c.name)} (${escapeHtml(c.class_id ?? c.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
+    <h3>Student(s)</h3><ul>${people.map((s)=>`<li>${escapeHtml(s.name)} (${escapeHtml(s.student_id ?? s.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
+    <h3>Grades</h3><ul>${p.grades.map((g)=>`<li>${escapeHtml(g.student_id)} · ${escapeHtml(g.subject_id ?? '')} · ${escapeHtml(g.score_percent)}% · <strong>${escapeHtml(g.letter)}</strong> · ${g.passed?'Pass':'Fail'}</li>`).join('')||'<li class="muted">none</li>'}</ul>
+    <h3>Attendance</h3><ul>${p.attendance.map((a)=>`<li>${escapeHtml(a.student_id)} · ${escapeHtml(a.status)} · ${escapeHtml(a.taken_at ?? '')}</li>`).join('')||'<li class="muted">none</li>'}</ul>`;
+}
+
 const attForm = document.querySelector('#attendanceForm');
 if (attForm) attForm.addEventListener('submit', async (e) => {
   e.preventDefault();

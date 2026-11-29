@@ -9,6 +9,7 @@ import { createLocalFirestore } from '../local-firestore.mjs';
 import { createGradeStore } from '../../sms/sms-store.mjs';
 import { isValidAttendance, ATTENDANCE_STATUSES } from '../../sms/sms-types.mjs';
 import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
+import { buildPortal } from '../portals.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -213,6 +214,22 @@ function registerIpc() {
     const out = isXlsx ? await gradesToXlsx(grades) : gradesToCsv(grades);
     await fs.promises.writeFile(res.filePath, out);
     return { canceled: false, filePath: res.filePath, count: grades.length };
+  });
+
+  ipcMain.handle('sms:createParent', async (_e, data = {}) => {
+    const parent_id = requireString(data.parent_id ?? data.name ?? '', 'parent_id or name').replace(/\s+/g, '-').toLowerCase();
+    const parent = { parent_id, student_id: requireString(data.student_id, 'student_id'), name: typeof data.name === 'string' ? data.name : undefined };
+    await db.collection('parents').doc(parent_id).set(parent);
+    return parent;
+  });
+
+  ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
+    const role = requireString(args.role, 'role');
+    const uid = requireString(args.uid, 'uid');
+    const [classes, students, teachers, grades, attendance, parents] = await Promise.all([
+      readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('parents'),
+    ]);
+    return buildPortal(role, uid, { classes, students, teachers, grades, attendance, parents });
   });
 
   ipcMain.handle('sms:getGrades', async (_e, filters = {}) => store.getGrades(filters || {}, ACTOR));

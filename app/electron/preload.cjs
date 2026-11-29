@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('sms', {
   createAttendance: (data) => ipcRenderer.invoke('sms:createAttendance', data),
   getAttendance: (filters) => ipcRenderer.invoke('sms:getAttendance', filters || {}),
   exportGradebook: (format) => ipcRenderer.invoke('sms:exportGradebook', format || 'csv'),
+  createParent: (data) => ipcRenderer.invoke('sms:createParent', data),
+  getPortal: (args) => ipcRenderer.invoke('sms:getPortal', args || {}),
   onError: (cb) => { ipcRenderer.on('sms:error', (_e, err) => cb(err)); },
 });
