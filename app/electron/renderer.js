@@ -1,3 +1,5 @@
+// Renderer UI for Pacific Atlantic School Management System.
+// Vanilla JS; no framework; escapes all inserted HTML; talks to main ONLY via window.sms (preload); no node access; no secrets.
 /* Vanilla, no frameworks. Escape everything inserted. */
 'use strict';
 

@@ -1,0 +1,1848 @@
+{
+ "start": "2026-11-30T01:59:59.818Z",
+ "round": 1,
+ "idle": 0,
+ "errors": 0,
+ "status": "fail",
+ "history": [
+  {
+   "at": "2026-11-30T02:01:52.563Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 51,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "website/index.html",
+  "url": null,
+  "root": null,
+  "kind": "software",
+  "category": "school management system",
+  "primary": "sign up",
+  "rounds": 3,
+  "start": "2026-11-30T01:59:59.818Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "0341e50b3558c2c4:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "0341e50b3558c2c4",
+ "page": "website/index.html",
+ "found": {
+  "fails": [
+   {
+    "check": "row-gap",
+    "where": "main#main > section.band:nth-of-type(1) > div.grid > a.tile:nth-of-type(6) \"Messaging + finance Parent comms, staff,\"",
+    "msg": "fills 19% of its grid row and leaves 81% of it empty on the right",
+    "fix": "fill the row at this width: span the columns, or stack the split",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "row-gap"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1) > div.grid > a.tile:nth-of-type(6) \"Messaging + finance Parent comms, staff,\""
+    ]
+   },
+   {
+    "check": "no-visual",
+    "where": "main#main > section.band:nth-of-type(1) \"Everything a school needs\"",
+    "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "no-visual"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1) \"Everything a school needs\""
+    ]
+   },
+   {
+    "check": "no-visual",
+    "where": "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts\"",
+    "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "no-visual"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts\""
+    ]
+   },
+   {
+    "check": "no-visual",
+    "where": "main#main > section.band:nth-of-type(3) \"On every surface\"",
+    "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "no-visual"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(3) \"On every surface\""
+    ]
+   },
+   {
+    "check": "text-only",
+    "where": "main#main > section.band.cta-band \"Start your school\"",
+    "msg": "the closing section is only text: no picture, icon, mock or effect in it",
+    "fix": "give the section a visual: a photograph that fits, the real icons, or a UI fragment on a ground",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-only"
+    ],
+    "wheres": [
+     "main#main > section.band.cta-band \"Start your school\""
+    ]
+   },
+   {
+    "check": "card-visual",
+    "where": "main#main > section.band:nth-of-type(1) > div.grid \"Roster Students, classes, teachers. Atte\"",
+    "msg": "6 cards hold only text: no picture, icon, UI fragment or effect in any of them",
+    "fix": "give the cards a visual: an inset panel with a UI fragment, a photograph or real icons",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "card-visual"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1) > div.grid \"Roster Students, classes, teachers. Atte\""
+    ]
+   },
+   {
+    "check": "card-visual",
+    "where": "main#main > section.band:nth-of-type(3) > ul.platforms \"Website Sign up, log in, create a profil\"",
+    "msg": "3 cards hold only text: no picture, icon, UI fragment or effect in any of them",
+    "fix": "give the cards a visual: an inset panel with a UI fragment, a photograph or real icons",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "card-visual"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(3) > ul.platforms \"Website Sign up, log in, create a profil\""
+    ]
+   },
+   {
+    "check": "cta",
+    "where": "main#main > section.band:nth-of-type(1)",
+    "msg": "the hero has no button (the nav's does not count)",
+    "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "cta"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1)"
+    ]
+   },
+   {
+    "check": "copy-fact",
+    "where": "header.hero.grad > div.wrap.hero-grid > div.hero-copy > h1 \"Run your whole school, in one calm place\"",
+    "msg": "the first screen holds no number, price, date, place, platform or genre",
+    "fix": "put one hard fact from the brief on the first screen: a number, a price, a date, the place, the platforms it runs on or a game's genre; take it from the brief or remove the claim",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-fact"
+    ],
+    "wheres": [
+     "header.hero.grad > div.wrap.hero-grid > div.hero-copy > h1 \"Run your whole school, in one calm place\""
+    ]
+   },
+   {
+    "check": "copy-headings",
+    "where": "h2#h-scale \"One grading scale everyone trusts\"",
+    "msg": "\"One grading scale everyone trusts\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"On every surface\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headings"
+    ],
+    "wheres": [
+     "h2#h-scale \"One grading scale everyone trusts\""
+    ]
+   },
+   {
+    "check": "contrast",
+    "where": "div.wrap.hero-grid > div.hero-copy > div.cta > a.btn.ghost \"See features\"",
+    "msg": "body text over a effect reads at 1.3:1 at its worst tenth (needs 4.5:1)",
+    "fix": "put the text on a calm part of the picture, or on a solid panel",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "contrast"
+    ],
+    "wheres": [
+     "div.wrap.hero-grid > div.hero-copy > div.cta > a.btn.ghost \"See features\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "main#main > section.band:nth-of-type(1) > p.lead > a \"Full feature list →\"",
+    "msg": "a caption, label or muted line in #2b6fff on #f5f7fb reads 4.06:1 (needs 4.5:1); 2 like it, like \"Download / open →\"",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1) > p.lead > a \"Full feature list →\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "main#main > section.band:nth-of-type(2) > div.scale > div.seg.c \"C 70–79\"",
+    "msg": "a caption, label or muted line in #ffffff on #c97a1f reads 3.34:1 (needs 4.5:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(2) > div.scale > div.seg.c \"C 70–79\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "section.band:nth-of-type(2) > div.scale > div.seg.c > span \"70–79\"",
+    "msg": "a caption, label or muted line in #faf2e9 on #c97a1f reads 3:1 (needs 4.5:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "section.band:nth-of-type(2) > div.scale > div.seg.c > span \"70–79\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "main#main > section.band:nth-of-type(2) > div.scale > div.seg.b \"B 80–89\"",
+    "msg": "a caption, label or muted line in #ffffff on #2b6fff reads 4.36:1 (needs 4.5:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(2) > div.scale > div.seg.b \"B 80–89\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "section.band:nth-of-type(2) > div.scale > div.seg.b > span \"80–89\"",
+    "msg": "a caption, label or muted line in #eaf1ff on #2b6fff reads 3.83:1 (needs 4.5:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "section.band:nth-of-type(2) > div.scale > div.seg.b > span \"80–89\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "main#main > section.band:nth-of-type(2) > p.lead \"Single authority; round 1dp; passed = ≥7\"",
+    "msg": "body text in #51607a on #f5f7fb reads 5.93:1 (needs 7:1); 2 like it, like \"Create a free account.\"",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(2) > p.lead \"Single authority; round 1dp; passed = ≥7\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "section.band:nth-of-type(3) > ul.platforms > li:nth-of-type(2) > p \"Sellable Electron app (Linux / Windows /\"",
+    "msg": "body text in #51607a on #ffffff reads 6.36:1 (needs 7:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "section.band:nth-of-type(3) > ul.platforms > li:nth-of-type(2) > p \"Sellable Electron app (Linux / Windows /\""
+    ]
+   },
+   {
+    "check": "hero-enter",
+    "where": "header.hero.grad",
+    "msg": "the hero does not enter on load: no head line setting html.m-enter (motion.md, The hero's entrance)",
+    "fix": "put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "hero-enter"
+    ],
+    "wheres": [
+     "header.hero.grad"
+    ]
+   },
+   {
+    "check": "moment-none",
+    "where": "(the page)",
+    "msg": "a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+    "fix": "deal one (moments.mjs pick --page software) and mount it in its own section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "moment-none"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "hero-screen",
+    "where": "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \"",
+    "msg": "the hero ends at 1019px on a 900px screen, 119px below the fold: it ends at the fold, 1px either way (SR-1)",
+    "fix": "make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "hero-screen"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "main#main > section.band.cta-band \"Start your school Create a free account.\"",
+    "msg": "the section is 271px tall (0.3 screens), 629px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "main#main > section.band.cta-band \"Start your school Create a free account.\"",
+     "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts F<70C7\"",
+     "main#main > section.band:nth-of-type(3) \"On every surface WebsiteSign up, log in,\"",
+     "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "footer.foot.grad-dark \"Pacific Atlantic School Management Syste\"",
+    "msg": "the section is 285px tall (0.3 screens), 615px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "footer.foot.grad-dark \"Pacific Atlantic School Management Syste\""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "h2#h-scale \"One grading scale everyone trusts\"",
+    "msg": "the screen at scroll 494px (the top of section 1) shows 329px of section 2 and the heading of section 2 whole and the content of 2 sections, over 24px each beside section 1: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section"
+    ],
+    "wheres": [
+     "h2#h-scale \"One grading scale everyone trusts\""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "h2#h-cta \"Start your school\"",
+    "msg": "the screen at scroll 1019px (the top of section 2) shows 266px of section 2 and the heading of section 4 whole and the content of 3 sections, over 24px each beside section 3: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section"
+    ],
+    "wheres": [
+     "h2#h-cta \"Start your school\""
+    ]
+   },
+   {
+    "check": "one-heading",
+    "where": "h2#h-feat \"Everything a school needs\"",
+    "msg": "the hero holds an h2 (1): its heading is the h1, and an h2 opens the next section (SR-5)",
+    "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "h2#h-feat \"Everything a school needs\""
+    ]
+   },
+   {
+    "check": "one-heading",
+    "where": "h2#h-scale \"One grading scale everyone trusts\"",
+    "msg": "headings of two sections show whole on one screen at 21 of 28 scroll positions (75%; at scroll 250, 300, 350, 400px), here with \"Everything a school needs\": at most 3% on a desktop (SR-5)",
+    "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "h2#h-scale \"One grading scale everyone trusts\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \"",
+    "msg": "the content of section 1 runs 182px from the left and 182px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts F<70C7\"",
+    "msg": "the content of section 2 runs 182px from the left and 182px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (and 5 more like it: \"On every surface Website\", \"Start your school Create\", \"School Management System\") (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts F<70C7\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "a.skip \"Skip to content\"",
+    "msg": "a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "a.skip \"Skip to content\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "nav.nav \"Pacific Atlantic School Management Syste\"",
+    "msg": "a <nav> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (and 7 more like it: \"School Management System\", \"Pacific Atlantic School \", \"Everything a school need\") (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "nav.nav \"Pacific Atlantic School Management Syste\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "header.hero.grad > div.glow",
+    "msg": "a box runs 1060-1440px, outside the container lines of the nav at 160-1280px: full width is for background layers and grounds only (SR-6)",
+    "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "header.hero.grad > div.glow"
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "h2#h-cta \"Start your school\"",
+    "msg": "1 text block starts on a left line at x 618, 436px from the container's left: text starts on the container's left, or on one split line (x 640, 732, 824) (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "h2#h-cta \"Start your school\""
+    ]
+   },
+   {
+    "check": "nav",
+    "where": "nav.nav > div.wrap.nav-inner > a.brand \"Pacific Atlantic School Management Syste\"",
+    "msg": "nav link wraps to a second line",
+    "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "nav"
+    ],
+    "wheres": [
+     "nav.nav > div.wrap.nav-inner > a.brand \"Pacific Atlantic School Management Syste\""
+    ]
+   },
+   {
+    "check": "tap-size",
+    "where": "footer.foot.grad-dark > div.wrap.foot-grid > nav > a:nth-of-type(1) \"Features\"",
+    "msg": "a 346x26px tap target (and 5 more like it on this screen): 6px from the next one (\"Download\"), so a thumb lands on the wrong one",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "tap-size"
+    ],
+    "wheres": [
+     "footer.foot.grad-dark > div.wrap.foot-grid > nav > a:nth-of-type(1) \"Features\""
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "a.skip \"Skip to content\"",
+    "msg": "at 320px wide it runs 9999px past the screen's left edge (cut there: the page clips what runs past it)",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "a.skip \"Skip to content\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "section.band a.tile \"Attendancepresent / absent / tar\"",
+    "msg": "starts at x 400; the lines are 182 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "section.band a.tile \"Attendancepresent / absent / tar\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "section.band a.tile \"Spreadsheet exportXLSX + CSV.\"",
+    "msg": "starts at x 836; the lines are 182 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "section.band a.tile \"Spreadsheet exportXLSX + CSV.\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "section.band a.tile \"PortalsTeacher / student / paren\"",
+    "msg": "starts at x 1054; the lines are 182 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "section.band a.tile \"PortalsTeacher / student / paren\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "footer.foot.grad-dark nav \"FeaturesDownloadLog inSign upCon\"",
+    "msg": "starts at x 779.8; the lines are 182 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "footer.foot.grad-dark nav \"FeaturesDownloadLog inSign upCon\""
+    ]
+   },
+   {
+    "check": "screen-short",
+    "where": "section.band section.band \"Everything a school needs Click \"",
+    "msg": "525px tall; one screen under the nav is 837px",
+    "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-short"
+    ],
+    "wheres": [
+     "section.band section.band \"Everything a school needs Click \""
+    ]
+   },
+   {
+    "check": "screen-short",
+    "where": "section.band section.band \"One grading scale everyone trust\"",
+    "msg": "329px tall; one screen under the nav is 837px",
+    "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-short"
+    ],
+    "wheres": [
+     "section.band section.band \"One grading scale everyone trust\""
+    ]
+   },
+   {
+    "check": "screen-height",
+    "where": "section.band section.band \"One grading scale everyone trust\"",
+    "msg": "329px, 0.39 screens; a section is exactly one or two (--h)",
+    "fix": "make the section exactly one or two screens (--h: 1 or 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-height"
+    ],
+    "wheres": [
+     "section.band section.band \"One grading scale everyone trust\""
+    ]
+   },
+   {
+    "check": "neighbour",
+    "where": "section.band section.band \"One grading scale everyone trust\"",
+    "msg": "framed, 119px of section.band section.band \"On every surface WebsiteSign up,\" shows",
+    "fix": "keep the next section's heading and picture out of this screen",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "neighbour"
+    ],
+    "wheres": [
+     "section.band section.band \"One grading scale everyone trust\""
+    ]
+   },
+   {
+    "check": "screen-short",
+    "where": "section.band section.band \"On every surface WebsiteSign up,\"",
+    "msg": "344px tall; one screen under the nav is 837px",
+    "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-short"
+    ],
+    "wheres": [
+     "section.band section.band \"On every surface WebsiteSign up,\""
+    ]
+   },
+   {
+    "check": "screen-height",
+    "where": "section.band section.band \"On every surface WebsiteSign up,\"",
+    "msg": "344px, 0.41 screens; a section is exactly one or two (--h)",
+    "fix": "make the section exactly one or two screens (--h: 1 or 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-height"
+    ],
+    "wheres": [
+     "section.band section.band \"On every surface WebsiteSign up,\""
+    ]
+   },
+   {
+    "check": "neighbour",
+    "where": "section.band section.band \"On every surface WebsiteSign up,\"",
+    "msg": "framed, 52px of section.band.cta-band section.band.cta-band \"Start your school Create a free \" shows",
+    "fix": "keep the next section's heading and picture out of this screen",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "neighbour"
+    ],
+    "wheres": [
+     "section.band section.band \"On every surface WebsiteSign up,\""
+    ]
+   },
+   {
+    "check": "screen-short",
+    "where": "section.band.cta-band section.band.cta-band \"Start your school Create a free \"",
+    "msg": "271px tall; one screen under the nav is 837px",
+    "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-short"
+    ],
+    "wheres": [
+     "section.band.cta-band section.band.cta-band \"Start your school Create a free \""
+    ]
+   },
+   {
+    "check": "screen-height",
+    "where": "section.band.cta-band section.band.cta-band \"Start your school Create a free \"",
+    "msg": "271px, 0.32 screens; a section is exactly one or two (--h)",
+    "fix": "make the section exactly one or two screens (--h: 1 or 2)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "screen-height"
+    ],
+    "wheres": [
+     "section.band.cta-band section.band.cta-band \"Start your school Create a free \""
+    ]
+   },
+   {
+    "check": "neighbour",
+    "where": "section.band.cta-band section.band.cta-band \"Start your school Create a free \"",
+    "msg": "framed, 285px of the footer shows",
+    "fix": "keep the next section's heading and picture out of this screen",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "neighbour"
+    ],
+    "wheres": [
+     "section.band.cta-band section.band.cta-band \"Start your school Create a free \""
+    ]
+   },
+   {
+    "check": "hero-fold",
+    "where": "section.band section.band \"Everything a school needs Click \"",
+    "msg": "starts at y 494, not under the nav",
+    "fix": "the hero fills the first screen alone, its button inside it",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "hero-fold"
+    ],
+    "wheres": [
+     "section.band section.band \"Everything a school needs Click \""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "copy-headings",
+    "where": "section.band:nth-of-type(1) > div.grid > a.tile:nth-of-type(3) > h3 \"Grading + gradebook\"",
+    "msg": "the card title \"Grading + gradebook\" names no product, part, place or section (3 card titles like it) (and 2 more like it: \"Spreadsheet export\", \"Messaging + finance\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "div#navlinks > a.btn.btn-sm \"Sign up\"",
+    "msg": "2 labels for one target /signup.html: \"Sign up\", \"Sign up free\"",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "(the page)",
+    "msg": "the main action \"sign up\" does not read word for word the same in the closing section",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "heading-scale",
+    "where": "section.band:nth-of-type(1) > div.grid > a.tile:nth-of-type(1) > h3 \"Roster\"",
+    "msg": "the h3s (18.7px) are only 1.28x smaller than the h2s (24px): one level a clear step (1.3x or more) below the other",
+    "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#main > section.band.cta-band / footer.foot.grad-dark",
+    "msg": "uneven space at the edge of a band: 104px outside its edge, 41px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "heading-align",
+    "where": "h2#h-cta \"Start your school\"",
+    "msg": "3 section headings sit on the left, 1 centred: \"Start your school\"",
+    "fix": "set every section heading in one place: all on the left grid, or all centred",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks og:title, og:description, og:image, twitter:card: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-air",
+    "where": "main#main > section.band.cta-band \"Start your school Create a free account.\"",
+    "msg": "the content fills 54.5% of the section's height (148 of 271px): 55% or more (40% WARN) (SR-3)",
+    "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.wrap.hero-grid > div.hero-copy > p.note > a \"Already have an account? Log in →\"",
+    "msg": "a 261x22px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "main#main > section.band:nth-of-type(3) > p > a \"Download / open →\"",
+    "msg": "a 149x22px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 99,
+   "layout": 13
+  }
+ },
+ "open": [
+  {
+   "check": "row-gap",
+   "where": "main#main > section.band:nth-of-type(1) > div.grid > a.tile:nth-of-type(6) \"Messaging + finance Parent comms, staff,\"",
+   "msg": "fills 19% of its grid row and leaves 81% of it empty on the right",
+   "fix": "fill the row at this width: span the columns, or stack the split",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "row-gap"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1) > div.grid > a.tile:nth-of-type(6) \"Messaging + finance Parent comms, staff,\""
+   ]
+  },
+  {
+   "check": "no-visual",
+   "where": "main#main > section.band:nth-of-type(1) \"Everything a school needs\"",
+   "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "no-visual"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1) \"Everything a school needs\""
+   ]
+  },
+  {
+   "check": "no-visual",
+   "where": "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts\"",
+   "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "no-visual"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts\""
+   ]
+  },
+  {
+   "check": "no-visual",
+   "where": "main#main > section.band:nth-of-type(3) \"On every surface\"",
+   "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "no-visual"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(3) \"On every surface\""
+   ]
+  },
+  {
+   "check": "text-only",
+   "where": "main#main > section.band.cta-band \"Start your school\"",
+   "msg": "the closing section is only text: no picture, icon, mock or effect in it",
+   "fix": "give the section a visual: a photograph that fits, the real icons, or a UI fragment on a ground",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-only"
+   ],
+   "wheres": [
+    "main#main > section.band.cta-band \"Start your school\""
+   ]
+  },
+  {
+   "check": "card-visual",
+   "where": "main#main > section.band:nth-of-type(1) > div.grid \"Roster Students, classes, teachers. Atte\"",
+   "msg": "6 cards hold only text: no picture, icon, UI fragment or effect in any of them",
+   "fix": "give the cards a visual: an inset panel with a UI fragment, a photograph or real icons",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "card-visual"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1) > div.grid \"Roster Students, classes, teachers. Atte\""
+   ]
+  },
+  {
+   "check": "card-visual",
+   "where": "main#main > section.band:nth-of-type(3) > ul.platforms \"Website Sign up, log in, create a profil\"",
+   "msg": "3 cards hold only text: no picture, icon, UI fragment or effect in any of them",
+   "fix": "give the cards a visual: an inset panel with a UI fragment, a photograph or real icons",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "card-visual"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(3) > ul.platforms \"Website Sign up, log in, create a profil\""
+   ]
+  },
+  {
+   "check": "cta",
+   "where": "main#main > section.band:nth-of-type(1)",
+   "msg": "the hero has no button (the nav's does not count)",
+   "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "cta"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1)"
+   ]
+  },
+  {
+   "check": "copy-fact",
+   "where": "header.hero.grad > div.wrap.hero-grid > div.hero-copy > h1 \"Run your whole school, in one calm place\"",
+   "msg": "the first screen holds no number, price, date, place, platform or genre",
+   "fix": "put one hard fact from the brief on the first screen: a number, a price, a date, the place, the platforms it runs on or a game's genre; take it from the brief or remove the claim",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-fact"
+   ],
+   "wheres": [
+    "header.hero.grad > div.wrap.hero-grid > div.hero-copy > h1 \"Run your whole school, in one calm place\""
+   ]
+  },
+  {
+   "check": "copy-headings",
+   "where": "h2#h-scale \"One grading scale everyone trusts\"",
+   "msg": "\"One grading scale everyone trusts\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"On every surface\")",
+   "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headings"
+   ],
+   "wheres": [
+    "h2#h-scale \"One grading scale everyone trusts\""
+   ]
+  },
+  {
+   "check": "contrast",
+   "where": "div.wrap.hero-grid > div.hero-copy > div.cta > a.btn.ghost \"See features\"",
+   "msg": "body text over a effect reads at 1.3:1 at its worst tenth (needs 4.5:1)",
+   "fix": "put the text on a calm part of the picture, or on a solid panel",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "contrast"
+   ],
+   "wheres": [
+    "div.wrap.hero-grid > div.hero-copy > div.cta > a.btn.ghost \"See features\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "main#main > section.band:nth-of-type(1) > p.lead > a \"Full feature list →\"",
+   "msg": "a caption, label or muted line in #2b6fff on #f5f7fb reads 4.06:1 (needs 4.5:1); 2 like it, like \"Download / open →\"",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1) > p.lead > a \"Full feature list →\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "main#main > section.band:nth-of-type(2) > div.scale > div.seg.c \"C 70–79\"",
+   "msg": "a caption, label or muted line in #ffffff on #c97a1f reads 3.34:1 (needs 4.5:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(2) > div.scale > div.seg.c \"C 70–79\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "section.band:nth-of-type(2) > div.scale > div.seg.c > span \"70–79\"",
+   "msg": "a caption, label or muted line in #faf2e9 on #c97a1f reads 3:1 (needs 4.5:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "section.band:nth-of-type(2) > div.scale > div.seg.c > span \"70–79\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "main#main > section.band:nth-of-type(2) > div.scale > div.seg.b \"B 80–89\"",
+   "msg": "a caption, label or muted line in #ffffff on #2b6fff reads 4.36:1 (needs 4.5:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(2) > div.scale > div.seg.b \"B 80–89\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "section.band:nth-of-type(2) > div.scale > div.seg.b > span \"80–89\"",
+   "msg": "a caption, label or muted line in #eaf1ff on #2b6fff reads 3.83:1 (needs 4.5:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "section.band:nth-of-type(2) > div.scale > div.seg.b > span \"80–89\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "main#main > section.band:nth-of-type(2) > p.lead \"Single authority; round 1dp; passed = ≥7\"",
+   "msg": "body text in #51607a on #f5f7fb reads 5.93:1 (needs 7:1); 2 like it, like \"Create a free account.\"",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(2) > p.lead \"Single authority; round 1dp; passed = ≥7\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "section.band:nth-of-type(3) > ul.platforms > li:nth-of-type(2) > p \"Sellable Electron app (Linux / Windows /\"",
+   "msg": "body text in #51607a on #ffffff reads 6.36:1 (needs 7:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "section.band:nth-of-type(3) > ul.platforms > li:nth-of-type(2) > p \"Sellable Electron app (Linux / Windows /\""
+   ]
+  },
+  {
+   "check": "hero-enter",
+   "where": "header.hero.grad",
+   "msg": "the hero does not enter on load: no head line setting html.m-enter (motion.md, The hero's entrance)",
+   "fix": "put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "hero-enter"
+   ],
+   "wheres": [
+    "header.hero.grad"
+   ]
+  },
+  {
+   "check": "moment-none",
+   "where": "(the page)",
+   "msg": "a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+   "fix": "deal one (moments.mjs pick --page software) and mount it in its own section",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "moment-none"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "hero-screen",
+   "where": "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \"",
+   "msg": "the hero ends at 1019px on a 900px screen, 119px below the fold: it ends at the fold, 1px either way (SR-1)",
+   "fix": "make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "hero-screen"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "main#main > section.band.cta-band \"Start your school Create a free account.\"",
+   "msg": "the section is 271px tall (0.3 screens), 629px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "main#main > section.band.cta-band \"Start your school Create a free account.\"",
+    "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts F<70C7\"",
+    "main#main > section.band:nth-of-type(3) \"On every surface WebsiteSign up, log in,\"",
+    "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "footer.foot.grad-dark \"Pacific Atlantic School Management Syste\"",
+   "msg": "the section is 285px tall (0.3 screens), 615px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "footer.foot.grad-dark \"Pacific Atlantic School Management Syste\""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "h2#h-scale \"One grading scale everyone trusts\"",
+   "msg": "the screen at scroll 494px (the top of section 1) shows 329px of section 2 and the heading of section 2 whole and the content of 2 sections, over 24px each beside section 1: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+   "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section"
+   ],
+   "wheres": [
+    "h2#h-scale \"One grading scale everyone trusts\""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "h2#h-cta \"Start your school\"",
+   "msg": "the screen at scroll 1019px (the top of section 2) shows 266px of section 2 and the heading of section 4 whole and the content of 3 sections, over 24px each beside section 3: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+   "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section"
+   ],
+   "wheres": [
+    "h2#h-cta \"Start your school\""
+   ]
+  },
+  {
+   "check": "one-heading",
+   "where": "h2#h-feat \"Everything a school needs\"",
+   "msg": "the hero holds an h2 (1): its heading is the h1, and an h2 opens the next section (SR-5)",
+   "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "h2#h-feat \"Everything a school needs\""
+   ]
+  },
+  {
+   "check": "one-heading",
+   "where": "h2#h-scale \"One grading scale everyone trusts\"",
+   "msg": "headings of two sections show whole on one screen at 21 of 28 scroll positions (75%; at scroll 250, 300, 350, 400px), here with \"Everything a school needs\": at most 3% on a desktop (SR-5)",
+   "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "h2#h-scale \"One grading scale everyone trusts\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \"",
+   "msg": "the content of section 1 runs 182px from the left and 182px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(1) \"Everything a school needs Click through \""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts F<70C7\"",
+   "msg": "the content of section 2 runs 182px from the left and 182px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (and 5 more like it: \"On every surface Website\", \"Start your school Create\", \"School Management System\") (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "main#main > section.band:nth-of-type(2) \"One grading scale everyone trusts F<70C7\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "a.skip \"Skip to content\"",
+   "msg": "a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "a.skip \"Skip to content\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "nav.nav \"Pacific Atlantic School Management Syste\"",
+   "msg": "a <nav> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (and 7 more like it: \"School Management System\", \"Pacific Atlantic School \", \"Everything a school need\") (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "nav.nav \"Pacific Atlantic School Management Syste\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "header.hero.grad > div.glow",
+   "msg": "a box runs 1060-1440px, outside the container lines of the nav at 160-1280px: full width is for background layers and grounds only (SR-6)",
+   "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "header.hero.grad > div.glow"
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "h2#h-cta \"Start your school\"",
+   "msg": "1 text block starts on a left line at x 618, 436px from the container's left: text starts on the container's left, or on one split line (x 640, 732, 824) (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "h2#h-cta \"Start your school\""
+   ]
+  },
+  {
+   "check": "nav",
+   "where": "nav.nav > div.wrap.nav-inner > a.brand \"Pacific Atlantic School Management Syste\"",
+   "msg": "nav link wraps to a second line",
+   "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "nav"
+   ],
+   "wheres": [
+    "nav.nav > div.wrap.nav-inner > a.brand \"Pacific Atlantic School Management Syste\""
+   ]
+  },
+  {
+   "check": "tap-size",
+   "where": "footer.foot.grad-dark > div.wrap.foot-grid > nav > a:nth-of-type(1) \"Features\"",
+   "msg": "a 346x26px tap target (and 5 more like it on this screen): 6px from the next one (\"Download\"), so a thumb lands on the wrong one",
+   "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+   "widths": [
+    390,
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "tap-size"
+   ],
+   "wheres": [
+    "footer.foot.grad-dark > div.wrap.foot-grid > nav > a:nth-of-type(1) \"Features\""
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "a.skip \"Skip to content\"",
+   "msg": "at 320px wide it runs 9999px past the screen's left edge (cut there: the page clips what runs past it)",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "a.skip \"Skip to content\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "section.band a.tile \"Attendancepresent / absent / tar\"",
+   "msg": "starts at x 400; the lines are 182 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "section.band a.tile \"Attendancepresent / absent / tar\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "section.band a.tile \"Spreadsheet exportXLSX + CSV.\"",
+   "msg": "starts at x 836; the lines are 182 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "section.band a.tile \"Spreadsheet exportXLSX + CSV.\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "section.band a.tile \"PortalsTeacher / student / paren\"",
+   "msg": "starts at x 1054; the lines are 182 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "section.band a.tile \"PortalsTeacher / student / paren\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "footer.foot.grad-dark nav \"FeaturesDownloadLog inSign upCon\"",
+   "msg": "starts at x 779.8; the lines are 182 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "footer.foot.grad-dark nav \"FeaturesDownloadLog inSign upCon\""
+   ]
+  },
+  {
+   "check": "screen-short",
+   "where": "section.band section.band \"Everything a school needs Click \"",
+   "msg": "525px tall; one screen under the nav is 837px",
+   "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-short"
+   ],
+   "wheres": [
+    "section.band section.band \"Everything a school needs Click \""
+   ]
+  },
+  {
+   "check": "screen-short",
+   "where": "section.band section.band \"One grading scale everyone trust\"",
+   "msg": "329px tall; one screen under the nav is 837px",
+   "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-short"
+   ],
+   "wheres": [
+    "section.band section.band \"One grading scale everyone trust\""
+   ]
+  },
+  {
+   "check": "screen-height",
+   "where": "section.band section.band \"One grading scale everyone trust\"",
+   "msg": "329px, 0.39 screens; a section is exactly one or two (--h)",
+   "fix": "make the section exactly one or two screens (--h: 1 or 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-height"
+   ],
+   "wheres": [
+    "section.band section.band \"One grading scale everyone trust\""
+   ]
+  },
+  {
+   "check": "neighbour",
+   "where": "section.band section.band \"One grading scale everyone trust\"",
+   "msg": "framed, 119px of section.band section.band \"On every surface WebsiteSign up,\" shows",
+   "fix": "keep the next section's heading and picture out of this screen",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "neighbour"
+   ],
+   "wheres": [
+    "section.band section.band \"One grading scale everyone trust\""
+   ]
+  },
+  {
+   "check": "screen-short",
+   "where": "section.band section.band \"On every surface WebsiteSign up,\"",
+   "msg": "344px tall; one screen under the nav is 837px",
+   "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-short"
+   ],
+   "wheres": [
+    "section.band section.band \"On every surface WebsiteSign up,\""
+   ]
+  },
+  {
+   "check": "screen-height",
+   "where": "section.band section.band \"On every surface WebsiteSign up,\"",
+   "msg": "344px, 0.41 screens; a section is exactly one or two (--h)",
+   "fix": "make the section exactly one or two screens (--h: 1 or 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-height"
+   ],
+   "wheres": [
+    "section.band section.band \"On every surface WebsiteSign up,\""
+   ]
+  },
+  {
+   "check": "neighbour",
+   "where": "section.band section.band \"On every surface WebsiteSign up,\"",
+   "msg": "framed, 52px of section.band.cta-band section.band.cta-band \"Start your school Create a free \" shows",
+   "fix": "keep the next section's heading and picture out of this screen",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "neighbour"
+   ],
+   "wheres": [
+    "section.band section.band \"On every surface WebsiteSign up,\""
+   ]
+  },
+  {
+   "check": "screen-short",
+   "where": "section.band.cta-band section.band.cta-band \"Start your school Create a free \"",
+   "msg": "271px tall; one screen under the nav is 837px",
+   "fix": "make the section one full screen (--h: 1, layout-v4.md section 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-short"
+   ],
+   "wheres": [
+    "section.band.cta-band section.band.cta-band \"Start your school Create a free \""
+   ]
+  },
+  {
+   "check": "screen-height",
+   "where": "section.band.cta-band section.band.cta-band \"Start your school Create a free \"",
+   "msg": "271px, 0.32 screens; a section is exactly one or two (--h)",
+   "fix": "make the section exactly one or two screens (--h: 1 or 2)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "screen-height"
+   ],
+   "wheres": [
+    "section.band.cta-band section.band.cta-band \"Start your school Create a free \""
+   ]
+  },
+  {
+   "check": "neighbour",
+   "where": "section.band.cta-band section.band.cta-band \"Start your school Create a free \"",
+   "msg": "framed, 285px of the footer shows",
+   "fix": "keep the next section's heading and picture out of this screen",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "neighbour"
+   ],
+   "wheres": [
+    "section.band.cta-band section.band.cta-band \"Start your school Create a free \""
+   ]
+  },
+  {
+   "check": "hero-fold",
+   "where": "section.band section.band \"Everything a school needs Click \"",
+   "msg": "starts at y 494, not under the nav",
+   "fix": "the hero fills the first screen alone, its button inside it",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "hero-fold"
+   ],
+   "wheres": [
+    "section.band section.band \"Everything a school needs Click \""
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 10,
+ "at": "2026-11-30T02:01:52.563Z"
+}

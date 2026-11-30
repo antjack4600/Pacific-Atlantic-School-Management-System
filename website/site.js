@@ -1,3 +1,4 @@
+// website: lightweight progressive enhancement. No tracking. Mobile menu toggle + local (non-secret) profile save. No external calls.
 // lightweight, no tracking. Menu toggle + reduced-motion respect.
 (function () {
  'use strict';

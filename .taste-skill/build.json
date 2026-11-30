@@ -1,0 +1,11 @@
+{
+ "page": "website/index.html",
+ "url": null,
+ "root": null,
+ "kind": "software",
+ "category": "school management system",
+ "primary": "sign up",
+ "rounds": 3,
+ "start": "2026-11-30T01:59:59.818Z",
+ "by": "gate.mjs --start"
+}
