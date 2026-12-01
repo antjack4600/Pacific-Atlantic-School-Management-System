@@ -316,7 +316,7 @@ function registerIpc() {
    return rc;
  });
 
- ipcMain.handle('sms:getPortal', async (_e, args = {}) => { ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
+ ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
  const role = requireString(args.role, 'role');
  const uid = requireString(args.uid, 'uid');
  const [classes, students, teachers, grades, attendance, parents] = await Promise.all([
