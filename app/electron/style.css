@@ -84,3 +84,4 @@ button:active { transform: translateY(1px); }
  .inline-form label, .inline-form input, .inline-form select { min-width: 100%; }
  .appbar h1 { font-size: .95rem; }
 }
+.dashboard-art{max-width:100%;height:auto;border-radius:14px;margin:8px 0;border:1px solid var(--border)}
