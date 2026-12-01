@@ -92,7 +92,7 @@ async function init() {
  const rendered = await mainWindow.webContents.executeJavaScript(`({
  title: document.querySelector('#appTitle')?.textContent || '',
  counts: document.querySelector('#counts')?.innerText || '',
- appName: window.sms?.appName || ''
+ appName: window.sms?.appName || '', dashboardImg: (function(){var i=document.querySelector('.dashboard-art'); return i? {present:true, complete:i.complete, naturalWidth:i.naturalWidth, src:i.getAttribute('src')} : {present:false};})()
  })`);
  const img = await mainWindow.webContents.capturePage();
  const shot = process.env.SMOKE_SHOT || path.join(app.getPath('temp'), 'pasms-smoke.png');
