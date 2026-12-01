@@ -141,6 +141,13 @@ if (attForm) attForm.addEventListener('submit', async (e) => {
 document.querySelector('#exportCsv')?.addEventListener('click', async () => { try { await window.sms.exportGradebook('csv'); } catch (err) { showError(err); } });
 document.querySelector('#exportXlsx')?.addEventListener('click', async () => { try { await window.sms.exportGradebook('xlsx'); } catch (err) { showError(err); } });
 
+// import / export (migration)
+const ioType=()=>document.querySelector('#ioType')?.value||'students';
+const ioMsg=(m)=>{const el=document.querySelector('#ioMsg'); if(el) el.textContent=m;};
+document.querySelector('#ioImport')?.addEventListener('click', async () => { try { const r=await window.sms.importSpreadsheet({type: ioType()}); if(r.canceled){ioMsg('canceled');return;} ioMsg(`Imported ${r.imported}/${r.total} (${r.type}); ${r.errors.length} errors.`); await refresh(); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
+document.querySelector('#ioExport')?.addEventListener('click', async () => { try { const r=await window.sms.exportData({type: ioType()}); ioMsg(r.canceled?'canceled':`Exported ${r.count} (${r.type}).`); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
+document.querySelector('#ioBackup')?.addEventListener('click', async () => { try { const r=await window.sms.exportBackup(); ioMsg(r.canceled?'canceled':'Backup saved.'); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
+
 if (window.sms?.onError) window.sms.onError((err) => console.error('main error', err));
 
 refresh();

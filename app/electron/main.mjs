@@ -10,6 +10,7 @@ import { createGradeStore } from '../../sms/sms-store.mjs';
 import { isValidAttendance, ATTENDANCE_STATUSES } from '../../sms/sms-types.mjs';
 import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 import { buildPortal } from '../portals.mjs';
+import { importSpreadsheet } from '../data-import.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
 
@@ -250,6 +251,54 @@ function registerIpc() {
  const student_id = typeof args.student_id === 'string' ? args.student_id : null;
  const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
  return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null };
+ });
+
+ // Import spreadsheet (CSV/XLSX) -> validated records -> local db. No secrets.
+ // Export ANY collection (roster/classes/teachers/attendance/grades/subjects) to CSV + full JSON backup. No secrets.
+ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
+   const type = requireString(args.type ?? 'grades', 'type');
+   const snap = await db.collection(type).get();
+   const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+   const res = await dialog.showSaveDialog(mainWindow, { title: `Export ${type}`, defaultPath: `${type}.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }] });
+   if (res.canceled || !res.filePath) return { canceled: true };
+   // flat scalar CSV; union of keys
+   const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+   const esc = (v) => { const s = v == null ? '' : (Array.isArray(v) ? v.join(';') : String(v)); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+   const csv = [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\r\n') + '\r\n';
+   await fs.promises.writeFile(res.filePath, csv);
+   return { canceled: false, type, count: rows.length, filePath: res.filePath };
+ });
+
+ // Full local backup (all collections) to a single JSON file. No secrets.
+ ipcMain.handle('sms:exportBackup', async () => {
+   const collections = ['users','classes','students','teachers','subjects','attendance','grades','parents','messages','finance'];
+   const out = {};
+   for (const c of collections) { const snap = await db.collection(c).get(); out[c] = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) })); }
+   const res = await dialog.showSaveDialog(mainWindow, { title: 'Backup', defaultPath: 'pasms-backup.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+   if (res.canceled || !res.filePath) return { canceled: true };
+   await fs.promises.writeFile(res.filePath, JSON.stringify({ app: 'Pacific Atlantic School Management System', exported_at: new Date().toISOString(), data: out }, null, 2));
+   return { canceled: false, filePath: res.filePath };
+ });
+
+ ipcMain.handle('sms:importSpreadsheet', async (_e, args = {}) => {
+   const type = requireString(args.type, 'type');
+   let filePath = args.filePath;
+   if (!filePath) {
+     const res = await dialog.showOpenDialog(mainWindow, { title: `Import ${type}`, filters: [{ name: 'Spreadsheet', extensions: ['csv','xlsx','xlsm'] }], properties: ['openFile'] });
+     if (res.canceled || !res.filePaths?.[0]) return { canceled: true };
+     filePath = res.filePaths[0];
+   }
+   const buf = await fs.promises.readFile(filePath);
+   const result = await importSpreadsheet(type, filePath, buf, { now: () => new Date().toISOString() });
+   const collection = type === 'attendance' ? 'attendance' : type === 'grades' ? 'grades' : type;
+   for (const rec of result.valid) {
+     const id = rec.student_id ?? rec.class_id ?? rec.teacher_id ?? rec.subject_id ?? `imp-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+     const key = collection === 'grades' ? `imp-${Date.now()}-${Math.random().toString(36).slice(2,8)}`
+       : collection === 'attendance' ? `att-imp-${rec.class_id}-${rec.student_id}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`.replace(/[^a-zA-Z0-9_-]/g, '_')
+       : id;
+     await db.collection(collection).doc(String(key)).set(rec);
+   }
+   return { canceled: false, type, total: result.total, imported: result.imported, errors: result.errors, fileName: filePath.split(/[\\/]/).pop() };
  });
 
  ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
