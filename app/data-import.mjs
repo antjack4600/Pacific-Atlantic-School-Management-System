@@ -102,9 +102,15 @@ export async function importRows(type, rows, opts = {}) {
         if (!isValidAttendance(rec)) throw new Error('invalid attendance shape');
         valid.push(rec);
       } else if (type === 'grades') {
-        const scoreRaw = pick(r, ['score_percent', 'score', 'percent', 'score %', 'percentage', 'grade_percent']);
-        const score = Number(scoreRaw);
-        if (scoreRaw == null || !Number.isFinite(score) || score < 0 || score > 100) throw new Error('score_percent must be 0-100');
+        // score: explicit score_percent OR Points Scored / Points Given (reference spreadsheet style).
+        let scoreRaw = pick(r, ['score_percent', 'score', 'percent', 'score %', 'percentage', 'grade_percent']);
+        const scoredRaw = pick(r, ['points scored', 'points_scored', 'scored', 'points earned', 'points_earned']);
+        const givenRaw = pick(r, ['points given', 'points_given', 'given', 'points possible', 'points_possible', 'total points', 'total_points']);
+        let score;
+        if (scoreRaw != null) { score = Number(scoreRaw); }
+        else if (scoredRaw != null && givenRaw != null && Number(givenRaw) > 0) { score = (Number(scoredRaw) / Number(givenRaw)) * 100; }
+        else score = NaN;
+        if (!Number.isFinite(score) || score < 0 || score > 100) throw new Error('score_percent must be 0-100 (or Points Scored/Points Given)');
         const student_id = slug(pick(r, ['student_id', 'student', 'student id']) || '');
         if (!student_id) throw new Error('student_id required');
         // SINGLE AUTHORITY: ignore caller letter/passed/level; derive from score.

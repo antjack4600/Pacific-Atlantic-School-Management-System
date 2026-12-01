@@ -30,7 +30,7 @@
 <main id="main">
  <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
  <h2 id="dashboard-h">Dashboard</h2>
- <img class="dashboard-art" src="../../assets/dashboard.svg" alt="Pacific Atlantic School Management System: school management roster attendance grades; American scale fail under 70, C 70-79, B 80-89, A 90-100; separate project" width="960" height="300">
+ <img class="dashboard-art" src="../../assets/dashboard.svg" alt="Pacific Atlantic School Management System: school management roster attendance grades; separate project" width="960" height="300">
  <div id="counts" class="cards" aria-live="polite"></div>
  </section>
 
@@ -92,6 +92,7 @@
  </section>
 
  <section id="gradebook" class="panel" hidden aria-labelledby="gradebook-h">
+    <p class="inline-form"><label>Student ID <input id="rcStudentGb" autocomplete="off"></label> <label>Term <input id="rcTermGb" autocomplete="off"></label> <button type="button" id="genReportCardGb">Generate Report Card</button></p>
  <h2 id="gradebook-h">Gradebook</h2>
  <p class="inline-form"><button type="button" id="exportCsv">Export CSV</button> <button type="button" id="exportXlsx">Export XLSX</button></p>
  <p class="muted">Spreadsheet-compatible (Excel / Google Sheets / LibreOffice); flat scalar cells.</p>

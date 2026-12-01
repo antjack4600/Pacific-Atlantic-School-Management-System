@@ -11,6 +11,7 @@ import { isValidAttendance, ATTENDANCE_STATUSES } from '../../sms/sms-types.mjs'
 import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 import { buildPortal } from '../portals.mjs';
 import { importSpreadsheet } from '../data-import.mjs';
+import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
 
@@ -301,7 +302,21 @@ function registerIpc() {
    return { canceled: false, type, total: result.total, imported: result.imported, errors: result.errors, fileName: filePath.split(/[\\/]/).pop() };
  });
 
- ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
+ // Generate report card: accumulative term score, ACADEMIC ONLY. + optional CSV export.
+ ipcMain.handle('sms:generateReportCard', async (_e, args = {}) => {
+   const student_id = requireString(args.student_id, 'student_id');
+   const term = typeof args.term === 'string' ? args.term : null;
+   const snap = await db.collection('grades').get();
+   const grades = snap.docs.map((d) => d.data() || {});
+   const rc = buildReportCard(grades, student_id, term);
+   if (args.exportCsv) {
+     const res = await dialog.showSaveDialog(mainWindow, { title: 'Report card', defaultPath: `report-card-${student_id}.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }] });
+     if (!res.canceled && res.filePath) await fs.promises.writeFile(res.filePath, reportCardToCsv(rc));
+   }
+   return rc;
+ });
+
+ ipcMain.handle('sms:getPortal', async (_e, args = {}) => { ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
  const role = requireString(args.role, 'role');
  const uid = requireString(args.uid, 'uid');
  const [classes, students, teachers, grades, attendance, parents] = await Promise.all([

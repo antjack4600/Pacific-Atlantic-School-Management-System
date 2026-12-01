@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('sms', {
   importSpreadsheet: (args) => ipcRenderer.invoke('sms:importSpreadsheet', args || {}),
   exportData: (args) => ipcRenderer.invoke('sms:exportData', args || {}),
   exportBackup: () => ipcRenderer.invoke('sms:exportBackup'),
+  generateReportCard: (args) => ipcRenderer.invoke('sms:generateReportCard', args || {}),
  sendMessage: (data) => ipcRenderer.invoke('sms:sendMessage', data),
  getMessages: (args) => ipcRenderer.invoke('sms:getMessages', args || {}),
  createFinance: (data) => ipcRenderer.invoke('sms:createFinance', data),

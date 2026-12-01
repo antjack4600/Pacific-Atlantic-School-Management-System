@@ -151,3 +151,31 @@ document.querySelector('#ioBackup')?.addEventListener('click', async () => { try
 if (window.sms?.onError) window.sms.onError((err) => console.error('main error', err));
 
 refresh();
+
+// per-page import + export CSV
+document.querySelectorAll('.io-import').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { const r=await window.sms.importSpreadsheet({type}); const m=document.querySelector('#ioMsg')||document.querySelector('#reportCardMsg'); if(m) m.textContent=r.canceled?'canceled':(`Imported ${r.imported}/${r.total}`); await refresh(); } catch(e){ showError(e); } }));
+document.querySelectorAll('.io-export').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { await window.sms.exportData({type}); } catch(e){ showError(e); } }));
+
+// Generate Report Card (accumulative term score; academic only)
+async function generateRC(exportCsv){
+  const student_id=(document.querySelector('#rcStudent')?.value||'').trim();
+  const term=(document.querySelector('#rcTerm')?.value||'').trim()||null;
+  const msg=document.querySelector('#reportCardMsg');
+  if(!student_id){ if(msg) msg.textContent='Enter a student ID.'; return; }
+  try {
+    const rc=await window.sms.generateReportCard({student_id, term, exportCsv});
+    const body=document.querySelector('#reportCardBody');
+    if(body){ body.innerHTML=(rc.subjects||[]).map((s)=>`<tr><td>${escapeHtml(s.subject_id)}</td><td>${s.count}</td><td>${s.accumulative_score_percent}</td><td>${escapeHtml(s.letter)}</td><td>${s.passed?'Pass':'Fail'}</td></tr>`).join('') + `<tr><th colspan="2">OVERALL</th><td>${rc.overall.accumulative_score_percent}</td><td>${escapeHtml(rc.overall.letter)}</td><td>${rc.overall.passed?'Pass':'Fail'}</td></tr>`; }
+    if(msg) msg.textContent=`Accumulative ${term?('term '+term+' '):''}score ${rc.overall.accumulative_score_percent}% · ${rc.overall.letter} · academic only.`;
+  } catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); }
+}
+document.querySelector('#genReportCard')?.addEventListener('click', ()=>generateRC(false));
+document.querySelector('#genReportCardCsv')?.addEventListener('click', ()=>generateRC(true));
+
+document.querySelector('#genReportCardGb')?.addEventListener('click', async () => {
+  const student_id=(document.querySelector('#rcStudentGb')?.value||'').trim(); const term=(document.querySelector('#rcTermGb')?.value||'').trim()||null;
+  if(!student_id) return;
+  try { const rc=await window.sms.generateReportCard({student_id, term});
+    const body=document.querySelector('#reportCardBody'); if(body){ body.innerHTML=(rc.subjects||[]).map((s)=>`<tr><td>${escapeHtml(s.subject_id)}</td><td>${s.count}</td><td>${s.accumulative_score_percent}</td><td>${escapeHtml(s.letter)}</td><td>${s.passed?'Pass':'Fail'}</td></tr>`).join('')+`<tr><th colspan="2">OVERALL</th><td>${rc.overall.accumulative_score_percent}</td><td>${escapeHtml(rc.overall.letter)}</td><td>${rc.overall.passed?'Pass':'Fail'}</td></tr>`; }
+  } catch(e){ showError(e); }
+});
