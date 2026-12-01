@@ -104,7 +104,8 @@
  </section>
  <section id="portal" class="panel" hidden aria-labelledby="portal-h">
  <h2 id="portal-h">Portal</h2>
- <form id="portalForm" class="inline-form">
+ <div class="io-row inline-form"><button type="button" class="io-export" data-type="classes">Export CSV</button></div>
+    <form id="portalForm" class="inline-form">
  <label>Role <select name="role" id="portalRole"><option value="teacher">teacher</option><option value="student">student</option><option value="parent">parent</option></select></label>
  <label>Your ID <input name="uid" id="portalUid" required autocomplete="off"></label>
  <button type="submit">Open portal</button>
@@ -114,7 +115,8 @@
  <section id="messages" class="panel" hidden aria-labelledby="msg-h">
  <h2 id="msg-h">Messages</h2>
  <p class="muted">Parent communication + teacher↔teacher. Local; no external send. (Not )</p>
- <form id="messageForm" class="inline-form">
+ <div class="io-row inline-form"><button type="button" class="io-export" data-type="messages">Export CSV</button></div>
+    <form id="messageForm" class="inline-form">
  <label>From <input name="from" required autocomplete="off"></label>
  <label>To <input name="to" required autocomplete="off"></label>
  <label>Kind <select name="kind"><option value="parent">parent</option><option value="teacher">teacher</option></select></label>
@@ -129,7 +131,8 @@
  <section id="finance" class="panel" hidden aria-labelledby="fin-h">
  <h2 id="fin-h">Finance</h2>
  <p class="muted">Per-student charges/payments; totals. No payment processing. (Not )</p>
- <form id="financeForm" class="inline-form">
+ <div class="io-row inline-form"><button type="button" class="io-export" data-type="finance">Export CSV</button></div>
+    <form id="financeForm" class="inline-form">
  <label>Student ID <input name="student_id" required autocomplete="off"></label>
  <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option></select></label>
  <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
