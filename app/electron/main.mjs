@@ -12,6 +12,7 @@ import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 import { buildPortal } from '../portals.mjs';
 import { importSpreadsheet } from '../data-import.mjs';
 import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
+import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
 
@@ -314,6 +315,29 @@ function registerIpc() {
      if (!res.canceled && res.filePath) await fs.promises.writeFile(res.filePath, reportCardToCsv(rc));
    }
    return rc;
+ });
+
+ // Payroll (local-first accounting; NOT payment processing; NO disbursement; NO tax calc).
+ ipcMain.handle('sms:calculatePay', async (_e, data = {}) => { const p = calculatePay(data); await db.collection('payroll').doc(p.payroll_id).set(p); return p; });
+ ipcMain.handle('sms:getPayroll', async (_e, args = {}) => {
+   const snap = await db.collection('payroll').get(); let rows = snap.docs.map((d) => d.data() || {});
+   if (args.staff_id) rows = rows.filter((r) => r.staff_id === args.staff_id);
+   return { payroll: rows.map(payStub) };
+ });
+ ipcMain.handle('sms:exportPayroll', async (_e, args = {}) => {
+   const snap = await db.collection('payroll').get(); let rows = snap.docs.map((d) => d.data() || {});
+   if (args.staff_id) rows = rows.filter((r) => r.staff_id === args.staff_id);
+   const res = await dialog.showSaveDialog(mainWindow, { title: 'Export payroll', defaultPath: 'payroll.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
+   if (res.canceled || !res.filePath) return { canceled: true }; await fs.promises.writeFile(res.filePath, payrollToCsv(rows)); return { canceled: false, count: rows.length };
+ });
+
+ // Parent records a tuition payment for their linked child. NOT real payment; no disbursement.
+ ipcMain.handle('sms:recordTuitionPayment', async (_e, args = {}) => {
+   const student_id = requireString(args.student_id, 'student_id'); const amount = Number(args.amount);
+   if (!Number.isFinite(amount) || amount < 0) throw new Error('invalid-argument: amount');
+   // role check (parent role + linked child); local app uses single operator; trusted backend would verify
+   const rec = { record_id: `tuition-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, student_id, amount, type: 'payment', category: 'tuition', term: typeof args.term==='string'?args.term:'', note: 'tuition payment recorded (no disbursement)', recorded_at: new Date().toISOString() };
+   await db.collection('finance').doc(rec.record_id).set(rec); return rec;
  });
 
  ipcMain.handle('sms:getPortal', async (_e, args = {}) => {

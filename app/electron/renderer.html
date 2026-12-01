@@ -142,6 +142,22 @@
  </form>
  <p id="financeTotals" class="muted"></p>
  <div class="table-wrap"><table class="table"><caption>Finance</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+    <fieldset class="inline-form"><legend>Payroll (accounting; not payment processing)</legend>
+      <label>Staff ID <input id="payStaff" autocomplete="off"></label>
+      <label>Type <select id="payType"><option value="salary">salary</option><option value="hourly">hourly</option></select></label>
+      <label>Base <input id="payBase" type="number" min="0" step="0.01" value="0"></label>
+      <label>Hours <input id="payHours" type="number" min="0" step="0.1" value="0"></label>
+      <label>OT hours <input id="payOt" type="number" min="0" step="0.1" value="0"></label>
+      <label>Period <input id="payPeriod" autocomplete="off"></label>
+      <button type="button" id="payCalc">Calculate pay</button><button type="button" id="payExport">Export payroll CSV</button>
+    </fieldset>
+    <div class="table-wrap"><table class="table" id="payrollTable"><caption>Pay stubs (own / staff)</caption><thead><tr><th>Staff</th><th>Gross</th><th>Net</th></tr></thead><tbody id="payrollBody"></tbody></table></div>
+    <p id="payMsg" class="muted" role="status" aria-live="polite"></p>
+    <fieldset class="inline-form"><legend>Parent: record tuition payment (no disbursement)</legend>
+      <label>Child ID <input id="tuitionStudent" autocomplete="off"></label>
+      <label>Amount <input id="tuitionAmount" type="number" min="0" step="0.01" value="0"></label>
+      <button type="button" id="tuitionPay">Record tuition payment</button>
+    </fieldset>
  </section>
 </main>
 
