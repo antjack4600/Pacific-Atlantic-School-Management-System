@@ -146,7 +146,8 @@ export function isValidTeacher(teacher) {
  if (teacher.role != null && !isValidRole(teacher.role)) return false;
  if (teacher.status != null && !STAFF_STATUSES.includes(teacher.status)) return false;
  if (teacher.employment != null && typeof teacher.employment !== 'string') return false;
- if (teacher.pay != null && !(typeof teacher.pay === 'number' && Number.isFinite(teacher.pay) && teacher.pay >= 0) && typeof teacher.pay !== 'string') return false;
+ // pay: optional money scalar; numeric-only; finite; no negative; matches onboarding round2 output. No string money path.
+ if (teacher.pay != null && !(typeof teacher.pay === 'number' && Number.isFinite(teacher.pay) && teacher.pay >= 0)) return false;
  if (teacher.created_at != null && !isIsoTimestamp(teacher.created_at)) return false;
  if (teacher.updated_at != null && !isIsoTimestamp(teacher.updated_at)) return false;
  return true;

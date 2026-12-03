@@ -98,8 +98,8 @@ export function normalizeStaff(input) {
  if (nonEmptyString(employment)) out.employment = employment.trim();
 
  const pay = own(src, 'pay');
+ // money: numeric-only scalar; finite; no negative; round2. No string money path.
  if (typeof pay === 'number' && Number.isFinite(pay) && pay >= 0) out.pay = round2(pay);
- else if (nonEmptyString(pay)) out.pay = pay.trim();
 
  const created_at = own(src, 'created_at');
  if (nonEmptyString(created_at)) out.created_at = created_at.trim();
@@ -158,14 +158,11 @@ export function validateStaff(input) {
   }
  }
 
- // pay: optional scalar; finite; no negative; round2
+ // pay: optional money scalar; numeric-only; finite; no negative; round2. No string money path.
  const pay = own(input, 'pay');
- if (pay != null && pay !== '') {
-  if (typeof pay === 'number') {
-   if (!Number.isFinite(pay)) errors.push('pay must be finite');
-   else if (pay < 0) errors.push('pay must be >= 0');
-  } else if (typeof pay !== 'string') {
-   errors.push('pay must be a scalar');
+ if (pay != null) {
+  if (typeof pay !== 'number' || !Number.isFinite(pay) || pay < 0) {
+   errors.push('pay must be a finite number >= 0');
   }
  }
 

@@ -223,3 +223,34 @@ test('server-side role checks: actor always server-side; never client role', () 
  // school create also requires server-side admin
  assert.throws(() => createSchool({ name: 'S' }, { actor: { uid: 't', role: 'teacher' } }), /permission/i);
 });
+
+test('pay numeric-only finite>=0 round2; no negative string; no non-numeric; no unrounded money', () => {
+ // reject negative numeric + negative strings + non-numeric strings + non-finite + nested
+ const bad = [-5, '-5', '-5.00', 'abc', 'not-a-number', '', '5.555x', '5 USD', ' 5', NaN, Infinity, -Infinity, {}, [], true];
+ for (const pay of bad) {
+  assert.equal(validateStaff({ name: 'Ada', pay }).ok, false, `pay ${JSON.stringify(pay)} rejected`);
+ }
+ // no `typeof pay==='string'` money path: numeric strings are rejected entirely
+ assert.equal(validateStaff({ name: 'Ada', pay: '5.555' }).ok, false, 'numeric string pay rejected');
+ assert.equal(validateStaff({ name: 'Ada', pay: '42000' }).ok, false, 'numeric string pay rejected');
+ // finite >=0 number; round money 2
+ assert.equal(validateStaff({ name: 'Ada', pay: 5.555 }).value.pay, 5.56);
+ assert.equal(validateStaff({ name: 'Ada', pay: 5.554 }).value.pay, 5.55);
+ assert.equal(validateStaff({ name: 'Ada', pay: 42000 }).value.pay, 42000);
+ assert.equal(validateStaff({ name: 'Ada', pay: 0 }).value.pay, 0);
+ assert.equal(typeof validateStaff({ name: 'Ada', pay: 5.555 }).value.pay, 'number');
+ // normalizeStaff must not smuggle unrounded / string / negative money
+ assert.equal(normalizeStaff({ name: 'Ada', pay: 5.555 }).pay, 5.56);
+ assert.ok(!('pay' in normalizeStaff({ name: 'Ada', pay: '-5' })));
+ assert.ok(!('pay' in normalizeStaff({ name: 'Ada', pay: 'abc' })));
+ // isValidTeacher matches numeric-only finite>=0
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: 5.56 }), true);
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: -5 }), false);
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: '-5' }), false);
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: 'abc' }), false);
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: '5.555' }), false);
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: NaN }), false);
+ assert.equal(isValidTeacher({ teacher_id: 't', name: 'T', pay: Infinity }), false);
+ // no payment processing / no negative money outside credit/refund
+ assert.equal(validateStaff({ name: 'Ada', pay: -0.01 }).ok, false);
+});
