@@ -10,7 +10,7 @@ import { createGradeStore } from '../../sms/sms-store.mjs';
 import { isValidAttendance, ATTENDANCE_STATUSES } from '../../sms/sms-types.mjs';
 import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 import { buildPortal } from '../portals.mjs';
-import { importSpreadsheet } from '../data-import.mjs';
+import { importSpreadsheetAtomic } from '../data-import.mjs';
 import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
@@ -302,7 +302,10 @@ function registerIpc() {
    return { canceled: false, filePath: res.filePath };
  });
 
+ // sms:importSpreadsheet — SAFE atomic CSV/XLSX import. Server-side role check (ACTOR admin; no client role).
+ // dry-run (writes nothing) + backup before write + NO overwrite + no partial + no secrets + no silent.
  ipcMain.handle('sms:importSpreadsheet', async (_e, args = {}) => {
+   if (!can(ACTOR, 'admin', { type: 'import' })) throw new Error('permission-denied: server-side admin required');
    const type = requireString(args.type, 'type');
    let filePath = args.filePath;
    if (!filePath) {
@@ -311,16 +314,14 @@ function registerIpc() {
      filePath = res.filePaths[0];
    }
    const buf = await fs.promises.readFile(filePath);
-   const result = await importSpreadsheet(type, filePath, buf, { now: () => new Date().toISOString() });
-   const collection = type === 'attendance' ? 'attendance' : type === 'grades' ? 'grades' : type;
-   for (const rec of result.valid) {
-     const id = rec.student_id ?? rec.class_id ?? rec.teacher_id ?? rec.subject_id ?? `imp-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-     const key = collection === 'grades' ? `imp-${Date.now()}-${Math.random().toString(36).slice(2,8)}`
-       : collection === 'attendance' ? `att-imp-${rec.class_id}-${rec.student_id}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`.replace(/[^a-zA-Z0-9_-]/g, '_')
-       : id;
-     await db.collection(collection).doc(String(key)).set(rec);
-   }
-   return { canceled: false, type, total: result.total, imported: result.imported, errors: result.errors, fileName: filePath.split(/[\\/]/).pop() };
+   const fileName = String(filePath).split(/[\\/]/).pop() || 'import';
+   const dryRun = args.dryRun === true;
+   const mode = args.mode === 'partial' ? 'partial' : 'reject-on-error'; // 'partial' only explicit
+   let backup; // backup before write ALWAYS; no secrets
+   if (typeof args.backup === 'string' && args.backup.trim()) backup = args.backup.trim();
+   else backup = path.join(app.getPath('userData'), 'backups');
+   const result = await importSpreadsheetAtomic(type, fileName, buf, { db, backup, dryRun, mode });
+   return { canceled: false, ...result, fileName };
  });
 
  // Generate report card: accumulative term score, ACADEMIC ONLY. + optional CSV export.

@@ -27,6 +27,12 @@
  <button class="tab" data-tab="finance">Finance</button>
 </nav>
 
+<div class="io-row inline-form io-import-options" aria-label="Import safety options">
+ <label><input type="checkbox" id="ioDryRun"> Dry-run (no writes)</label>
+ <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
+ <span class="muted">backup before write · no overwrite · no secrets</span>
+</div>
+
 <main id="main">
  <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
  <h2 id="dashboard-h">Dashboard</h2>

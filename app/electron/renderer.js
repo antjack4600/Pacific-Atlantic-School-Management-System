@@ -141,10 +141,20 @@ if (attForm) attForm.addEventListener('submit', async (e) => {
 document.querySelector('#exportCsv')?.addEventListener('click', async () => { try { await window.sms.exportGradebook('csv'); } catch (err) { showError(err); } });
 document.querySelector('#exportXlsx')?.addEventListener('click', async () => { try { await window.sms.exportGradebook('xlsx'); } catch (err) { showError(err); } });
 
-// import / export (migration)
+// import / export (migration) — SAFE atomic: dry-run + backup + no overwrite + no partial + no silent.
 const ioType=()=>document.querySelector('#ioType')?.value||'students';
 const ioMsg=(m)=>{const el=document.querySelector('#ioMsg'); if(el) el.textContent=m;};
-document.querySelector('#ioImport')?.addEventListener('click', async () => { try { const r=await window.sms.importSpreadsheet({type: ioType()}); if(r.canceled){ioMsg('canceled');return;} ioMsg(`Imported ${r.imported}/${r.total} (${r.type}); ${r.errors.length} errors.`); await refresh(); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
+const ioDryRun=()=>!!document.querySelector('#ioDryRun')?.checked;
+const ioMode=()=>document.querySelector('#ioMode')?.value==='partial'?'partial':'reject-on-error';
+function ioImportSummary(r){
+ if(r.canceled) return 'canceled';
+ const valid=(r.valid||[]).length; const written=r.written??0; const errs=(r.errors||[]).length;
+ const total=r.total??(valid+errs); const dry=r.dryRun?'DRY-RUN (no writes); ':'';
+ const backup=r.backupPath?` backup: ${r.backupPath}`:'';
+ const mode=r.dryRun?'':'; no overwrite; no partial';
+ return `${dry}valid ${valid}/${total}; written ${written}; ${errs} error(s)${mode}; no secrets${backup}`;
+}
+document.querySelector('#ioImport')?.addEventListener('click', async () => { try { const r=await window.sms.importSpreadsheet({type: ioType(), dryRun: ioDryRun(), mode: ioMode()}); ioMsg(ioImportSummary(r)); await refresh(); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
 document.querySelector('#ioExport')?.addEventListener('click', async () => { try { const r=await window.sms.exportData({type: ioType()}); ioMsg(r.canceled?'canceled':`Exported ${r.count} (${r.type}).`); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
 document.querySelector('#ioBackup')?.addEventListener('click', async () => { try { const r=await window.sms.exportBackup(); ioMsg(r.canceled?'canceled':'Backup saved.'); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
 
@@ -152,8 +162,8 @@ if (window.sms?.onError) window.sms.onError((err) => console.error('main error',
 
 refresh();
 
-// per-page import + export CSV
-document.querySelectorAll('.io-import').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { const r=await window.sms.importSpreadsheet({type}); const m=document.querySelector('#ioMsg')||document.querySelector('#reportCardMsg'); if(m) m.textContent=r.canceled?'canceled':(`Imported ${r.imported}/${r.total}`); await refresh(); } catch(e){ showError(e); } }));
+// per-page import + export CSV (safe atomic; dry-run honored; no overwrite; no silent)
+document.querySelectorAll('.io-import').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { const r=await window.sms.importSpreadsheet({type, dryRun: ioDryRun(), mode: ioMode()}); const m=document.querySelector('#ioMsg')||document.querySelector('#reportCardMsg'); if(m) m.textContent=ioImportSummary(r); await refresh(); } catch(e){ showError(e); } }));
 document.querySelectorAll('.io-export').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { await window.sms.exportData({type}); } catch(e){ showError(e); } }));
 
 // Generate Report Card (accumulative term score; academic only)
