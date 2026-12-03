@@ -15,6 +15,8 @@ import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
+import { can } from '../roles.mjs';
+import { createTeacher, createStaff, createSchool } from '../onboarding.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -148,12 +150,30 @@ function registerIpc() {
  return stu;
  });
 
+ // Staff/teacher onboarding (additive). Server-side role check; actor is ALWAYS
+ // server-side (ACTOR); a client-claimed role in `data` is data, never the actor.
+ // No secrets; no payment; no tax. `teacher_id` ↔ optional `uid`; school_id optional.
  ipcMain.handle('sms:createTeacher', async (_e, data = {}) => {
- const teacher_id = requireString(data.teacher_id ?? data.name ?? '', 'teacher_id or name');
- const id = requireString(data.teacher_id ?? teacher_id, 'teacher_id').replace(/\s+/g, '-').toLowerCase();
- const t = { teacher_id: id, name: requireString(data.name ?? teacher_id, 'name'), subject_id: typeof data.subject_id === 'string' ? data.subject_id : undefined };
- await db.collection('teachers').doc(id).set(t);
+ if (!can(ACTOR, 'teacher.create', { type: 'teacher' })) throw new Error('permission-denied: server-side admin required');
+ const t = createTeacher(data, { actor: ACTOR, now: () => new Date().toISOString() });
+ await db.collection('teachers').doc(t.teacher_id).set(t);
  return t;
+ });
+
+ // sms:createStaff (optional): onboard any staff member; server-side admin only.
+ ipcMain.handle('sms:createStaff', async (_e, data = {}) => {
+ if (!can(ACTOR, 'staff.create', { type: 'staff' })) throw new Error('permission-denied: server-side admin required');
+ const s = createStaff(data, { actor: ACTOR, now: () => new Date().toISOString() });
+ await db.collection('teachers').doc(s.teacher_id).set(s);
+ return s;
+ });
+
+ // sms:createSchool: additive school/organization; server-side admin only. No secrets.
+ ipcMain.handle('sms:createSchool', async (_e, data = {}) => {
+ if (!can(ACTOR, 'school.create', { type: 'school' })) throw new Error('permission-denied: server-side admin required');
+ const school = createSchool(data, { actor: ACTOR, now: () => new Date().toISOString() });
+ await db.collection('schools').doc(school.school_id).set(school);
+ return school;
  });
 
  ipcMain.handle('sms:updateRoster', async (_e, data = {}) => {

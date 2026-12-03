@@ -1,0 +1,111 @@
+// Pacific Atlantic School Management System — server-side role checks.
+//
+// `can(actor, action, resource) -> boolean`. DEFAULT DENY: anything not
+// explicitly granted is refused. Roles are exactly `ROLES`
+// (admin/teacher/student/parent). No `administration` alias.
+//
+// SECURITY: `actor` is ALWAYS constructed server-side in the app layer
+// (Electron main: `{ uid: 'local-admin', role: 'admin' }`; trusted Firebase
+// resolves role from /users). A role claimed by the client — in `resource`,
+// in request `data`, in extra fields, or in `__proto__`/`constructor` — is
+// NEVER read and can NEVER elevate. No real-auth claim: this is not SSO/MFA;
+// trusted Firebase is a separate scaffold not wired into Electron.
+//
+// No secrets. No payment. No grading authority here (single grading authority
+// is sms/grading.mjs; grade rules live in sms/sms-store.mjs).
+
+import { ROLES as SMS_ROLES } from '../sms/sms-types.mjs';
+
+export const ROLES = SMS_ROLES;
+
+// canonical action -> { roles[] }. Anything absent is denied.
+const PERMISSIONS = Object.assign(Object.create(null), {
+ // ---- onboarding / administration (staff + schools): server-side admin only ----
+ admin: { roles: ['admin'] },
+ 'staff.admin': { roles: ['admin'] },
+ 'staff.create': { roles: ['admin'] },
+ 'staff.update': { roles: ['admin'] },
+ 'staff.delete': { roles: ['admin'] },
+ 'teacher.create': { roles: ['admin'] },
+ 'teacher.update': { roles: ['admin'] },
+ 'school.create': { roles: ['admin'] },
+ 'school.update': { roles: ['admin'] },
+ 'school.delete': { roles: ['admin'] },
+ 'user.create': { roles: ['admin'] },
+ 'user.update': { roles: ['admin'] },
+ 'user.delete': { roles: ['admin'] },
+ onboarding: { roles: ['admin'] },
+
+ // ---- finance / payroll: server-side admin only; NO payment processing ----
+ // (parent/student/teacher never read/write finance; 'parent cannot finance')
+ finance: { roles: ['admin'] },
+ 'finance.read': { roles: ['admin'] },
+ 'finance.write': { roles: ['admin'] },
+ 'payroll.read': { roles: ['admin'] },
+ 'payroll.write': { roles: ['admin'] },
+
+ // ---- grades: mirrors sms/sms-store roles; grading itself untouched ----
+ 'grade.submit': { roles: ['admin', 'teacher'] },
+ 'grade.read': { roles: ['admin', 'teacher', 'student', 'parent'] },
+});
+
+// accepted spellings -> canonical action. Unknown -> denied.
+const ACTION_ALIASES = Object.assign(Object.create(null), {
+ // onboarding IPC names
+ createTeacher: 'teacher.create',
+ 'sms:createTeacher': 'teacher.create',
+ createStaff: 'staff.create',
+ 'sms:createStaff': 'staff.create',
+ createSchool: 'school.create',
+ 'sms:createSchool': 'school.create',
+ // admin synonyms
+ 'admin.all': 'admin',
+ // finance IPC names
+ getFinance: 'finance.read',
+ 'sms:getFinance': 'finance.read',
+ createFinance: 'finance.write',
+ 'sms:createFinance': 'finance.write',
+ getPayroll: 'payroll.read',
+ 'sms:getPayroll': 'payroll.read',
+ calculatePay: 'payroll.write',
+ 'sms:calculatePay': 'payroll.write',
+ // grade IPC names
+ submitGrade: 'grade.submit',
+ 'sms:submitGrade': 'grade.submit',
+ getGrades: 'grade.read',
+ 'sms:getGrades': 'grade.read',
+});
+
+function hasOwn(obj, key) {
+ return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+/**
+ * Server-side authorization check. Default deny.
+ * @param {{uid?: string, role?: string}} actor caller identity built SERVER-SIDE
+ * @param {string} action canonical action or known alias (e.g. 'staff.create', 'school.create', 'finance.read', 'admin')
+ * @param {*} resource target (optional; junk never widens access; no client role read here)
+ * @returns {boolean}
+ */
+export function can(actor, action, resource) {
+ try {
+  // actor must be a real server-set object with an OWN, valid `role`
+  if (actor === null || typeof actor !== 'object' || Array.isArray(actor)) return false;
+  if (!hasOwn(actor, 'role')) return false;
+  const role = actor.role;
+  if (typeof role !== 'string' || !ROLES.includes(role)) return false; // unknown role denied (no case/space folding, no aliases)
+
+  const act = typeof action === 'string' ? action.trim() : '';
+  if (act.length === 0) return false; // default deny
+  const canonical = hasOwn(ACTION_ALIASES, act) ? ACTION_ALIASES[act] : act;
+  if (!hasOwn(PERMISSIONS, canonical)) return false; // unknown action denied; no wildcard/prefix escalation
+
+  const rule = PERMISSIONS[canonical];
+  if (!rule || !Array.isArray(rule.roles) || !rule.roles.includes(role)) return false;
+
+  void resource; // resource never widens access in this safe subset
+  return true;
+ } catch {
+  return false; // never throw; default deny
+ }
+}

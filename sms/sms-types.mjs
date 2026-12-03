@@ -118,3 +118,51 @@ export function isValidSubject(subject) {
  if (subject.description != null && typeof subject.description !== 'string') return false;
  return true;
 }
+
+// ---------------------------------------------------------------------------
+// Additive staff/teacher onboarding + school shapes (no change to grades,
+// no `class_id` grade shape, no grading authority change; existing records
+// remain valid). No secrets. Roles are the Phase-1 `ROLES`.
+// ---------------------------------------------------------------------------
+
+// Staff lifecycle statuses. `status` defaults to 'active' in app/onboarding.mjs.
+export const STAFF_STATUSES = ['active', 'invited', 'inactive', 'suspended', 'archived'];
+
+/**
+ * Additive teacher doc (staff onboarding):
+ * { teacher_id, name, subject_id?, school_id?, uid?, email?, role?='teacher',
+ *   status?='active', employment?, pay?, created_at?, updated_at? }
+ * `teacher_id` ↔ optional `uid`; `uid` need NOT equal `teacher_id`.
+ * role='teacher'; subject_id NOT forced (existing records stay valid).
+ */
+export function isValidTeacher(teacher) {
+ if (!teacher || typeof teacher !== 'object') return false;
+ if (!isNonEmptyString(teacher.teacher_id)) return false;
+ if (!isNonEmptyString(teacher.name)) return false;
+ if (teacher.subject_id != null && !isNonEmptyString(teacher.subject_id)) return false;
+ if (teacher.school_id != null && !isNonEmptyString(teacher.school_id)) return false;
+ if (teacher.uid != null && !isNonEmptyString(teacher.uid)) return false;
+ if (teacher.email != null && (typeof teacher.email !== 'string' || teacher.email.length === 0)) return false;
+ if (teacher.role != null && !isValidRole(teacher.role)) return false;
+ if (teacher.status != null && !STAFF_STATUSES.includes(teacher.status)) return false;
+ if (teacher.employment != null && typeof teacher.employment !== 'string') return false;
+ if (teacher.pay != null && !(typeof teacher.pay === 'number' && Number.isFinite(teacher.pay) && teacher.pay >= 0) && typeof teacher.pay !== 'string') return false;
+ if (teacher.created_at != null && !isIsoTimestamp(teacher.created_at)) return false;
+ if (teacher.updated_at != null && !isIsoTimestamp(teacher.updated_at)) return false;
+ return true;
+}
+
+// Staff onboarding schema validator alias (delegates shape checks; app/onboarding.validateStaff is authoritative).
+export function isValidStaff(staff) { return isValidTeacher(staff); }
+
+/**
+ * Additive school/organization doc:
+ * { school_id, name, created_at? }. `school_id` optional on records.
+ */
+export function isValidSchool(school) {
+ if (!school || typeof school !== 'object') return false;
+ if (!isNonEmptyString(school.school_id)) return false;
+ if (!isNonEmptyString(school.name)) return false;
+ if (school.created_at != null && !isIsoTimestamp(school.created_at)) return false;
+ return true;
+}
