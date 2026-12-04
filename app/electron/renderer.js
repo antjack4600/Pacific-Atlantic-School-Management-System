@@ -18,9 +18,11 @@ async function refresh() {
  renderCounts();
  renderStudents();
  renderClasses();
+ renderClassAttendance();
  renderGradebook();
  renderAttendance();
  fillGradeSelects();
+ fillAttendanceModeStaff();
  } catch (e) { showError(e); }
 }
 
@@ -54,6 +56,25 @@ function fillGradeSelects() {
  const attClass = document.querySelector('#attClass'); const attStudent = document.querySelector('#attStudent');
  if (attClass) attClass.innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
  if (attStudent) attStudent.innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
+}
+
+// Task 8: staff attendance-mode selector (manual toggle target staff member).
+function fillAttendanceModeStaff() {
+ const sel = document.querySelector('#attModeStaff');
+ if (!sel) return;
+ const teachers = state.teachers || [];
+ sel.innerHTML = teachers.map((t) => `<option value="${escapeHtml(t.teacher_id ?? t.id ?? '')}">${escapeHtml(t.name ?? t.teacher_id ?? '')}</option>`).join('');
+ if (sel && !teachers.length) sel.innerHTML = '<option value="">Select staff…</option>';
+}
+
+// Task 8: per-class attendance take buttons ("Students are present" check-all) rendered from roster.
+function renderClassAttendance() {
+ const host = document.querySelector('#classAttendance');
+ if (!host) return;
+ host.innerHTML = (state.classes || []).map((c) => {
+  const roster = Array.isArray(c.student_ids) ? c.student_ids : [];
+  return `<button type="button" class="take-attendance-btn" data-class-id="${escapeHtml(c.class_id ?? c.id ?? '')}">Attendance — ${escapeHtml(c.name ?? c.class_id ?? '')} (${roster.length} student${roster.length === 1 ? '' : 's'}: check all present)</button>`;
+ }).join('') || `<p class="muted">No classes yet.</p>`;
 }
 
 function renderAttendance() {
@@ -256,6 +277,47 @@ async function refreshAnalytics() {
   if (msg) msg.textContent = 'Analytics loaded (server-side computed; no names in rank views).';
  } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
 }
+
+// ---- Task 8: Attendance manual toggle / class attendance / QR scan / self mark ----
+const attModeToggle = document.querySelector('#attendanceModeToggle');
+const attModeState = document.querySelector('#attendanceModeState');
+const attMsgEl = () => document.querySelector('#attMsg');
+let attModeOn = false;
+async function setAttendanceMode(on) {
+ const staff_id = (document.querySelector('#attModeStaff')?.value || '').trim();
+ const teacher = (state.teachers || []).find((t) => String(t.teacher_id ?? t.id ?? '') === staff_id) || (state.teachers || [])[0];
+ const sid = staff_id || String((teacher && (teacher.teacher_id ?? teacher.id)) || '');
+ const res = await window.sms.setAttendanceMode({ staff_id: sid, on });
+ attModeOn = res && res.mode ? String(res.mode) === 'present' : !!on;
+ if (attModeState) attModeState.textContent = attModeOn ? 'Present' : 'Not present';
+ if (attModeToggle) attModeToggle.classList.toggle('on', attModeOn);
+ return res;
+}
+if (attModeToggle) attModeToggle.addEventListener('click', async () => { await setAttendanceMode(!attModeOn); });
+document.querySelector('#attScanRun')?.addEventListener('click', async () => {
+ const msg = attMsgEl();
+ const student_id = (document.querySelector('#attScanStudent')?.value || '').trim();
+ const class_id = (document.querySelector('#attScanClass')?.value || '').trim();
+ const status = (document.querySelector('#attScanStatus')?.value || 'present');
+ if (!student_id || !class_id) { if (msg) msg.textContent = 'Enter student ID + class ID.'; return; }
+ try { const r = await window.sms.attendanceScan({ student_id, class_id, status }); if (msg) msg.textContent = `Attendance marked: ${r?.status ?? status} (scan).`; await refresh(); } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+});
+document.querySelector('#attSelfMark')?.addEventListener('click', async () => {
+ const msg = attMsgEl();
+ const student_id = (document.querySelector('#attSelfStudent')?.value || '').trim();
+ const class_id = (document.querySelector('#attScanClass')?.value || '').trim();
+ if (!student_id || !class_id) { if (msg) msg.textContent = 'Enter student ID + class ID.'; return; }
+ try { const r = await window.sms.attendanceScan({ student_id, class_id, status: 'present' }); if (msg) msg.textContent = `Self attendance marked: ${r?.status ?? 'present'}.`; await refresh(); } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+});
+document.addEventListener('click', async (ev) => {
+ const btn = ev.target && ev.target.closest ? ev.target.closest('.take-attendance-btn') : null;
+ if (!btn) return;
+ const class_id = btn.getAttribute('data-class-id') || '';
+ const msg = attMsgEl();
+ try { const r = await window.sms.takeClassAttendance({ class_id, status: 'present' }); if (msg) msg.textContent = `Class attendance: ${r?.written ?? 0} marked present.`;
+   await refresh();
+ } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+});
 
 // tab hooks for messages/finance/analytics
 document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); if(b.dataset.tab==='analytics') refreshAnalytics(); }));

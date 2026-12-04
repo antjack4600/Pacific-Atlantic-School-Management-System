@@ -13,6 +13,12 @@
 <header class="appbar">
  <img id="logo" class="logo" alt="" src="../assets/logo.svg">
  <h1 id="appTitle">Pacific Atlantic School Management System</h1>
+ <div id="attendanceMode" class="attendance-mode">
+  <label class="att-mode-label" for="attModeStaff">Attendance</label>
+  <select id="attModeStaff"></select>
+  <button type="button" id="attendanceModeToggle">Attendance</button>
+  <span id="attendanceModeState">Not present</span>
+ </div>
 </header>
 
 <nav class="tabs" aria-label="Sections">
@@ -72,6 +78,7 @@
  <button type="submit">Add class</button>
  </form>
  <div class="table-wrap"><table class="table"><caption>Classes</caption><thead><tr><th>ID</th><th>Name</th><th>Subject</th><th>Teacher</th><th>Roster</th></tr></thead><tbody id="classesBody"></tbody></table></div>
+ <div id="classAttendance"></div>
  </section>
 
  <section id="attendance" class="panel" hidden aria-labelledby="attendance-h">
@@ -87,6 +94,17 @@
  </form>
  <p class="muted">Statuses: <code>present | absent | tardy | leave</code>.</p>
  <div class="table-wrap"><table class="table"><caption>Attendance</caption><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>When</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
+ <fieldset class="inline-form" id="attScanPanel">
+  <legend>QR scan / manual mark attendance (sms:attendanceScan)</legend>
+  <label>Student ID <input id="attScanStudent" required autocomplete="off"></label>
+  <label>Class ID <input id="attScanClass" required autocomplete="off"></label>
+  <label>Status <select id="attScanStatus"><option value="present">Present</option><option value="absent">Absent</option><option value="tardy">Tardy</option><option value="leave">Leave</option></select></label>
+  <button type="button" id="attScanRun">Mark attendance</button>
+  <button type="button" id="attSelfMark">Self mark present</button>
+  <label>Student ID <input id="attSelfStudent" required autocomplete="off"></label>
+  <p class="muted">QR scan -> spreadsheet -> mark present; teacher/staff scans supported via <code>sms:attendanceScan</code>. No payment; no tax; server-side can; no real-auth claim.</p>
+  <p id="attMsg" class="muted" role="status" aria-live="polite"></p>
+ </fieldset>
  </section>
 
  <section id="grades" class="panel" hidden aria-labelledby="grades-h">

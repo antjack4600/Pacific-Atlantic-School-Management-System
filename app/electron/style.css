@@ -58,6 +58,16 @@ button:active { transform: translateY(1px); }
 .inline-form button[type="submit"]:hover { filter: brightness(1.04); }
 .result { margin: 10px 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; min-height: 1.5em; }
 
+/* ---- Task 8 attendance manual toggle / class attendance / QR scan / self mark ---- */
+.attendance-mode { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.attendance-mode .att-mode-label { color: #fff; font-weight: 650; font-size: .9rem; }
+.attendance-mode select { background: var(--navy-2); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 8px 10px; min-height: 44px; font: inherit; }
+.attendance-mode button.attendance-mode-toggle { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: 8px 18px; font-weight: 650; min-height: 44px; font: inherit; transition: background .15s, border-color .15s; }
+.attendance-mode button.attendance-mode-toggle:hover { background: rgba(255,255,255,.2); }
+.attendance-mode button.attendance-mode-toggle.on { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
+.attendance-mode .attendance-mode-state { color: #fff; font-weight: 700; min-width: 92px; }
+.take-attendance-btn { background: linear-gradient(180deg, var(--gold), #B7901F); color: var(--navy-2); border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 650; cursor: pointer; min-height: 40px; font: inherit; }
+
 /* Tables */
 .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
 .table { width: 100%; border-collapse: collapse; background: var(--surface); font-variant-numeric: tabular-nums; }
