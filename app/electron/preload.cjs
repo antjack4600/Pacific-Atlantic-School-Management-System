@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld('sms', {
  // Task 6 staff onboarding UX: createStaff + createSchool; server-side role checked in main; NO client role; NO secrets; NO real-auth claim.
  createStaff: (data) => ipcRenderer.invoke('sms:createStaff', data || {}),
  createSchool: (data) => ipcRenderer.invoke('sms:createSchool', data || {}),
+ getOrganizations: () => ipcRenderer.invoke('sms:getOrganizations'),
+ getPeriods: () => ipcRenderer.invoke('sms:getPeriods'),
+ setPeriodStatus: (data) => ipcRenderer.invoke('sms:setPeriodStatus', data || {}),
+ closePeriod: (data) => ipcRenderer.invoke('sms:closePeriod', data || {}),
+ staffTemplateXlsx: () => ipcRenderer.invoke('sms:staffTemplateXlsx'),
  updateRoster: (data) => ipcRenderer.invoke('sms:updateRoster', data),
  submitGrade: (data) => ipcRenderer.invoke('sms:submitGrade', data),
  getGrades: (filters) => ipcRenderer.invoke('sms:getGrades', filters || {}),

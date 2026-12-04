@@ -109,8 +109,8 @@ export function scrubFinance(value, depth = 0) {
   if (Array.isArray(value)) return value.map((v) => scrubFinance(v, depth + 1));
   const out = {};
   for (const [k, v] of Object.entries(value)) {
-    if (SECRET_KEY_RE.test(k)) continue; // no secrets
-    out[k] = scrubFinance(v, depth + 1);
+    if (SECRET_KEY_RE.test(k) || k === '__proto__' || k === 'prototype' || k === 'constructor') continue; // no secrets; no `__proto__`
+    Object.defineProperty(out, k, { value: scrubFinance(v, depth + 1), enumerable: true, writable: true, configurable: true });
   }
   return out;
 }

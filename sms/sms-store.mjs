@@ -11,6 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { gradeFromPercent } from './grading.mjs';
 import { isValidGrade } from './sms-types.mjs';
+import { can } from '../app/roles.mjs'; // server-side role; no client role; no grading change
 
 const GRADES_COLLECTION = 'grades';
 const CLASSES_COLLECTION = 'classes';
@@ -68,6 +69,7 @@ export function createGradeStore(options = {}) {
  if (!actor || !isNonEmptyString(actor.uid)) fail('unauthenticated', 'caller identity is required');
  const role = actor.role;
  if (!WRITE_ROLES.has(role)) fail('permission-denied', 'only a teacher or admin may submit grades');
+ if (!can(actor, 'grade.submit', { type: 'grade' })) fail('permission-denied', 'server-side role check failed');
 
  // Input validation (single authority cannot rescue invalid input).
  const student_id = data.student_id;
@@ -90,7 +92,7 @@ export function createGradeStore(options = {}) {
  const cls = classSnap.data() || {};
 
  if (role === 'teacher') {
- if (cls.teacher_id !== actor.uid) fail('permission-denied', 'teacher may only grade classes they teach');
+ if (!(await teacherUidMatches(db, cls.teacher_id, actor.uid))) fail('permission-denied', 'teacher may only grade classes they teach');
  // Roster check when a roster array is present; classes without a roster
  // yet (documented Phase-1 gap) are not blocked. An explicitly empty
  // roster blocks every student (consistent with read scoping).
@@ -145,6 +147,7 @@ export function createGradeStore(options = {}) {
  if (!actor || !isNonEmptyString(actor.uid)) fail('unauthenticated', 'caller identity is required');
  const role = actor.role;
  if (!READ_ROLES.has(role)) fail('permission-denied', 'unknown role');
+ if (!can(actor, 'grade.read', { type: 'grade' })) fail('permission-denied', 'server-side role check failed');
 
  const scope = {};
 
@@ -191,6 +194,27 @@ export function createGradeStore(options = {}) {
  }
 
  return { submitGrade, getGrades };
+}
+
+/**
+ * `teacher_id` (school id) and `uid` (auth id) are distinct; `uid!==teacher_id` allowed.
+ * Trusted grading: class.teacher_id matches server uid OR a teacher `uid` mapping.
+ */
+async function teacherUidMatches(db, classTeacherId, actorUid) {
+ const clsTeacher = String(classTeacherId ?? '').trim();
+ const uid = String(actorUid ?? '').trim();
+ if (!clsTeacher || !uid) return false;
+ if (clsTeacher === uid) return true;
+ try {
+  const snap = await db.collection('teachers').get();
+  for (const d of (snap && Array.isArray(snap.docs) ? snap.docs : [])) {
+   const data = (d.data ? d.data() : d) || {};
+   const teacher_id = String(data.teacher_id ?? d.id ?? '').trim();
+   const teacherUid = String(data.uid ?? '').trim();
+   if ((teacher_id === clsTeacher || String(d.id ?? '').trim() === clsTeacher) && teacherUid === uid) return true;
+  }
+ } catch { /* no mapping */ }
+ return false;
 }
 
 async function teacherCanAccessStudent(db, teacherUid, studentId) {

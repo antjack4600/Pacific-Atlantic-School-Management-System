@@ -1,4 +1,4 @@
-// Pacific Atlantic School Management System — accounting period (approach A; pure).
+// Pacific Atlantic School Management System — accounting period (approach A; pure + persistence helpers).
 //
 // `period` is a flat-scalar label (e.g. '2026-12', '2026-Q1', '2026'). Missing -> ''.
 // CLOSED PERIOD: no silent edit. `assertPeriodOpen(period, closedPeriods)` throws
@@ -8,11 +8,17 @@
 //   - object { periodKey: 'closed', ... }, or { closed: [...] }.
 // `byPeriod` groups records by `period` and sums. Pure; no mutation; round2.
 // NO tax; NO payment; NO disbursement; NOT GAAP.
+//
+// Persisted `periods` collection records `{ period, status }`, `status` in PERIOD_STATUSES.
+// `loadClosedPeriods(db)` loads persisted closed set; `createPeriod`/`setPeriodStatus` validate.
+
+import { safeDocId } from './referential-integrity.mjs';
 
 export const PERIOD_STATUSES = Object.freeze(['open', 'closed']);
 export const CLOSED = 'closed';
 export const OPEN = 'open';
 export const MISSING_PERIOD = '';
+export const PERIODS_COLLECTION = 'periods';
 
 const round2 = (n) => { const x = Number(n); if (!Number.isFinite(x)) return 0; const r = Math.round((Math.abs(x) + Number.EPSILON) * 100) / 100; const s = Math.sign(x) * r; return s === 0 ? 0 : s; };
 
@@ -63,6 +69,51 @@ export function isPeriodOpen(period, closedPeriods = []) {
 export function assertPeriodOpen(period, closedPeriods = []) {
  if (!isPeriodOpen(period, closedPeriods)) throw new Error(`period closed: ${periodKey(period)} (no silent edit; closed period rejected)`);
  return true;
+}
+
+/**
+ * Load persisted closed-period set from `periods`. `status` in PERIOD_STATUSES; closed -> rejected.
+ */
+export async function loadClosedPeriods(db) {
+ const closed = new Set();
+ try {
+  if (db && typeof db.collection === 'function') {
+   const snap = await db.collection(PERIODS_COLLECTION).get();
+   for (const d of (snap && Array.isArray(snap.docs) ? snap.docs : [])) {
+    const data = (d && typeof d.data === 'function' ? d.data() : d) || {};
+    const period = periodKey(data.period ?? data.period_id ?? (d && d.id));
+    const status = String(data.status ?? data.period_status ?? CLOSED).toLowerCase();
+    if (period !== '' && status === CLOSED) closed.add(period);
+    // no silent unknown status; only `closed` closes; PERIOD_STATUSES checked on write
+   }
+  }
+ } catch { /* empty db */ }
+ return [...closed].sort();
+}
+
+/** Build a period record. `status` in PERIOD_STATUSES; safe id; no `__proto__`; no silent unknown. */
+export function createPeriod(input = {}) {
+ const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input : {};
+ const periodRaw = periodKey(src.period ?? src.period_id ?? '');
+ if (periodRaw === '__proto__') throw new Error('invalid-argument: unsafe period `__proto__`');
+ const period = periodRaw === MISSING_PERIOD ? MISSING_PERIOD : safeDocId(periodRaw); // safe; no `__proto__`; no `a/b`; no `..`; `period=''` stays missing
+ const status = String(src.status ?? src.period_status ?? OPEN).toLowerCase();
+ if (!PERIOD_STATUSES.includes(status)) throw new Error(`invalid-argument: status must be ${PERIOD_STATUSES.join('|')}`);
+ return {
+  period,
+  period_id: period,
+  status,
+  school_id: src.school_id == null || String(src.school_id).trim() === '' ? '' : safeDocId(src.school_id),
+  updated_at: typeof src.updated_at === 'string' && src.updated_at ? src.updated_at : new Date().toISOString(),
+ };
+}
+
+/** Return a NEW period record with `status` set; `status` in PERIOD_STATUSES. */
+export function setPeriodStatus(periodRecord, status, opts = {}) {
+ const base = periodRecord && typeof periodRecord === 'object' ? periodRecord : {};
+ const next = String(status ?? '').toLowerCase();
+ if (!PERIOD_STATUSES.includes(next)) throw new Error(`invalid-argument: status must be ${PERIOD_STATUSES.join('|')}`);
+ return createPeriod({ ...base, period: base.period ?? base.period_id ?? opts.period ?? '', status: next, school_id: base.school_id ?? opts.school_id ?? '' });
 }
 
 /** Throw if closed; used by createFinanceRecord. */

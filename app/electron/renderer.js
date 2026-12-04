@@ -382,6 +382,15 @@ document.querySelector('#staffTemplate')?.addEventListener('click', () => {
   if (link) { try { link.href = URL.createObjectURL(new Blob([staffTemplateCsv()], { type: 'text/csv' })); link.hidden = false; } catch {} }
   staffImportMsg('Staff template ready (CSV; no secrets).');
 });
+// XLSX staff template; same headers as CSV; flat scalar; no secrets; no class_id
+document.querySelector('#staffTemplateXlsx')?.addEventListener('click', async () => {
+  try {
+    const { base64 } = await window.sms.staffTemplateXlsx();
+    const bin = atob(base64); const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    downloadBlob(bytes, 'staff-onboarding-template.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    staffImportMsg('Staff template ready (XLSX; same headers as CSV; no secrets).');
+  } catch (err) { staffImportMsg('Error: ' + (err?.message || err)); }
+});
 
 // add staff (server-side role check in main: staff.create; client-claimed role in form is data, never actor authz; no secrets; no real-auth)
 const staffForm = document.querySelector('#staffForm');

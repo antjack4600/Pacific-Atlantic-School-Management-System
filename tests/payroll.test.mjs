@@ -159,7 +159,7 @@ test('no self approval', () => {
 // ---- createExpense / createVendor (approach A additive; NO payment; no tax; no negative; round2; no secrets) ----
 test('createExpense: flat scalar; round2; no negative; account_tag; vendor; period; audit; no payment', () => {
   const e = createExpense({ amount: 19.999, category: 'supplies', account_tag: 'expense_supplies', vendor_id: 'Acme Supplies', school_id: 'Pacific Atlantic', period: '2026-12', source: 'manual', created_by: 'admin', note: 'books', incurred_at: '2026-12-01T00:00:00Z' });
-  assert.equal(e.amount, 20); assert.equal(e.account_tag, 'expense_supplies'); assert.equal(e.vendor_id, 'Acme Supplies');
+  assert.equal(e.amount, 20); assert.equal(e.account_tag, 'expense_supplies'); assert.equal(e.vendor_id, 'acme-supplies'); // safeDocId; no raw separators
   assert.equal(e.school_id, 'pacific-atlantic'); assert.equal(e.period, '2026-12'); assert.equal(e.created_by, 'admin'); assert.ok(e.expense_id); assert.ok(e.audit_id);
   assert.equal(e.disbursement, 'not_processed'); assert.equal(e.tax_withholding, 'not_calculated'); assert.ok(!('payment' in e));
   // safe defaults

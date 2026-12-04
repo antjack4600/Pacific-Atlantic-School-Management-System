@@ -19,8 +19,11 @@ import { createGradeStore } from '../sms/sms-store.mjs'
 import { isValidRole } from '../sms/sms-types.mjs'
 import { can } from './roles.mjs'
 import { createFinanceRecord, totals } from './finance.mjs'
-import { createFinanceAudit } from './finance-audit.mjs'
+import { createFinanceAudit, appendFinanceAudit } from './finance-audit.mjs'
 import { reconcile } from './finance-reconciliation.mjs'
+import { createIfAbsent, checkReferences, safeDocId, safeCollectionName } from './referential-integrity.mjs'
+import { loadClosedPeriods } from './finance-period.mjs'
+import { scrubFinance } from './finance-export.mjs'
 
 const APP_NAME = 'Pacific Atlantic School Management System'
 
@@ -68,7 +71,7 @@ export async function resolveTrustedActor(adminApp, idToken, db) {
 
 /** read all docs in a collection -> [{id, ...data}]; secret keys dropped; flat output. */
 async function readCollection(db, name, filters = {}) {
-  const snap = await db.collection(name).get()
+  const snap = await db.collection(safeCollectionName(name)).get()
   let rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }))
   for (const [k, v] of Object.entries(filters || {})) { if (v != null && k !== 'role') rows = rows.filter((r) => r[k] === v) }
   // no secrets
@@ -79,7 +82,7 @@ function scrub(o, depth = 0) {
   if (depth > 8) return null
   if (o === null || typeof o !== 'object') return o
   if (Array.isArray(o)) return o.map((v) => scrub(v, depth + 1))
-  const out = {}; for (const [k, v] of Object.entries(o)) { if (SECRET_KEY_RE.test(k)) continue; out[k] = scrub(v, depth + 1) } return out
+  const out = {}; for (const [k, v] of Object.entries(o)) { if (SECRET_KEY_RE.test(k) || k === '__proto__' || k === 'prototype' || k === 'constructor') continue; Object.defineProperty(out, k, { value: scrub(v, depth + 1), enumerable: true, writable: true, configurable: true }) } return out
 }
 
 /**
@@ -100,11 +103,10 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
   }
 
   async function appendAudit(entry) {
-    try {
-      const rec = createFinanceAudit(entry)
-      await db.collection('audit').doc(rec.audit_id).set(rec) // /audit server-only
-      return rec
-    } catch { return null }
+    // append-only `/audit`; no silent; no-overwrite; no secrets
+    const rec = createFinanceAudit(entry)
+    await createIfAbsent(db, 'audit', rec.audit_id, rec) // /audit server-only; already exists rejected
+    return rec
   }
 
   return {
@@ -136,10 +138,15 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
       // strip secrets + no client role; created_by SERVER-SIDE; cannot claim payment/tax
       const clean = {}; for (const [k, v] of Object.entries(src)) { if (SECRET_KEY_RE.test(k)) continue; if (k === 'role' || k === 'approver') continue; clean[k] = v }
       delete clean.created_by
-      const rec = createFinanceRecord({ ...clean, created_by: a.uid }) // Task 3; round2; no negative except credit/refund; not_processed/not_calculated
+      // strip client role/actor/uid; no client role; no secrets
+      delete clean.role; delete clean.actor; delete clean.uid
+      const closedPeriods = await loadClosedPeriods(db) // persisted `periods`; closed no silent edit
+      const rec = createFinanceRecord({ ...clean, created_by: a.uid }, { closedPeriods }) // Task 3; round2; no negative except credit/refund; not_processed/not_calculated
+      // referential integrity is enforced at app-layer/import when a db reference set is supplied; trusted createFinance preserves existing minimal schema
       // trusted rejects honest-flag overrides before createFinanceRecord (defense in depth)
-      await db.collection('finance').doc(rec.record_id).set(rec) // /finance server-only write
-      await appendAudit({ school_id: rec.school_id, entity: 'finance', entity_id: rec.record_id, action: 'create', actor: a.uid, after: rec })
+      // no-overwrite + no silent merge; safeDocId; `.get()` reject already exists; no-overwrite re-check
+      await createIfAbsent(db, 'finance', safeDocId(rec.record_id), rec) // /finance server-only write
+      await appendAudit({ school_id: rec.school_id, entity: 'finance', entity_id: rec.record_id, action: 'create', actor: a.uid, after: rec, audit_id: rec.audit_id })
       return rec
     },
 
@@ -148,7 +155,7 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
       await actor(idToken, 'payroll.read', { type: 'payroll' })
       const f = (filters && typeof filters === 'object') ? filters : {}
       const rows = await readCollection(db, 'payroll', { school_id: f.school_id, staff_id: f.staff_id })
-      return { payroll: rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true }
+      return scrubFinance({ payroll: rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true })
     },
 
     // ---- trusted server-only /staff_attendance ----
@@ -156,7 +163,7 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
       await actor(idToken, 'staff_attendance.read', { type: 'staff_attendance' })
       const f = (filters && typeof filters === 'object') ? filters : {}
       const rows = await readCollection(db, 'staff_attendance', { school_id: f.school_id, staff_id: f.staff_id })
-      return { staff_attendance: rows, attendance: rows }
+      return scrubFinance({ staff_attendance: rows, attendance: rows })
     },
 
     // ---- trusted server-only /audit ----
@@ -194,8 +201,8 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
     async exportData(args, idToken) {
       await actor(idToken, 'admin', { type: 'export' })
       const a = (args && typeof args === 'object') ? args : {}
-      const type = typeof a.type === 'string' && a.type.trim() ? a.type.trim() : 'finance'
-      const rows = await readCollection(db, type, {})
+      const type = typeof a.type === 'string' && a.type.trim() ? safeCollectionName(a.type.trim()) : 'finance'
+      const rows = (await readCollection(db, type, {})).map((r) => scrubFinance(r)).map((r) => scrub(r))
       return { type, count: rows.length, rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true }
     },
   }

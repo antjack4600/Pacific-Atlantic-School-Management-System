@@ -21,6 +21,8 @@ import { isValidGrade, isValidClass, isValidAttendance, isValidSubject, isValidS
 import { validateStaff, slugId } from './onboarding.mjs';
 import { calculatePay } from './payroll.mjs';
 import { createMessage } from './messaging.mjs';
+import { checkReferences, checkNoDuplicateUid, safeDocId } from './referential-integrity.mjs';
+import { loadClosedPeriods } from './finance-period.mjs';
 
 export const IMPORT_TYPES = [
   'students', 'classes', 'teachers', 'attendance', 'grades', 'subjects',       // existing
@@ -125,7 +127,7 @@ function normalizeStaffRow(r) {
 const ORG_FIELDS = new Set(['school_id', 'name', 'created_at']);
 const FINANCE_FIELDS = new Set(['record_id', 'student_id', 'amount', 'type', 'category', 'term', 'note', 'recorded_at', 'school_id', 'party_type', 'party_id', 'invoice_id', 'vendor_id', 'staff_id', 'period', 'source', 'created_by', 'audit_id', 'account_tag', 'currency', 'linked_attendance_id', 'disbursement', 'tax_withholding']);
 const FINANCE_TYPES = ['charge', 'payment', 'credit', 'refund'];
-const PAYROLL_FIELDS = new Set(['payroll_id', 'staff_id', 'staff_name', 'pay_type', 'base_amount', 'hours', 'overtime_hours', 'overtime_rate', 'period_label', 'period_start', 'period_end', 'paid_at', 'school_id', 'approval_status', 'created_by', 'disbursement', 'tax_withholding']);
+const PAYROLL_FIELDS = new Set(['payroll_id', 'staff_id', 'linked_attendance_ids', 'staff_name', 'pay_type', 'base_amount', 'hours', 'overtime_hours', 'overtime_rate', 'period_label', 'period_start', 'period_end', 'paid_at', 'school_id', 'approval_status', 'created_by', 'disbursement', 'tax_withholding']);
 const STAFF_ATT_FIELDS = new Set(['attendance_id', 'staff_id', 'teacher_id', 'school_id', 'check_in_at', 'check_out_at', 'role', 'recorded_by', 'source']);
 const MESSAGE_FIELDS = new Set(['message_id', 'from', 'to', 'body', 'kind', 'subject', 'student_id', 'created_at']);
 
@@ -160,22 +162,22 @@ export async function importRows(type, rows, opts = {}) {
         const id = pick(r, ['student_id', 'id', 'student id']) || slug(pick(r, ['name', 'student_name', 'full_name']) || '');
         const name = pick(r, ['name', 'student_name', 'full_name']);
         if (!id || !name) throw new Error('student_id/name required');
-        valid.push({ student_id: slug(id), name, grade_level: pick(r, ['grade_level', 'grade', 'grade level']) ?? undefined });
+        valid.push({ student_id: safeDocId(id), name, grade_level: pick(r, ['grade_level', 'grade', 'grade level']) ?? undefined });
       } else if (type === 'teachers') {
         const id = pick(r, ['teacher_id', 'id', 'teacher id']) || slug(pick(r, ['name', 'teacher_name', 'full_name']) || '');
         const name = pick(r, ['name', 'teacher_name', 'full_name']);
         if (!id || !name) throw new Error('teacher_id/name required');
-        const t = { teacher_id: slug(id), name, subject_id: pick(r, ['subject_id', 'subject', 'subject id']) ?? undefined };
+        const t = { teacher_id: safeDocId(id), name, subject_id: pick(r, ['subject_id', 'subject', 'subject id']) ?? undefined };
         // Task1 additive staff fields (optional; role/status validated; no secrets; no client elevation here)
-        const school_id = slug(pick(r, ['school_id', 'school', 'school id']) || '');
-        if (school_id) t.school_id = school_id;
+        const school_id = safeDocId(pick(r, ['school_id', 'school', 'school id']) || '');
+        if (school_id && school_id !== 'id-unnamed') t.school_id = school_id;
         const uid = pick(r, ['uid']); if (uid) t.uid = uid;
         const email = pick(r, ['email']); if (email) t.email = email.toLowerCase();
         const role = pick(r, ['role']);
         if (role != null) { if (!isValidRole(role)) throw new Error(`invalid role (allowed: ${ROLES.join('|')})`); t.role = role; }
         const status = pick(r, ['status']);
         if (status != null) { if (!STAFF_STATUSES.includes(status)) throw new Error(`invalid status (allowed: ${STAFF_STATUSES.join('|')})`); t.status = status; }
-        const subj = pick(r, ['subject_id', 'subject', 'subject id']); if (subj && !t.subject_id) t.subject_id = slug(subj);
+        const subj = pick(r, ['subject_id', 'subject', 'subject id']); if (subj && !t.subject_id) t.subject_id = safeDocId(subj);
         valid.push(t);
       } else if (type === 'staff') {
         // Task1 onboarding schema, authoritative. Flat scalar; no secrets; no unknown; role/status checked.
@@ -185,29 +187,29 @@ export async function importRows(type, rows, opts = {}) {
         valid.push(v.value);
       } else if (type === 'organizations') {
         rejectUnknownScalars(r, ORG_FIELDS, 'organization');
-        const school_id = slug(pick(r, ['school_id']) || pick(r, ['name']) || '');
+        const school_id = safeDocId(pick(r, ['school_id']) || pick(r, ['name']) || '');
         const name = pick(r, ['name']);
         if (!school_id || !name) throw new Error('school_id/name required');
         const org = { school_id, name, created_at: pick(r, ['created_at']) || now() };
         if (!isValidSchool(org)) throw new Error('invalid organization shape');
         valid.push(org);
       } else if (type === 'classes') {
-        const class_id = slug(pick(r, ['class_id', 'id', 'class id', 'class']) || pick(r, ['name', 'class_name']) || '');
+        const class_id = safeDocId(pick(r, ['class_id', 'id', 'class id', 'class']) || pick(r, ['name', 'class_name']) || '');
         const name = pick(r, ['name', 'class_name', 'class']);
         const subject_id = pick(r, ['subject_id', 'subject', 'subject id']) || 'general';
-        const teacher_id = pick(r, ['teacher_id', 'teacher', 'teacher id']) || 'unassigned';
+        const teacher_id = pick(r, ['teacher_id', 'teacher', 'teacher id']) || '';
         if (!class_id || !name) throw new Error('class_id/name required');
-        const student_ids = (pick(r, ['student_ids', 'students', 'roster']) || '').split(/[;|,]/).map((s) => slug(s)).filter(Boolean);
+        const student_ids = (pick(r, ['student_ids', 'students', 'roster']) || '').split(/[;|,]/).filter((s) => String(s ?? '').trim() !== '').map((s) => safeDocId(s)).filter((x) => x !== '' && x !== '__proto__' && x !== 'id-unnamed');
         const cls = { class_id, name, subject_id, teacher_id, grade_level: pick(r, ['grade_level', 'grade']) ?? undefined, room: pick(r, ['room']) ?? undefined, student_ids };
         if (!isValidClass(cls)) throw new Error('invalid class shape');
         valid.push(cls);
       } else if (type === 'attendance') {
         const status = (pick(r, ['status', 'attendance', 'present_absent']) || '').toLowerCase();
         const rec = {
-          student_id: slug(pick(r, ['student_id', 'student', 'student id']) || ''),
-          class_id: slug(pick(r, ['class_id', 'class', 'class id']) || ''),
+          student_id: safeDocId(pick(r, ['student_id', 'student', 'student id']) || ''),
+          class_id: safeDocId(pick(r, ['class_id', 'class', 'class id']) || ''),
           status,
-          teacher_id: slug(pick(r, ['teacher_id', 'teacher']) || 'unassigned'),
+          teacher_id: (pick(r, ['teacher_id', 'teacher']) ? safeDocId(pick(r, ['teacher_id', 'teacher'])) : 'unassigned'),
           recorded_by: slug(pick(r, ['recorded_by', 'recorded by']) || pick(r, ['teacher_id', 'teacher']) || 'import'),
           taken_at: pick(r, ['taken_at', 'date', 'taken at', 'timestamp']) || now(),
         };
@@ -215,7 +217,7 @@ export async function importRows(type, rows, opts = {}) {
         if (!ATTENDANCE_STATUSES.includes(status)) throw new Error(`status must be ${ATTENDANCE_STATUSES.join('|')}`);
         if (!isValidAttendance(rec)) throw new Error('invalid attendance shape');
         const att_id = pick(r, ['attendance_id', 'record_id']);
-        if (att_id) rec.attendance_id = slug(att_id); // additive; optional explicit id
+        if (att_id) rec.attendance_id = safeDocId(att_id); // additive; optional explicit id; no `__proto__`
         valid.push(rec);
       } else if (type === 'grades') {
         // score: explicit score_percent OR Points Scored / Points Given (reference spreadsheet style).
@@ -227,13 +229,15 @@ export async function importRows(type, rows, opts = {}) {
         else if (scoredRaw != null && givenRaw != null && Number(givenRaw) > 0) { score = (Number(scoredRaw) / Number(givenRaw)) * 100; }
         else score = NaN;
         if (!Number.isFinite(score) || score < 0 || score > 100) throw new Error('score_percent must be 0-100 (or Points Scored/Points Given)');
-        const student_id = slug(pick(r, ['student_id', 'student', 'student id']) || '');
-        if (!student_id) throw new Error('student_id required');
+        const studentRaw = pick(r, ['student_id', 'student', 'student id']) || '';
+        if (String(studentRaw).trim() === '') throw new Error('student_id required');
+        const student_id = safeDocId(studentRaw);
+        if (!student_id || student_id === 'id-unnamed') throw new Error('student_id required');
         // SINGLE AUTHORITY: ignore caller letter/passed/level; derive from score.
         const auth = gradeFromPercent(score);
         const grade = {
           student_id,
-          teacher_id: slug(pick(r, ['teacher_id', 'teacher']) || 'unassigned') || undefined,
+          teacher_id: pick(r, ['teacher_id', 'teacher']) ? safeDocId(pick(r, ['teacher_id', 'teacher'])) : undefined,
           subject_id: pick(r, ['subject_id', 'subject', 'subject id']) ?? undefined,
           score_percent: score,
           letter: auth.letter, passed: auth.passed, level: auth.level,   // re-derived; caller values ignored
@@ -242,10 +246,10 @@ export async function importRows(type, rows, opts = {}) {
           graded_at: pick(r, ['graded_at', 'graded at', 'date']) || now(),
         };
         if (!isValidGrade(grade)) throw new Error('invalid grade / authority mismatch');
-        const gid = pick(r, ['grade_id']); if (gid) grade.grade_id = slug(gid); // additive; optional explicit id
+        const gid = pick(r, ['grade_id']); if (gid) grade.grade_id = safeDocId(gid); // additive; optional explicit id; no `__proto__`
         valid.push(grade);
       } else if (type === 'subjects') {
-        const subject_id = slug(pick(r, ['subject_id', 'id', 'subject id', 'subject']) || '');
+        const subject_id = safeDocId(pick(r, ['subject_id', 'id', 'subject id', 'subject']) || '');
         const name = pick(r, ['name', 'subject_name', 'subject']);
         if (!subject_id || !name) throw new Error('subject_id/name required');
         const subj = { subject_id, name, description: pick(r, ['description']) ?? undefined };
@@ -267,7 +271,7 @@ export async function importRows(type, rows, opts = {}) {
           student_id: pick(r, ['student_id']) ?? undefined, created_at: pick(r, ['created_at']) ?? undefined,
         });
         // deterministic id when absent (no random); no-overwrite + duplicate detection
-        if (!explicitId) m.message_id = `msg-${slugId(m.from)}-${slugId(m.to)}-${slugId(m.created_at)}-${slugId(m.body).slice(0, 40)}`;
+        m.message_id = safeDocId(explicitId || `msg-${slugId(m.from)}-${slugId(m.to)}-${slugId(m.created_at)}-${slugId(m.body).slice(0, 40)}`);
         valid.push(m);
       }
     } catch (e) { errors.push({ line, error: safeMsg(e) }); }
@@ -293,7 +297,7 @@ function normalizeFinanceRow(r, now) {
   if (pick(r, ['disbursement']) != null && pick(r, ['disbursement']) !== 'not_processed') throw new Error('disbursement must be not_processed');
   if (pick(r, ['tax_withholding']) != null && pick(r, ['tax_withholding']) !== 'not_calculated') throw new Error('tax_withholding must be not_calculated');
   const rec = {
-    record_id: pick(r, ['record_id', 'id']) || `fin-${slugId(type)}-${slugId(student_id || party_id)}-${slugId(rawAmount)}-${(now().replace(/[^0-9]/g, '').slice(0, 14))}`,
+    record_id: safeDocId(pick(r, ['record_id', 'id']) || `fin-${slugId(type)}-${slugId(student_id || party_id)}-${slugId(rawAmount)}-${(now().replace(/[^0-9]/g, '').slice(0, 14))}`),
     amount, type,
     category: pick(r, ['category']) ?? '',
     term: pick(r, ['term']) ?? '',
@@ -301,13 +305,14 @@ function normalizeFinanceRow(r, now) {
     recorded_at: pick(r, ['recorded_at']) || now(),
     disbursement: 'not_processed', tax_withholding: 'not_calculated',
   };
-  if (student_id) rec.student_id = slug(student_id);
+  if (student_id) rec.student_id = safeDocId(student_id);
   // additive optional flat scalars
   for (const k of ['school_id', 'party_type', 'invoice_id', 'vendor_id', 'staff_id', 'period', 'source', 'created_by', 'audit_id', 'account_tag', 'currency', 'linked_attendance_id']) {
     const v = pick(r, [k]); if (v != null) rec[k] = v;
   }
-  if (party_id) rec.party_id = party_id;
-  if (rec.school_id) rec.school_id = slugId(rec.school_id);
+  for (const k of ['school_id', 'invoice_id', 'vendor_id', 'staff_id', 'audit_id', 'linked_attendance_id']) if (rec[k] != null) rec[k] = safeDocId(rec[k]);
+  if (party_id) rec.party_id = safeDocId(party_id);
+  if (rec.school_id) rec.school_id = safeDocId(rec.school_id);
   return rec;
 }
 
@@ -318,6 +323,14 @@ function normalizePayrollRow(r) {
   if (pick(r, ['tax_withholding']) != null && pick(r, ['tax_withholding']) !== 'not_calculated') throw new Error('tax_withholding must be not_calculated');
   const input = {};
   for (const k of PAYROLL_FIELDS) { const v = pick(r, [k]); if (v != null) input[k] = v; }
+  // flat scalar CSV/XLSX: linked ids as delimited list -> array; safe ids; no nested cells; no `__proto__`
+  if (input.linked_attendance_ids != null) {
+    const raw = Array.isArray(input.linked_attendance_ids) ? input.linked_attendance_ids : String(input.linked_attendance_ids).split(/[;|,]/);
+    input.linked_attendance_ids = raw.map((x) => safeDocId(String(x ?? '').trim())).filter((x) => x !== '' && x !== '__proto__');
+  }
+  if (input.staff_id != null) input.staff_id = safeDocId(input.staff_id);
+  if (input.payroll_id != null) input.payroll_id = safeDocId(input.payroll_id);
+  if (input.school_id != null) input.school_id = safeDocId(input.school_id);
   // numeric fields from CSV strings; numeric-only; no negative
   for (const k of ['base_amount', 'hours', 'overtime_hours', 'overtime_rate']) {
     if (input[k] != null) { const n = numOrNull(input[k]); if (!Number.isFinite(n) || n < 0) throw new Error(`${k} must be a finite number >= 0`); input[k] = n; }
@@ -327,17 +340,17 @@ function normalizePayrollRow(r) {
   const explicitPayrollId = pick(r, ['payroll_id']);
   const out = calculatePay(input);
   // deterministic id when absent (no random); no-overwrite + duplicate detection + restore-safe
-  if (!explicitPayrollId) out.payroll_id = `pay-${slugId(out.staff_id)}-${slugId(out.pay_type)}-${slugId(out.period_label || out.period_start || 'na')}`;
+  if (!explicitPayrollId) out.payroll_id = safeDocId(`pay-${slugId(out.staff_id)}-${slugId(out.pay_type)}-${slugId(out.period_label || out.period_start || 'na')}`);
   // additive optional flat scalars
   for (const k of ['school_id', 'approval_status', 'created_by']) { const v = pick(r, [k]); if (v != null) out[k] = v; }
-  if (out.school_id) out.school_id = slugId(out.school_id);
+  if (out.school_id) out.school_id = safeDocId(out.school_id);
   return out;
 }
 
 // ---------- staff_attendance (spec shape; no pay change; no secrets; flat scalar) ----------
 function normalizeStaffAttendanceRow(r) {
   rejectUnknownScalars(r, STAFF_ATT_FIELDS, 'staff_attendance');
-  const staff_id = slugId(pick(r, ['staff_id']) || pick(r, ['teacher_id']) || '');
+  const staff_id = safeDocId(pick(r, ['staff_id']) || pick(r, ['teacher_id']) || '');
   if (!staff_id) throw new Error('staff_id required');
   const check_in_at = pick(r, ['check_in_at']);
   if (!check_in_at) throw new Error('check_in_at required');
@@ -347,7 +360,7 @@ function normalizeStaffAttendanceRow(r) {
   const role = pick(r, ['role']);
   if (role != null && !isValidRole(role)) throw new Error(`invalid role (allowed: ${ROLES.join('|')})`);
   const out = {
-    attendance_id: pick(r, ['attendance_id']) || `sta-${staff_id}-${slugId(check_in_at)}`,
+    attendance_id: safeDocId(pick(r, ['attendance_id']) || `sta-${staff_id}-${slugId(check_in_at)}`),
     staff_id,
     check_in_at,
     role: role || 'teacher',
@@ -355,7 +368,7 @@ function normalizeStaffAttendanceRow(r) {
     source: pick(r, ['source']) || 'import',
   };
   if (check_out_at != null) out.check_out_at = check_out_at;
-  const school_id = slugId(pick(r, ['school_id']) || ''); if (school_id) out.school_id = school_id;
+  const school_id = safeDocId(pick(r, ['school_id']) || ''); if (school_id && school_id !== 'id-unnamed') out.school_id = school_id;
   return out;
 }
 
@@ -376,7 +389,7 @@ function collectionFor(type) { return COLLECTION_FOR[type] || type; }
 // types that reference a teacher; teacher_id must resolve (unknown teacher_id -> error).
 const TEACHER_REF_TYPES = new Set(['classes', 'attendance', 'grades', 'staff_attendance']);
 // sentinel placeholders that are NOT referential teacher ids (existing defaults).
-const TEACHER_SENTINELS = new Set(['', 'unassigned', 'unassigned-teacher', 'local-admin', 'import', 'unknown', 'none']);
+const TEACHER_SENTINELS = new Set(['', 'unassigned', 'unassigned-teacher', 'local-admin', 'import', 'unknown', 'none']); // preserve pre-existing defaults; no silent unknown beyond known sentinels
 
 function docIdFor(type, rec) {
   switch (type) {
@@ -401,11 +414,8 @@ function docIdFor(type, rec) {
   }
 }
 
-/** Safe doc id: no empty, no separators/traversal, no secrets. */
-function safeDocId(id) {
-  const s = slugId(id);
-  return s.length > 0 && s !== '.' && s !== '..' && !s.includes('/') ? s : `id-${s || 'unnamed'}`;
-}
+/** Safe doc id: no empty, no separators/traversal, no `__proto__`, no secrets. (shared app/referential-integrity.safeDocId) */
+function localSafeDocId(id) { return safeDocId(id); }
 
 async function collectTeacherIds(db, batchValid, type) {
   const ids = new Set();
@@ -476,26 +486,41 @@ export async function importSpreadsheetAtomic(type, fileName, buf, opts = {}) {
   const validationErrors = base.errors || [];
   let combined = [...errors, ...validationErrors];
 
-  // ---- referential integrity: teacher_id must resolve (unknown teacher_id -> error) ----
-  let teacherIds = null;
-  if (TEACHER_REF_TYPES.has(type)) teacherIds = await collectTeacherIds(db, base.valid, type);
-
+  // ---- referential integrity: full checkReferences; no silent unknown ----
+  const closedPeriods = await loadClosedPeriods(db); // persisted `periods`; closed no silent edit
   const collection = collectionFor(type);
   let finalValid = [];
   for (const rec of base.valid) {
     let ok = true;
-    // teacher reference: teacher_id must resolve (unknown teacher_id -> error); no silent
-    if (TEACHER_REF_TYPES.has(type)) {
-      const refs = [];
-      if (rec.teacher_id != null) refs.push(String(rec.teacher_id).trim());
-      // staff_attendance references staff (teachers collection) via staff_id as well
-      if (type === 'staff_attendance' && rec.staff_id != null) refs.push(String(rec.staff_id).trim());
-      for (const ref of refs) {
-        if (TEACHER_SENTINELS.has(ref)) continue;
-        if (!teacherIds.has(ref)) { combined.push({ line: null, error: `unknown teacher_id reference: ${ref}` }); ok = false; }
-      }
+    // closed period no silent edit
+    const period = type === 'finance' ? (rec.period ?? '') : (rec.period ?? rec.period_label ?? rec.period_start ?? rec.period_end ?? '');
+    if ((type === 'finance' || type === 'payroll') && closedPeriods.includes(String(period).trim()) && String(period).trim() !== '') {
+      combined.push({ line: null, error: `period closed: ${String(period).trim()} (no silent edit; closed period rejected)` }); ok = false;
     }
+    // full referential integrity; no silent unknown
+    const refs = await checkReferences(db, type, rec, { batchValid: base.valid.filter((x) => x !== rec), batch: base.valid.filter((x) => x !== rec), closedPeriods });
+    if (!refs.ok) { for (const e of refs.errors) combined.push({ line: null, error: `referential integrity: ${e.field} ${e.message}` }); ok = false; }
     if (ok) finalValid.push(rec);
+  }
+
+  // no duplicate `uid`; no `uid!==teacher_id` mismatch rejection; `teacher_id`!=`uid`; no silent merge
+  if (type === 'teachers' || type === 'staff') {
+    const seenUid = new Set();
+    const existingTeachers = (await db.collection('teachers').get()).docs.map((d) => ({ id: d.id, ...((d.data ? d.data() : d) || {}) }));
+    const noDuplicateUid = [];
+    for (const rec of finalValid) {
+      const uid = rec.uid != null ? String(rec.uid).trim() : '';
+      if (uid === '') { noDuplicateUid.push(rec); continue; }
+      let bad = false;
+      if (uid === '__proto__') { combined.push({ line: null, error: 'unsafe uid `__proto__` rejected' }); bad = true; }
+      if (seenUid.has(uid)) { combined.push({ line: null, error: `duplicate uid in import: ${uid}` }); bad = true; }
+      seenUid.add(uid);
+      for (const other of existingTeachers) {
+        if (String(other.uid ?? '').trim() === uid && String(other.teacher_id ?? other.id ?? '').trim() !== String(rec.teacher_id ?? '').trim()) { combined.push({ line: null, error: `duplicate uid: ${uid}` }); bad = true; }
+      }
+      if (!bad) noDuplicateUid.push(rec);
+    }
+    finalValid = noDuplicateUid;
   }
 
   // ---- duplicate id + no-overwrite ----
@@ -541,7 +566,7 @@ export async function importSpreadsheetAtomic(type, fileName, buf, opts = {}) {
   // ---- atomic write in a single transaction; restore-on-error; no partial ----
   try {
     const txDb = db;
-    const run = async (t) => { for (const { id, rec } of toWrite) await t.collection(collection).doc(id).set(rec); };
+    const run = async (t) => { for (const { id, rec } of toWrite) { const snap = await t.collection(collection).doc(id).get(); if (snap && snap.exists) throw new Error(`duplicate id / no overwrite: ${id} already exists`); await t.collection(collection).doc(id).set(rec); } };
     if (typeof txDb.transaction === 'function') await txDb.transaction(run);
     else { // fallback: staged restore-on-error
       const before = typeof txDb.snapshot === 'function' ? txDb.snapshot() : null;

@@ -28,9 +28,9 @@
 ## Review Focus
 
 1. **Partial import** on invalid row → no partial write; backup restores. 
-2. **Duplicate `teacher_id`/`uid`/`student_id`** → rejected or explicit merge; no silent. 
+2. **Duplicate `teacher_id`/`uid`/`student_id`** → rejected; no silent merge; no duplicate `uid`. 
 3. **Referential integrity** `class.teacher_id`→`teacher`, `roster`→`student`, `finance.party_id`→`student/staff`, `linked_attendance_id`→`staff_attendance`. 
-4. **`teacher_id` vs `uid`** mismatch → rejected; no trusting client role. 
+4. **`teacher_id` vs `uid`**: `teacher_id` (school id) != `uid` (auth id); `uid!==teacher_id` allowed; no mismatch rejection; no duplicate `uid`; trusted grading `classes.teacher_id` matches server `uid` or teacher `uid` mapping; no trusting client role. 
 5. **`school_id`** missing → safe default; no cross-school leak. 
 6. **Finance negative/NaN/Infinity/rounding** → rejected; `credit/refund` explicit; round2. 
 7. **Period + audit** missing → `period=''`, `created_by='local-admin'`, `audit_id` generated; closed period no silent edit. 
@@ -50,7 +50,7 @@
 - `sms:createTeacher` returns `{teacher_id,name,subject_id,school_id?,uid?,email?,role,status,...}`; `sms:createStaff` optional; `sms:createSchool`. 
 - `actor` always server-side; **never** client `role`. 
 
-- [ ] **Step 1: Write failing tests** `validateStaff rejects missing name`, `teacher_id slug`, `uid!==teacher_id allowed`, `role invalid rejected`, `no secrets`, `can default deny`, `teacher cannot admin`, `parent cannot finance`, `unknown role denied`.
+- [ ] **Step 1: Write failing tests** `validateStaff rejects missing name`, `teacher_id slug`, `uid!==teacher_id allowed`, `no mismatch rejection`, `role invalid rejected`, `no secrets`, `can default deny`, `teacher cannot admin`, `parent cannot finance`, `unknown role denied`.
 - [ ] **Step 2: Run `node --test tests/onboarding.test.mjs tests/roles.test.mjs` → FAIL.**
 - [ ] **Step 3: Implement minimal `validateStaff`, `can`, optional `sms:createTeacher` fields, `sms:createSchool`.**
 - [ ] **Step 4: Run tests → PASS.**

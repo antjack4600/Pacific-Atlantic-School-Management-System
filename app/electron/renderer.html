@@ -165,10 +165,12 @@
    </form>
  </fieldset>
 
- <fieldset class="inline-form" id="staffTemplatePanel"><legend>Staff onboarding template (CSV; XLSX uses same headers; flat scalar; no secrets)</legend>
+ <fieldset class="inline-form" id="staffTemplatePanel"><legend>Staff onboarding template (CSV + XLSX; same headers; flat scalar; no secrets)</legend>
    <p class="muted">Download a <strong>staff template</strong>, fill it, then import. Unknown fields rejected; secrets rejected; roles admin/teacher/student/parent; statuses active/invited/inactive/suspended/archived.</p>
    <button type="button" id="staffTemplate">Download staff template (CSV)</button>
+   <button type="button" id="staffTemplateXlsx">Download staff template (XLSX)</button>
    <a id="staffTemplateLink" class="template-link" download="staff-onboarding-template.csv" href="#" hidden>Download staff template (CSV)</a>
+   <a id="staffTemplateXlsxLink" class="template-link" download="staff-onboarding-template.xlsx" href="../staff-onboarding-template.xlsx" hidden>Download staff template (XLSX)</a>
  </fieldset>
 
  <fieldset class="inline-form" id="staffImportPanel"><legend>Import staff CSV/XLSX (atomic; safe)</legend>

@@ -6,15 +6,16 @@
 // keys are scrubbed from before/after; values never echoed. `school_id` slug (Task 1);
 // missing -> ''. `at` ISO. `disbursement=not_processed`; `tax_withholding=not_calculated`.
 // NO payment processing; NO tax; NOT GAAP. No `class_id` grade shape. No new dep.
+// `audit_id` safeDocId; no `__proto__`; append-only `appendFinanceAudit` no-overwrite /audit.
+
+import { safeDocId, createIfAbsent } from './referential-integrity.mjs';
 
 const SECRET_KEY_RE = /password|passwd|secret|token|api[-_]?key|apikey|private[-_]?key|access[-_]?key|secret[-_]?key|credential|service[-_]?account|client[-_]?secret|bearer|session|cookie|authorization/i;
 
 export const AUDIT_ACTIONS = Object.freeze(['create', 'update', 'delete', 'close', 'reopen', 'reconcile', 'import', 'export']);
 export const DEFAULT_ACTOR = 'local-admin';
 
-const slugId = (value) => String(value ?? '')
- .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
- .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const slugId = (value) => safeDocId(value);
 
 function isScalar(v) { return v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'; }
 
@@ -46,10 +47,10 @@ function newAuditId() { return `audit-${Date.now()}-${Math.random().toString(36)
 export function createFinanceAudit(input = {}) {
  const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input : {};
 
- const audit_id = str(own(src, 'audit_id')) || newAuditId();
- const school_id = slugId(own(src, 'school_id'));
+ const audit_id = safeDocId(str(own(src, 'audit_id')) || newAuditId());
+ const school_id = own(src, 'school_id') == null || String(own(src, 'school_id')).trim() === '' ? '' : safeDocId(own(src, 'school_id'));
  const entity = str(own(src, 'entity'), 'finance') || 'finance';
- const entity_id = str(own(src, 'entity_id'));
+ const entity_id = str(own(src, 'entity_id')) === '' ? '' : safeDocId(str(own(src, 'entity_id')));
  const action = str(own(src, 'action'), 'create') || 'create';
  const actor = str(own(src, 'actor'), DEFAULT_ACTOR) || DEFAULT_ACTOR;
 
@@ -77,3 +78,11 @@ function own(o, k) { return hasOwn(o, k) ? o[k] : undefined; }
 
 // keep secret regex available for reuse/tests (no secret leakage)
 export const SECRET_KEY_RE_FINANCE_AUDIT = SECRET_KEY_RE;
+
+
+/** Append-only `/audit` create. `createFinanceAudit`; no-overwrite; no silent; no secrets. */
+export async function appendFinanceAudit(db, entry = {}) {
+  const rec = createFinanceAudit(entry);
+  await createIfAbsent(db, 'audit', rec.audit_id, rec);
+  return rec;
+}

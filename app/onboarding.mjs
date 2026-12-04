@@ -14,8 +14,34 @@
 
 import { ROLES, isValidRole, STAFF_STATUSES } from '../sms/sms-types.mjs';
 import { can } from './roles.mjs';
+import { safeDocId } from './referential-integrity.mjs';
+import ExcelJS from 'exceljs';
 
 export const STAFF_ROLES = ROLES;
+
+// Staff onboarding template (CSV + XLSX same headers; flat scalar; no secrets; no class_id grade shape).
+export const STAFF_TEMPLATE_COLS = ['teacher_id', 'name', 'subject_id', 'school_id', 'uid', 'email', 'role', 'status', 'employment', 'pay'];
+export const STAFF_TEMPLATE_SAMPLE = ['', 'Jane Doe', 'general', 'pacific-atlantic', '', 'jane.doe@example.org', 'teacher', 'active', 'full-time', ''];
+
+function csvEscape(v) { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+
+/** CSV staff template; header + one no-secret sample; same headers as XLSX. */
+export function staffTemplateCsv() {
+  return STAFF_TEMPLATE_COLS.join(',') + '\r\n' + STAFF_TEMPLATE_SAMPLE.map(csvEscape).join(',') + '\r\n';
+}
+
+/** XLSX staff template; same headers; flat scalar; no secrets; no class_id. */
+export async function staffTemplateXlsx() {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Pacific Atlantic School Management System';
+  const ws = wb.addWorksheet('Staff');
+  ws.columns = STAFF_TEMPLATE_COLS.map((header) => ({ header, key: header }));
+  const row = {}; STAFF_TEMPLATE_COLS.forEach((c, i) => { row[c] = STAFF_TEMPLATE_SAMPLE[i] ?? ''; }); ws.addRow(row);
+  const buf = await wb.xlsx.writeBuffer();
+  return Buffer.from(buf);
+}
+
+export const STAFF_LEAST_PRIVILEGE_ROLE = 'teacher';
 
 // known staff fields (everything else rejected for security; no secrets)
 const STAFF_FIELDS = new Set([
@@ -72,15 +98,15 @@ export function normalizeStaff(input) {
  // teacher_id: explicit (slugified) OR derived from name; uid is SEPARATE.
  const explicitId = nonEmptyString(own(src, 'teacher_id')) ? own(src, 'teacher_id')
   : (nonEmptyString(own(src, 'staff_id')) ? own(src, 'staff_id') : null);
- const teacher_id = slugId(explicitId != null ? explicitId : name);
+ const teacher_id = safeDocId(explicitId != null ? explicitId : name);
 
  const out = { teacher_id, name, role: 'teacher', status: 'active' };
 
  const subject_id = slugId(own(src, 'subject_id'));
  if (subject_id) out.subject_id = subject_id;
 
- const school_id = slugId(own(src, 'school_id'));
- if (school_id) out.school_id = school_id;
+ const school_id = safeDocId(own(src, 'school_id'));
+ if (school_id && school_id !== 'id-unnamed') out.school_id = school_id;
 
  const uid = own(src, 'uid');
  if (nonEmptyString(uid)) out.uid = uid.trim(); // NOT slugified; distinct from teacher_id
@@ -246,7 +272,7 @@ export function createSchool(input = {}, { actor = null, now = () => new Date().
  if (!nonEmptyString(name)) throw new Error('invalid-argument: name required');
  const schoolName = name.trim();
 
- const school_id = slugId(nonEmptyString(own(data, 'school_id')) ? own(data, 'school_id') : schoolName);
+ const school_id = safeDocId(nonEmptyString(own(data, 'school_id')) ? own(data, 'school_id') : schoolName);
  if (!school_id) throw new Error('invalid-argument: school_id could not be derived');
 
  const created_at = own(data, 'created_at');

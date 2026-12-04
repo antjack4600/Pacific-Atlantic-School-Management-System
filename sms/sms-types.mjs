@@ -132,7 +132,7 @@ export const STAFF_STATUSES = ['active', 'invited', 'inactive', 'suspended', 'ar
  * Additive teacher doc (staff onboarding):
  * { teacher_id, name, subject_id?, school_id?, uid?, email?, role?='teacher',
  *   status?='active', employment?, pay?, created_at?, updated_at? }
- * `teacher_id` ↔ optional `uid`; `uid` need NOT equal `teacher_id`.
+ * `teacher_id` (school id) ↔ optional `uid` (auth id); distinct; `uid!==teacher_id` allowed; no `teacher_id`/`uid` mismatch rejection; no duplicate `uid`.
  * role='teacher'; subject_id NOT forced (existing records stay valid).
  */
 export function isValidTeacher(teacher) {

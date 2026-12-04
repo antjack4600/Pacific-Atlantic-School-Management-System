@@ -314,6 +314,8 @@ test('Points Scored/Given unaffected (grades type)', async () => {
 
 test('grades CSV Points Scored/Given atomic import', async () => {
  const db = await tmpDb();
+ await db.collection('students').doc('s1').set({ student_id: 's1', name: 'S1' });
+ await db.collection('students').doc('s2').set({ student_id: 's2', name: 'S2' });
  const csv = ['student_id,Points Scored,Points Given,subject_id', 's1,85,100,math', 's2,8,10,math'].join('\n');
  const r = await importSpreadsheetAtomic('grades', 'grades.csv', Buffer.from(csv), { db });
  assert.equal(r.written, 2, JSON.stringify(r.errors));
@@ -379,6 +381,7 @@ test('messages type validates + writes', async () => {
 
 test('payroll type validates; disbursement=not_processed; tax_withholding=not_calculated; no disbursement', async () => {
  const db = await tmpDb();
+ await db.collection('teachers').doc('t1').set({ teacher_id: 't1', name: 'T1' });
  const csv = ['payroll_id,staff_id,pay_type,base_amount,period_label', 'p1,t1,salary,5000,2026-12'].join('\n');
  const r = await importSpreadsheetAtomic('payroll', 'p.csv', Buffer.from(csv), { db });
  assert.equal(r.written, 1, JSON.stringify(r.errors));
@@ -391,6 +394,7 @@ test('payroll type validates; disbursement=not_processed; tax_withholding=not_ca
 
 test('finance type validates; no payment processing; no negative except credit/refund', async () => {
  const db = await tmpDb();
+ await db.collection('students').doc('s1').set({ student_id: 's1', name: 'S1' });
  const csv = ['record_id,student_id,amount,type,category', 'f1,s1,100.005,charge,tuition'].join('\n');
  const r = await importSpreadsheetAtomic('finance', 'f.csv', Buffer.from(csv), { db });
  assert.equal(r.written, 1, JSON.stringify(r.errors));

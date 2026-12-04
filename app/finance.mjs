@@ -10,6 +10,7 @@ import { ACCOUNT_TAGS, isValidAccountTag, byAccountTag } from './chart-of-accoun
 import { aging } from './finance-aging.mjs';
 import { assertPeriodOpen, byPeriod, isPeriodOpen, PERIOD_STATUSES } from './finance-period.mjs';
 import { createFinanceAudit } from './finance-audit.mjs';
+import { safeDocId, checkReferencesSync, PARTY_TYPES } from './referential-integrity.mjs';
 
 export const FINANCE_TYPES = ['charge', 'payment', 'credit', 'refund'];
 
@@ -18,6 +19,7 @@ export { ACCOUNT_TAGS, isValidAccountTag, byAccountTag } from './chart-of-accoun
 export { aging, AGING_BUCKETS } from './finance-aging.mjs';
 export { assertPeriodOpen, isPeriodOpen, byPeriod, PERIOD_STATUSES } from './finance-period.mjs';
 export { createFinanceAudit } from './finance-audit.mjs';
+export { safeDocId, checkReferences, checkReferencesSync, PARTY_TYPES } from './referential-integrity.mjs';
 
 export const DISBURSEMENT_NOT_PROCESSED = 'not_processed';
 export const TAX_WITHHOLDING_NOT_CALCULATED = 'not_calculated';
@@ -38,6 +40,7 @@ const slugId = (value) => String(value ?? '')
  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function safeOptionalId(v) { const s = optString(v ?? '', '', 'id'); return s === '' ? '' : safeDocId(s); }
 function own(o, k) { return hasOwn(o, k) ? o[k] : undefined; }
 
 /** round money to 2 decimals; symmetric for negatives; no -0; throws on non-finite. */
@@ -78,10 +81,11 @@ function newAuditId() { return `audit-${Date.now()}-${Math.random().toString(36)
 export function createFinanceRecord(input = {}, opts = {}) {
  const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input : {};
 
- // student_id required (keep current; no party-only bypass here)
- const student_id = String(own(src, 'student_id') ?? '').trim();
+ // student_id required (keep current; no party-only bypass here); safeDocId; no `__proto__`
+ const student_idRaw = own(src, 'student_id');
+ if (student_idRaw == null || student_idRaw === '' || typeof student_idRaw === 'object') throw new Error('invalid-argument: student_id required');
+ const student_id = safeDocId(student_idRaw);
  if (!student_id) throw new Error('invalid-argument: student_id required');
- if (typeof own(src, 'student_id') === 'object') throw new Error('invalid-argument: student_id must be a scalar');
 
  // amount required, finite, no NaN/Infinity, explicit; no string-NaN; no null->0
  const amountRaw = own(src, 'amount');
@@ -120,13 +124,17 @@ export function createFinanceRecord(input = {}, opts = {}) {
  const period = optString(own(src, 'period'), '', 'period');
  const created_by = optString(own(src, 'created_by'), DEFAULT_CREATED_BY, 'created_by') || DEFAULT_CREATED_BY;
 
+ // party_type validated; no silent unknown
+ const party_type = optString(own(src, 'party_type'), '', 'party_type');
+ if (party_type !== '' && !PARTY_TYPES.includes(party_type)) throw new Error('invalid-argument: unknown party_type');
+
  // closed period rejected (no silent edit)
  const closedPeriods = (opts && (opts.closedPeriods ?? opts.closed_periods ?? opts.closed)) || [];
  assertPeriodOpen(period, closedPeriods);
 
  // no secrets in output; known keys only
  const record = {
-  record_id: optString(own(src, 'record_id'), '', 'record_id') || `fin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  record_id: safeDocId(optString(own(src, 'record_id'), '', 'record_id') || `fin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
   student_id,
   amount, // raw finite; round2 applied on outputs
   type,
@@ -136,25 +144,31 @@ export function createFinanceRecord(input = {}, opts = {}) {
   recorded_at: (typeof own(src, 'recorded_at') === 'string' && own(src, 'recorded_at')) ? own(src, 'recorded_at') : new Date().toISOString(),
 
   // ---- additive optional (flat scalar; safe defaults) ----
-  school_id: slugId(own(src, 'school_id')), // Task 1 school slug; missing -> '' safe default; no cross-school leak
-  party_type: optString(own(src, 'party_type'), '', 'party_type'),
-  party_id: optString(own(src, 'party_id'), '', 'party_id'),
-  invoice_id: optString(own(src, 'invoice_id'), '', 'invoice_id'),
-  vendor_id: optString(own(src, 'vendor_id'), '', 'vendor_id'),
-  staff_id: optString(own(src, 'staff_id'), '', 'staff_id'),
+  school_id: safeOptionalId(own(src, 'school_id')), // Task 1 school slug; missing -> '' safe default; no cross-school leak; no __proto__
+  party_type, // validated; no silent unknown
+  party_id: safeOptionalId(optString(own(src, 'party_id'), '', 'party_id')),
+  invoice_id: safeOptionalId(optString(own(src, 'invoice_id'), '', 'invoice_id')),
+  vendor_id: safeOptionalId(optString(own(src, 'vendor_id'), '', 'vendor_id')),
+  staff_id: safeOptionalId(optString(own(src, 'staff_id'), '', 'staff_id')),
   period,
   source: optString(own(src, 'source'), '', 'source'),
   created_by,
-  audit_id: optString(own(src, 'audit_id'), '', 'audit_id') || newAuditId(),
+  audit_id: safeDocId(optString(own(src, 'audit_id'), '', 'audit_id') || newAuditId()),
   account_tag,
   currency: optString(own(src, 'currency'), DEFAULT_CURRENCY, 'currency') || DEFAULT_CURRENCY,
-  linked_attendance_id: optString(own(src, 'linked_attendance_id'), '', 'linked_attendance_id'), // -> staff_attendance ref
+  linked_attendance_id: safeOptionalId(optString(own(src, 'linked_attendance_id'), '', 'linked_attendance_id')), // -> staff_attendance ref; safe id
   disbursement: DISBURSEMENT_NOT_PROCESSED,
   tax_withholding: TAX_WITHHOLDING_NOT_CALCULATED,
  };
 
- // belt-and-suspenders: never emit secret-named keys
- for (const k of Object.keys(record)) if (SECRET_KEY_RE.test(k)) delete record[k];
+ // no silent unknown when references are pre-resolved; no `__proto__`
+ if (opts && (opts.references || opts.known || opts.requireReferences)) {
+  const refs = checkReferencesSync('finance', record, { references: opts.references || opts.known || {}, batch: opts.batch, batchValid: opts.batchValid });
+  if (!refs.ok) throw new Error(`invalid-argument: referential integrity: ${refs.errors.map((e) => e.field + ' ' + e.message).join('; ')}`);
+ }
+
+ // belt-and-suspenders: never emit secret-named keys; no `__proto__`
+ for (const k of Object.keys(record)) if (SECRET_KEY_RE.test(k) || k === '__proto__' || k === 'prototype' || k === 'constructor') delete record[k];
 
  return record;
 }
@@ -212,7 +226,7 @@ export const VENDOR_FIELDS = Object.freeze(new Set([
 export const PAYROLL_APPROVAL_STATUSES = Object.freeze(['draft', 'pending', 'approved', 'rejected']);
 
 /** @param {object} input amount (required finite >=0; round2), ...additive flat scalars. NO payment. */
-export function createExpense(input = {}) {
+export function createExpense(input = {}, opts = {}) {
  const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input : {};
  if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('invalid-argument: expense input must be a flat object');
  for (const key of Object.keys(src)) {
@@ -250,26 +264,32 @@ export function createExpense(input = {}) {
   if (approved_by === optString(own(src, 'staff_id'), '', 'staff_id')) throw new Error('permission-denied: no self approval (approved_by === staff_id)');
  }
 
- const school_id = slugId(own(src, 'school_id'));
+ const school_id = safeOptionalId(own(src, 'school_id'));
  const period = optString(own(src, 'period'), '', 'period');
+ assertPeriodOpen(period, (opts && (opts.closedPeriods ?? opts.closed_periods ?? opts.closed)) || []); // closed period no silent edit
  const incurred = own(src, 'incurred_at') ?? own(src, 'recorded_at');
  const incurred_at = (typeof incurred === 'string' && incurred.trim()) ? incurred.trim() : new Date().toISOString();
 
- const expense_id = optString(own(src, 'expense_id'), '', 'expense_id') || `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
- const audit_id = optString(own(src, 'audit_id'), '', 'audit_id') || newAuditId();
+ const expense_id = safeDocId(optString(own(src, 'expense_id'), '', 'expense_id') || `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+ const audit_id = safeDocId(optString(own(src, 'audit_id'), '', 'audit_id') || newAuditId());
  const rec = {
   expense_id,
   school_id, amount, currency: optString(own(src, 'currency'), DEFAULT_CURRENCY, 'currency') || DEFAULT_CURRENCY,
   category: optString(own(src, 'category'), '', 'category'),
   note: optString(own(src, 'note') ?? own(src, 'description'), '', 'note'),
-  vendor_id: optString(own(src, 'vendor_id'), '', 'vendor_id'), // -> vendor ref; no payment
-  staff_id: optString(own(src, 'staff_id'), '', 'staff_id'),
+  vendor_id: safeOptionalId(optString(own(src, 'vendor_id'), '', 'vendor_id')), // -> vendor ref; no payment
+  staff_id: safeOptionalId(optString(own(src, 'staff_id'), '', 'staff_id')),
   account_tag, period, source: optString(own(src, 'source'), '', 'source'),
   created_by, audit_id,
   incurred_at, approval_status,
   ...(approved_by ? { approved_by } : {}),
   disbursement: DISBURSEMENT_NOT_PROCESSED, tax_withholding: TAX_WITHHOLDING_NOT_CALCULATED,
  };
+ // no silent unknown when references pre-resolved
+ if (opts && (opts.references || opts.known || opts.requireReferences)) {
+  const refs = checkReferencesSync('expenses', rec, { references: opts.references || opts.known || {}, batch: opts.batch, batchValid: opts.batchValid });
+  if (!refs.ok) throw new Error(`invalid-argument: referential integrity: ${refs.errors.map((e) => e.field + ' ' + e.message).join('; ')}`);
+ }
  // Task 3 audit (app/finance-audit.mjs createFinanceAudit); no secrets; no payment/tax
  rec.audit = createFinanceAudit({ audit_id, school_id, entity: 'expense', entity_id: expense_id, action: 'create', actor: created_by, at: incurred_at, after: rec });
  for (const k of Object.keys(rec)) if (SECRET_KEY_RE.test(k)) delete rec[k]; // never emit secrets
@@ -290,9 +310,9 @@ export function createVendor(input = {}) {
  if (typeof name !== 'string' || name.trim().length === 0) throw new Error('invalid-argument: name required');
  const vendorName = name.trim();
  const explicitId = own(src, 'vendor_id');
- const vendor_id = slugId(typeof explicitId === 'string' && explicitId.trim() ? explicitId : vendorName);
+ const vendor_id = safeDocId(typeof explicitId === 'string' && explicitId.trim() ? explicitId : vendorName);
  if (!vendor_id) throw new Error('invalid-argument: vendor_id could not be derived');
- const school_id = slugId(own(src, 'school_id'));
+ const school_id = safeOptionalId(own(src, 'school_id'));
  const emailRaw = own(src, 'email');
  const email = (typeof emailRaw === 'string' && emailRaw.trim()) ? emailRaw.trim().toLowerCase() : '';
  const created_at = (typeof own(src, 'created_at') === 'string' && own(src, 'created_at').trim()) ? own(src, 'created_at').trim() : new Date().toISOString();

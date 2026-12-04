@@ -9,6 +9,7 @@
 // round money n/a; hours rounded to 2; NO negative hours (check_out_at must not precede check_in_at).
 
 import { isValidRole, ROLES } from '../sms/sms-types.mjs';
+import { safeDocId } from './referential-integrity.mjs';
 
 export const STAFF_ATTENDANCE_DEFAULT_ROLE = 'teacher';
 export const DEFAULT_RECORDED_BY = 'local-admin'; // server-side; no real-auth claim
@@ -58,7 +59,9 @@ export function createStaffAttendance(input = {}) {
   if (!isScalar(src[key])) throw new Error(`invalid-argument: field ${key} must be a flat scalar`); // no nested cells
  }
 
- const staff_id = slugId(own(src, 'staff_id'));
+ const rawStaffId = own(src, 'staff_id');
+ if (rawStaffId == null || String(rawStaffId).trim() === '') throw new Error('invalid-argument: staff_id required');
+ const staff_id = safeDocId(rawStaffId);
  if (!staff_id) throw new Error('invalid-argument: staff_id required');
 
  const check_in_at = own(src, 'check_in_at');
@@ -77,11 +80,11 @@ export function createStaffAttendance(input = {}) {
  const roleOut = (role == null || role === '') ? STAFF_ATTENDANCE_DEFAULT_ROLE : String(role).trim();
  if (!isValidRole(roleOut)) throw new Error(`invalid-argument: role must be one of ${ROLES.join('|')}`);
 
- const school_id = slugId(own(src, 'school_id')); // Task 1 school slug; '' safe default; no cross-school leak
+ const school_id = own(src, 'school_id') == null || String(own(src, 'school_id')).trim() === '' ? '' : safeDocId(own(src, 'school_id')); // Task 1 school slug; '' safe default; no cross-school leak; no __proto__
  const recorded_by = str(own(src, 'recorded_by'), DEFAULT_RECORDED_BY) || DEFAULT_RECORDED_BY; // server-side
  const source = str(own(src, 'source'), DEFAULT_SOURCE) || DEFAULT_SOURCE;
  const explicitId = own(src, 'attendance_id');
- const attendance_id = str(explicitId) || `sta-${staff_id}-${slugId(check_in)}`;
+ const attendance_id = safeDocId(str(explicitId) || `sta-${staff_id}-${slugId(check_in)}`);
 
  const rec = { attendance_id, staff_id, school_id, check_in_at: check_in, role: roleOut, recorded_by, source };
  if (check_out_at !== undefined) rec.check_out_at = check_out_at;
