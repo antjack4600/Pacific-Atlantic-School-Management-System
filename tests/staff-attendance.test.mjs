@@ -93,3 +93,19 @@ test('no payment', () => {
   // no secret fields accepted
   assert.throws(() => createStaffAttendance({ staff_id: 'x', check_in_at: IN, token: 't' }), /secret/i);
 });
+
+// ===================== Fix round 1: no double count on hours =====================
+test('no double count: duplicate attendance_id/id rows counted once', () => {
+  const rec = { attendance_id: 'a1', staff_id: 't1', check_in_at: '2026-12-01T09:00:00Z', check_out_at: '2026-12-01T17:00:00Z' }; // 8h
+  // exact duplicate object
+  assert.equal(staffHours([rec, { ...rec }]), 8); // NOT 16
+  // same attendance_id, repeated
+  assert.equal(staffHours([rec, rec, rec]), 8);
+  // same id via `id` key (firestore doc id)
+  assert.equal(staffHours([rec, { id: 'a1', staff_id: 't1', check_in_at: '2026-12-01T09:00:00Z', check_out_at: '2026-12-01T17:00:00Z' }]), 8);
+  // `attendance_id` wins over `id`; two DIFFERENT ids both counted once each (not collapsed)
+  const other = { attendance_id: 'a2', staff_id: 't1', check_in_at: '2026-12-02T09:00:00Z', check_out_at: '2026-12-02T13:00:00Z' }; // 4h
+  assert.equal(staffHours([rec, { ...rec }, other, { ...other }]), 12); // 8 + 4
+  // no double count through pure hoursWorked-sum preserved; open duplicate contributes 0
+  assert.equal(staffHours([rec, { ...rec, check_out_at: null }]), 8);
+});

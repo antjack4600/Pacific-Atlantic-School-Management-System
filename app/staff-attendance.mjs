@@ -176,7 +176,7 @@ export function filterAttendance(list, filters = {}) {
  const school = (f.school_id != null && slugId(f.school_id) !== '') ? slugId(f.school_id) : null;
  const pStart = parseBound(f.period_start, false);
  const pEnd = parseBound(f.period_end, true); // date-only period_end -> inclusive end of day
- return arr.filter((a) => {
+ const filtered = arr.filter((a) => {
   if (staff != null && slugId(a.staff_id) !== staff) return false;
   if (school != null) {
    const recSchool = slugId(a.school_id);
@@ -187,7 +187,18 @@ export function filterAttendance(list, filters = {}) {
   if (pEnd != null) { if (!Number.isFinite(inAt) || inAt > pEnd) return false; }
   return true;
  });
+ // NO double count: dedupe by attendance_id ?? id (keep FIRST occurrence); records without an id are kept.
+ const seen = new Set(); const out = [];
+ for (const a of filtered) {
+  const key = attendanceKey(a);
+  if (key) { if (seen.has(key)) continue; seen.add(key); }
+  out.push(a);
+ }
+ return out;
 }
+
+/** dedupe key for an attendance row: attendance_id ?? id ?? ''. */
+function attendanceKey(a) { return str(a && (a.attendance_id ?? a.id ?? '')); }
 
 /**
  * staffHours(attendance[], opts?) -> total hours worked (number, round2).

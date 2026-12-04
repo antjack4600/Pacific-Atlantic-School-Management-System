@@ -92,10 +92,12 @@ export function calculatePay(input = {}) {
 
   const allowances = list(input.allowances);
   const deductions = list(input.deductions);
-  const allowance_total = round2(sum(allowances));
-  const deduction_total = round2(sum(deductions));
+  const allowance_total = round2(sumMoney(allowances, 'allowance'));
+  const deduction_total = round2(sumMoney(deductions, 'deduction'));
   const gross = round2(regular + overtime + allowance_total);
   const net = round2(gross - deduction_total);
+  // NO negative except `credit`/`refund` (not in payroll); payroll never negative; no silent floor; net_pay>=0 required
+  if (net < 0) throw new Error('invalid-argument: no negative net_pay (deductions cannot exceed gross; no negative except credit/refund)');
 
   return {
     payroll_id: String(input.payroll_id ?? `pay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
@@ -179,4 +181,13 @@ export function payrollToCsv(rows) {
 
 function num(v) { const n = Number(v); if (!Number.isFinite(n)) throw new Error('invalid-argument: amount must be a finite number'); return n; }
 function list(v) { return Array.isArray(v) ? v : []; }
-function sum(items) { return items.reduce((s, x) => s + num(x.amount ?? 0), 0); }
+function sumMoney(items, kind) {
+  // reject negative + non-finite line amounts (no negative except credit/refund; payroll never negative); round handled by caller
+  let total = 0;
+  for (const x of items) {
+    const n = num(x.amount ?? 0);
+    if (n < 0) throw new Error(`invalid-argument: no negative ${kind} amounts (no negative except credit/refund; payroll never negative)`);
+    total += n;
+  }
+  return total;
+}

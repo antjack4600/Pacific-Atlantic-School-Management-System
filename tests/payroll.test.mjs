@@ -215,3 +215,42 @@ test('approvePayroll: server-side; no self approval; no payment', () => {
   assert.throws(() => approvePayroll(base, { uid: '' }), /approved_by|self approval/i);
   assert.throws(() => approvePayroll(base, null), /approved_by|self approval/i);
 });
+
+// ===================== Fix round 1 =====================
+test('no double count: duplicate attendance rows counted once (hours + linked_attendance_ids)', () => {
+  const rec = { attendance_id: 'a1', staff_id: 't1', check_in_at: '2026-12-01T09:00:00Z', check_out_at: '2026-12-01T17:00:00Z' }; // 8h
+  const p = calculatePay({ staff_id: 't1', pay_type: 'hourly', base_amount: 20, attendance: [rec, { ...rec }, rec] });
+  assert.equal(p.hours, 8); assert.equal(p.hours_from_attendance, 8); // NOT 16/24
+  assert.equal(p.regular_pay, 160); assert.equal(p.gross_pay, 160);
+  assert.deepEqual(p.linked_attendance_ids, ['a1']); // deduped, no double count
+  // `id` fallback key deduped against attendance_id; two distinct ids counted once each
+  const q = calculatePay({ staff_id: 't1', pay_type: 'hourly', base_amount: 20, attendance: [rec, { id: 'a1', staff_id: 't1', check_in_at: rec.check_in_at, check_out_at: rec.check_out_at }] });
+  assert.equal(q.hours, 8); assert.deepEqual(q.linked_attendance_ids, ['a1']);
+});
+
+test('no negative except credit/refund: payroll never negative; reject negative allowances/deductions; no silent floor', () => {
+  // base fields already non-negative
+  assert.throws(() => calculatePay({ staff_id: 't1', base_amount: -1 }), /base_amount/);
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'hourly', base_amount: 1, hours: -1 }), /hours/);
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'hourly', base_amount: 1, hours: 1, overtime_hours: -1 }), /hours|overtime/);
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'hourly', base_amount: 1, hours: 1, overtime_rate: -1 }), /rate/);
+  // negative allowance rejected
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, allowances: [{ label: 'x', amount: -10 }] }), /negative|allowance|amount/);
+  // negative deduction rejected
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, deductions: [{ label: 'x', amount: -10 }] }), /negative|deduction|amount/);
+  // NaN/Infinity allowance/deduction rejected
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, allowances: [{ label: 'x', amount: NaN }] }), /finite|amount/);
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, deductions: [{ label: 'x', amount: Infinity }] }), /finite|amount/);
+  // deductions cannot exceed gross; no silent floor hiding negative net_pay
+  assert.throws(() => calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, deductions: [{ label: 'x', amount: 150 }] }), /negative|net_pay|deduction/);
+  // net_pay non-negative; deduction_total non-negative; allowance_total non-negative
+  const ok = calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, allowances: [{ label: 'a', amount: 5 }], deductions: [{ label: 'd', amount: 10 }] });
+  assert.ok(ok.net_pay >= 0); assert.ok(ok.deduction_total >= 0); assert.ok(ok.allowance_total >= 0); assert.ok(ok.gross_pay >= 0);
+  assert.equal(ok.net_pay, 95); // 100+5-10
+  // equality to zero allowed (net_pay==0)
+  const z = calculatePay({ staff_id: 't1', pay_type: 'salary', base_amount: 100, deductions: [{ label: 'd', amount: 100 }] });
+  assert.equal(z.net_pay, 0);
+  // payroll has no `credit`/`refund` type; `type` is not a payroll field; never negative; no payment; no tax
+  const c = calculatePay({ staff_id: 't1', base_amount: 1, type: 'credit' });
+  assert.ok(c.net_pay >= 0); assert.equal(c.disbursement, 'not_processed'); assert.equal(c.tax_withholding, 'not_calculated');
+});
