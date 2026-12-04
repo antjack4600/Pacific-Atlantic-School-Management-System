@@ -14,6 +14,7 @@ import { importSpreadsheetAtomic } from '../data-import.mjs';
 import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { checkIn, checkOut, staffHours, filterAttendance } from '../staff-attendance.mjs';
+import { attendanceFromScan, rosterAttendance } from '../attendance-writes.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance, aging, byPeriod, byAccountTag, createExpense, createVendor } from '../finance.mjs';
 import { safeDocId, checkReferences, checkNoDuplicateUid, createIfAbsent, safeCollectionName } from '../referential-integrity.mjs';
@@ -258,6 +259,70 @@ function registerIpc() {
  const id = safeDocId(`att-${rec.class_id}-${rec.student_id}-${rec.taken_at}`);
  await createIfAbsent(db, 'attendance', id, rec); // no-overwrite; no silent merge; safeDocId; no `__proto__`
  return rec;
+});
+
+ ipcMain.handle('sms:attendanceScan', async (args = {}) => {
+ if (!can(ACTOR, 'attendance.scan', { type: 'attendance' })) throw new Error('permission-denied: server-side attendance.scan required');
+ const student_id = safeDocId(requireString(args.student_id, 'student_id'));
+ const class_id = safeDocId(requireString(args.class_id, 'class_id'));
+ const status = requireString(args.status ?? 'present', 'status');
+ if (!ATTENDANCE_STATUSES.includes(status)) throw new Error(`invalid-argument: status must be ${ATTENDANCE_STATUSES.join('|')}`);
+ const cls = await db.collection('classes').doc(class_id).get();
+ const classTeacher = (cls.exists ? (cls.data() || {}) : {}).teacher_id;
+ const att = attendanceFromScan({
+  student_id, class_id, status,
+  teacher_id: args.teacher_id ? safeDocId(String(args.teacher_id)) : safeDocId(String(classTeacher ?? '')),
+  recorded_by: args.recorded_by ?? ACTOR.uid,
+  taken_at: args.taken_at ?? new Date().toISOString(),
+ });
+ if (!isValidAttendance(att)) throw new Error('invalid-argument: attendance');
+ const refs = await checkReferences(db, 'attendance', att, {});
+ if (!refs.ok) throw new Error(`invalid-argument: referential integrity: ${refs.errors.map((e) => e.field + ' ' + e.message).join('; ')}`);
+ const id = safeDocId(`att-${att.class_id}-${att.student_id}-${att.taken_at}`);
+ await createIfAbsent(db, 'attendance', id, att); // no-overwrite; no silent merge; safeDocId; no `__proto__`
+ return att;
+ });
+
+ ipcMain.handle('sms:takeClassAttendance', async (args = {}) => {
+ if (!can(ACTOR, 'attendance.takeClass', { type: 'class' })) throw new Error('permission-denied: server-side attendance.takeClass required');
+ const class_id = safeDocId(requireString(args.class_id, 'class_id'));
+ const cls = await db.collection('classes').doc(class_id).get();
+ if (!cls.exists) throw new Error('not-found: class');
+ const status = requireString(args.status ?? 'present', 'status');
+ if (!ATTENDANCE_STATUSES.includes(status)) throw new Error(`invalid-argument: status must be ${ATTENDANCE_STATUSES.join('|')}`);
+ const recs = rosterAttendance((cls.data() || {}) || {}, { status, teacher_id: (cls.data() || {}).teacher_id, recorded_by: ACTOR.uid, taken_at: new Date().toISOString() });
+ const written = [];
+ for (const r of recs) {
+  const att = { ...r, teacher_id: safeDocId(String(r.teacher_id || '')) };
+  if (!isValidAttendance(att)) throw new Error('invalid-argument: attendance');
+  const refs = await checkReferences(db, 'attendance', att, {});
+  if (!refs.ok) throw new Error(`invalid-argument: referential integrity: ${refs.errors.map((e) => e.field + ' ' + e.message).join('; ')}`);
+  const id = safeDocId(`att-${att.class_id}-${att.student_id}-${att.taken_at}`);
+  await createIfAbsent(db, 'attendance', id, att); // no-overwrite; no silent merge; safeDocId; no `__proto__`
+  written.push({ student_id: r.student_id, class_id: r.class_id, status: r.status });
+ }
+ return { written: written.length, student_ids: written.map((w) => w.student_id) };
+ });
+
+ ipcMain.handle('sms:setAttendanceMode', async (args = {}) => {
+ if (!can(ACTOR, 'attendance.mode', { type: 'staff_attendance' })) throw new Error('permission-denied: server-side attendance.mode required');
+ const staff_id = safeDocId(requireString(args.staff_id, 'staff_id'));
+ const on = args.on === true;
+ if (on) {
+  const rec = checkIn({ staff_id, recorded_by: ACTOR.uid, source: 'manual-toggle' });
+  const refs = await checkReferences(db, 'staff_attendance', rec, {});
+  if (!refs.ok) throw new Error(`invalid-argument: referential integrity: ${refs.errors.map((e) => e.field + ' ' + e.message).join('; ')}`);
+  const id = safeDocId(rec.attendance_id);
+  await createIfAbsent(db, 'staff_attendance', id, rec);
+  return { mode: 'present', attendance: rec };
+ }
+ // off -> close open record for staff
+ const list = await readJson('staff_attendance');
+ const open = (list || []).filter((a) => String(a.staff_id ?? '') === String(staff_id) && !(a.check_out_at)).sort((a, b) => String(b.check_in_at ?? '').localeCompare(String(a.check_in_at ?? '')))[0];
+ if (!open) return { mode: 'not_present', closed: false };
+ const updated = checkOut(open, new Date().toISOString());
+ await createIfAbsent(db, 'staff_attendance', safeDocId(updated.attendance_id), updated);
+ return { mode: 'not_present', attendance: updated };
  });
 
  ipcMain.handle('sms:getAttendance', async (_e, filters = {}) => {
