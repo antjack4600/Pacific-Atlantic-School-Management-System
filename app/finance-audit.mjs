@@ -28,6 +28,7 @@ function scrub(value, depth = 0) {
   const out = {};
   for (const [k, v] of Object.entries(value)) {
    if (SECRET_KEY_RE.test(k)) continue; // never leak secrets
+   if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue; // no unsafe prototype keys
    out[k] = scrub(v, depth + 1);
   }
   return out;

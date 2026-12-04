@@ -120,6 +120,7 @@ service cloud.firestore {
  match /staff_attendance/{id} { allow read, write: if false; }
  match /audit/{id} { allow read, write: if false; }
  match /organizations/{id} { allow read, write: if false; }
+match /periods/{periodId} { allow read, write: if false; } // persisted closed-period store; trusted server only
 
  // Default deny.
  match /{document=**} {

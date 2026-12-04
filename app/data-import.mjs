@@ -209,7 +209,7 @@ export async function importRows(type, rows, opts = {}) {
           student_id: safeDocId(pick(r, ['student_id', 'student', 'student id']) || ''),
           class_id: safeDocId(pick(r, ['class_id', 'class', 'class id']) || ''),
           status,
-          teacher_id: (pick(r, ['teacher_id', 'teacher']) ? safeDocId(pick(r, ['teacher_id', 'teacher'])) : 'unassigned'),
+          teacher_id: pick(r, ['teacher_id', 'teacher']) ? safeDocId(pick(r, ['teacher_id', 'teacher'])) : '',
           recorded_by: slug(pick(r, ['recorded_by', 'recorded by']) || pick(r, ['teacher_id', 'teacher']) || 'import'),
           taken_at: pick(r, ['taken_at', 'date', 'taken at', 'timestamp']) || now(),
         };
@@ -386,11 +386,6 @@ const COLLECTION_FOR = Object.assign(Object.create(null), {
 });
 function collectionFor(type) { return COLLECTION_FOR[type] || type; }
 
-// types that reference a teacher; teacher_id must resolve (unknown teacher_id -> error).
-const TEACHER_REF_TYPES = new Set(['classes', 'attendance', 'grades', 'staff_attendance']);
-// sentinel placeholders that are NOT referential teacher ids (existing defaults).
-const TEACHER_SENTINELS = new Set(['', 'unassigned', 'unassigned-teacher', 'local-admin', 'import', 'unknown', 'none']); // preserve pre-existing defaults; no silent unknown beyond known sentinels
-
 function docIdFor(type, rec) {
   switch (type) {
     case 'students': return rec.student_id;
@@ -415,7 +410,6 @@ function docIdFor(type, rec) {
 }
 
 /** Safe doc id: no empty, no separators/traversal, no `__proto__`, no secrets. (shared app/referential-integrity.safeDocId) */
-function localSafeDocId(id) { return safeDocId(id); }
 
 async function collectTeacherIds(db, batchValid, type) {
   const ids = new Set();
