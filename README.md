@@ -24,6 +24,18 @@ Approved approach (brainstorming): pure module `app/analytics.mjs` + server IPC 
 - v1 scope: comparisons across schools/years/grades within the DB; gender/age cohort breakdowns deferred (Phase-1 student docs lack those fields); schedule deferred (separate feature).
 - TDD: `tests/analytics.test.mjs` (9 tests); full suite green after module + IPC + tab (`npm test` → 282/282; `npm run dist`; `SMOKE=1 npx electron . --no-sandbox` → `SMOKE_RENDERED`).
 
+## Optional attendance: manual toggle + teacher class attendance + QR scan / self mark (2026-12-04)
+
+Design/plan: `docs/superpowers/specs/2026-12-04-attendance-manual-qr-design.md`, `docs/superpowers/plans/2026-12-04-attendance-manual-qr.md`.
+
+- **Staff manual toggle** (top-right of appbar; clearly labeled `Attendance`; on → green + reads `Present`, off → reads `Not present`): writes staff presence records via `staff_attendance` check-in/out (`sms:setAttendanceMode`; `can attendance.mode`; server-side `recorded_by`; source=`manual-toggle`; no payment/tax/real-auth/GAAP).
+- **Teacher class attendance**: per-class check-all button rendered from roster (`#classAttendance` → `sms:takeClassAttendance`; `can attendance.takeClass`; batch-creates attendance records from roster; no silent edit; no overwrite).
+- **Per-student manual mark**: existing attendance flow (`sms:createAttendance`; `can attendance.write`; statuses `present | absent | tardy | leave`).
+- **Student self mark**: `sms:attendanceScan` (`can attendance.scan`) marks self present.
+- **QR scan**: scan payload → `sms:attendanceScan` attendance record (status default `present`; teacher/staff scans supported); scan info → spreadsheet → existing `sms:importSpreadsheet` attendance path marks present.
+
+Hard lines: server-side `can`; no client role; referential integrity/no-overwrite live; no secrets; no payment/tax/disbursement; no real-auth/legal/GAAP.
+
 ## Platform plan
 
 Electron desktop app (sellable). Separate website required. quiz scores → gradebook is optional/later with permission.
