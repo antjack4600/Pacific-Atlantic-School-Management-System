@@ -14,6 +14,16 @@ Phase-1 SMS core (seeded from build progress). **No secrets in repo.**
 - `firestore.rules` — standalone SMS rules (separate Firebase project required; not emulator-verified here).
 - `tests/` — `node --test`. Run `npm test`.
 
+## School data analytics (2026-12-04) — cohort / rank / attendance / staffing
+
+Approved approach (brainstorming): pure module `app/analytics.mjs` + server IPC `sms:getAnalytics` (behind `can` `analytics.read`, server-side `ACTOR`) + renderer Analytics tab.
+
+- Pure fns: `cohortAverage`, `studentPercentile` (0–100 rank, no names), `attendanceAggregate`, `staffingRatio`.
+- IPC `sms:getAnalytics` returns scoped aggregates (cohort avg, percentile, attendance by class, staffing ratio); `analytics.read` gate added.
+- Renderer: Analytics tab (`sms:getAnalytics` via preload; server-computed; role-scoped teacher/student/parent/admin; no names in rank views; no payment; no tax; no real-auth claim; no secrets).
+- v1 scope: comparisons across schools/years/grades within the DB; gender/age cohort breakdowns deferred (Phase-1 student docs lack those fields); schedule deferred (separate feature).
+- TDD: `tests/analytics.test.mjs` (9 tests); full suite green after module + IPC + tab (`npm test` → 282/282; `npm run dist`; `SMOKE=1 npx electron . --no-sandbox` → `SMOKE_RENDERED`).
+
 ## Platform plan
 
 Electron desktop app (sellable). Separate website required. quiz scores → gradebook is optional/later with permission.
