@@ -13,6 +13,7 @@ import { buildPortal } from '../portals.mjs';
 import { importSpreadsheetAtomic } from '../data-import.mjs';
 import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
+import { checkIn, checkOut, staffHours, filterAttendance } from '../staff-attendance.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
 import { can } from '../roles.mjs';
@@ -338,8 +339,64 @@ function registerIpc() {
    return rc;
  });
 
+ // ---- Staff attendance (Task 4; additive; server-side role; no client role; NO pay change; NO payment/tax) ----
+ // staff_attendance collection; check-in -> open; check-out -> close same record; hours from check-in/out.
+ // `sms:calculatePay` (below) uses `staff_attendance`. recorded_by server-side; school_id slug; NOT class_id.
+ ipcMain.handle('sms:staffCheckIn', async (_e, data = {}) => {
+ if (!can(ACTOR, 'admin', { type: 'staff_attendance' })) throw new Error('permission-denied: server-side admin required');
+ // no client role for authorization; recorded_by server-side; unknown fields rejected downstream
+ const { role: _clientRole, recorded_by: _clientRecordedBy, ...rest } = (data && typeof data === 'object') ? data : {};
+ const rec = checkIn({ ...rest, recorded_by: ACTOR.uid });
+ await db.collection('staff_attendance').doc(rec.attendance_id).set(rec);
+ return rec;
+ });
+
+ ipcMain.handle('sms:staffCheckOut', async (_e, args = {}) => {
+ if (!can(ACTOR, 'admin', { type: 'staff_attendance' })) throw new Error('permission-denied: server-side admin required');
+ const attendance_id = requireString(args.attendance_id ?? args.id, 'attendance_id');
+ const snap = await db.collection('staff_attendance').doc(attendance_id).get();
+ if (!snap.exists) throw new Error('not-found: staff_attendance');
+ const existing = snap.data() || {};
+ const check_out_at = (typeof args.check_out_at === 'string' && args.check_out_at.trim()) ? args.check_out_at.trim() : undefined;
+ const rec = checkOut(existing, check_out_at, { source: existing.source }); // recorded_by preserved; no client role
+ await db.collection('staff_attendance').doc(rec.attendance_id).set(rec);
+ return rec;
+ });
+
+ ipcMain.handle('sms:getStaffAttendance', async (_e, filters = {}) => {
+ if (!can(ACTOR, 'admin', { type: 'staff_attendance' })) throw new Error('permission-denied: server-side admin required');
+ const snap = await db.collection('staff_attendance').get();
+ const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+ // no cross-school leak; filters are scoping only; role never read from client
+ const scoped = filterAttendance(rows, {
+ staff_id: filters && filters.staff_id ? filters.staff_id : undefined,
+ school_id: filters && filters.school_id ? filters.school_id : undefined,
+ period_start: filters && filters.period_start ? filters.period_start : undefined,
+ period_end: filters && filters.period_end ? filters.period_end : undefined,
+ });
+ scoped.sort((a, b) => String(a.check_in_at || '').localeCompare(String(b.check_in_at || '')));
+ const total_hours = staffHours(scoped);
+ return { staff_attendance: scoped, attendance: scoped, total_hours };
+ });
+
  // Payroll (local-first accounting; NOT payment processing; NO disbursement; NO tax calc).
- ipcMain.handle('sms:calculatePay', async (_e, data = {}) => { const p = calculatePay(data); await db.collection('payroll').doc(p.payroll_id).set(p); return p; });
+ // Task 4: `sms:calculatePay` uses `staff_attendance`; server-side role; no client role; no self approval; no payment.
+ ipcMain.handle('sms:calculatePay', async (_e, data = {}) => {
+ if (!can(ACTOR, 'payroll.write', { type: 'payroll' })) throw new Error('permission-denied: server-side admin required');
+ const safe = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+ // load staff_attendance (Task 4); calculatePay filters to staff/school/period; hours from attendance when present
+ const snap = await db.collection('staff_attendance').get();
+ const attendance = snap.docs.map((d) => d.data() || {});
+ // client cannot supply attendance to bypass db, cannot claim role, cannot override server created_by
+ const { attendance: _clientAttendance, created_by: _clientCreatedBy, role: _clientRole, approver: _clientApprover, ...rest } = safe;
+ const p = calculatePay({
+ ...rest,
+ attendance, // staff_attendance source of truth; NOT a payment
+ created_by: ACTOR.uid, // server-side; no real-auth claim; no client role
+ school_id: typeof safe.school_id === 'string' ? safe.school_id : '',
+ });
+ await db.collection('payroll').doc(p.payroll_id).set(p); return p;
+ });
  ipcMain.handle('sms:getPayroll', async (_e, args = {}) => {
    const snap = await db.collection('payroll').get(); let rows = snap.docs.map((d) => d.data() || {});
    if (args.staff_id) rows = rows.filter((r) => r.staff_id === args.staff_id);

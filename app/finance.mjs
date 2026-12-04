@@ -188,3 +188,123 @@ export function totals(records) {
   refunded: refundedR,
  };
 }
+
+// ===================== Task 4: expense + vendor (approach A additive; NO payment; no tax) =====================
+// `createExpense` / `createVendor`. Flat scalars; round2 money; NO negative (no credit/refund here);
+// NaN/Infinity rejected; no secrets; unknown fields rejected; `school_id` slug (Task1) '' default;
+// `account_tag` allowlist (chart-of-accounts); `period=''`; `created_by='local-admin'`; `audit_id` generated;
+// `disbursement='not_processed'`; `tax_withholding='not_calculated'`; NOT a payment; NO bank transfer; NOT GAAP.
+// NO self approval: `approval_status='approved'` requires a DISTINCT `approved_by` (not created_by, not staff_id).
+// NO `class_id`; no real-auth claim; no client role. `vendor_id` -> vendor ref. NOT full double-entry.
+
+export const EXPENSE_FIELDS = Object.freeze(new Set([
+ 'expense_id', 'school_id', 'amount', 'currency', 'category', 'note', 'description', 'vendor_id', 'staff_id',
+ 'account_tag', 'period', 'source', 'created_by', 'audit_id', 'incurred_at', 'recorded_at',
+ 'disbursement', 'tax_withholding', 'approval_status', 'approved_by',
+]));
+export const VENDOR_FIELDS = Object.freeze(new Set([
+ 'vendor_id', 'name', 'school_id', 'email', 'contact', 'address', 'note', 'category',
+ 'created_at', 'updated_at', 'created_by',
+]));
+export const PAYROLL_APPROVAL_STATUSES = Object.freeze(['draft', 'pending', 'approved', 'rejected']);
+
+/** @param {object} input amount (required finite >=0; round2), ...additive flat scalars. NO payment. */
+export function createExpense(input = {}) {
+ const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input : {};
+ if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('invalid-argument: expense input must be a flat object');
+ for (const key of Object.keys(src)) {
+  if (SECRET_KEY_RE.test(key)) throw new Error(`invalid-argument: secret field not allowed: ${key}`);
+  if (!EXPENSE_FIELDS.has(key)) throw new Error(`invalid-argument: unknown field: ${key}`);
+  const v = src[key];
+  if (!(v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) throw new Error(`invalid-argument: field ${key} must be a flat scalar`); // no nested cells
+ }
+
+ // amount required, finite, no NaN/Infinity, NO negative (no credit/refund expense); round2
+ const amountRaw = own(src, 'amount');
+ if (amountRaw == null || amountRaw === '' || typeof amountRaw === 'boolean' || typeof amountRaw === 'object') throw new Error('invalid-argument: amount must be a finite number');
+ const amountNum = Number(amountRaw);
+ if (!Number.isFinite(amountNum)) throw new Error('invalid-argument: amount must be a finite number (NaN/Infinity rejected)');
+ if (amountNum < 0) throw new Error('invalid-argument: no negative amounts (expense; no negative except credit/refund in finance)');
+ const amount = round2(amountNum);
+
+ // honest no-payment / no-tax; cannot claim processing
+ const disbursementRaw = own(src, 'disbursement');
+ if (disbursementRaw != null && disbursementRaw !== DISBURSEMENT_NOT_PROCESSED) throw new Error('invalid-argument: disbursement must be not_processed (no payment processing/disbursement/bank transfer)');
+ const taxRaw = own(src, 'tax_withholding');
+ if (taxRaw != null && taxRaw !== TAX_WITHHOLDING_NOT_CALCULATED) throw new Error('invalid-argument: tax_withholding must be not_calculated (no tax)');
+
+ const account_tag = optString(own(src, 'account_tag'), '', 'account_tag');
+ if (account_tag && !ACCOUNT_TAGS.includes(account_tag)) throw new Error('invalid-argument: unknown account_tag');
+
+ // approval; NO self approval
+ const approval_status = own(src, 'approval_status') == null || own(src, 'approval_status') === '' ? 'pending' : String(own(src, 'approval_status')).trim();
+ if (!PAYROLL_APPROVAL_STATUSES.includes(approval_status)) throw new Error(`invalid-argument: approval_status must be one of ${PAYROLL_APPROVAL_STATUSES.join('|')}`);
+ const created_by = optString(own(src, 'created_by'), DEFAULT_CREATED_BY, 'created_by') || DEFAULT_CREATED_BY;
+ const approved_by = optString(own(src, 'approved_by'), '', 'approved_by');
+ if (approval_status === 'approved') {
+  if (!approved_by) throw new Error('invalid-argument: approval_status=approved requires approved_by (no self approval)');
+  if (approved_by === created_by) throw new Error('permission-denied: no self approval (approved_by === created_by)');
+  if (approved_by === optString(own(src, 'staff_id'), '', 'staff_id')) throw new Error('permission-denied: no self approval (approved_by === staff_id)');
+ }
+
+ const school_id = slugId(own(src, 'school_id'));
+ const period = optString(own(src, 'period'), '', 'period');
+ const incurred = own(src, 'incurred_at') ?? own(src, 'recorded_at');
+ const incurred_at = (typeof incurred === 'string' && incurred.trim()) ? incurred.trim() : new Date().toISOString();
+
+ const expense_id = optString(own(src, 'expense_id'), '', 'expense_id') || `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+ const audit_id = optString(own(src, 'audit_id'), '', 'audit_id') || newAuditId();
+ const rec = {
+  expense_id,
+  school_id, amount, currency: optString(own(src, 'currency'), DEFAULT_CURRENCY, 'currency') || DEFAULT_CURRENCY,
+  category: optString(own(src, 'category'), '', 'category'),
+  note: optString(own(src, 'note') ?? own(src, 'description'), '', 'note'),
+  vendor_id: optString(own(src, 'vendor_id'), '', 'vendor_id'), // -> vendor ref; no payment
+  staff_id: optString(own(src, 'staff_id'), '', 'staff_id'),
+  account_tag, period, source: optString(own(src, 'source'), '', 'source'),
+  created_by, audit_id,
+  incurred_at, approval_status,
+  ...(approved_by ? { approved_by } : {}),
+  disbursement: DISBURSEMENT_NOT_PROCESSED, tax_withholding: TAX_WITHHOLDING_NOT_CALCULATED,
+ };
+ // Task 3 audit (app/finance-audit.mjs createFinanceAudit); no secrets; no payment/tax
+ rec.audit = createFinanceAudit({ audit_id, school_id, entity: 'expense', entity_id: expense_id, action: 'create', actor: created_by, at: incurred_at, after: rec });
+ for (const k of Object.keys(rec)) if (SECRET_KEY_RE.test(k)) delete rec[k]; // never emit secrets
+ return rec;
+}
+
+/** @param {object} input name (required), vendor_id?, school_id?, email?, contact?, address?, note?, category?, ... NO payment; no secrets. */
+export function createVendor(input = {}) {
+ const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input : {};
+ if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('invalid-argument: vendor input must be a flat object');
+ for (const key of Object.keys(src)) {
+  if (SECRET_KEY_RE.test(key)) throw new Error(`invalid-argument: secret field not allowed: ${key}`);
+  if (!VENDOR_FIELDS.has(key)) throw new Error(`invalid-argument: unknown field: ${key}`);
+  const v = src[key];
+  if (!(v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) throw new Error(`invalid-argument: field ${key} must be a flat scalar`); // no nested cells
+ }
+ const name = own(src, 'name');
+ if (typeof name !== 'string' || name.trim().length === 0) throw new Error('invalid-argument: name required');
+ const vendorName = name.trim();
+ const explicitId = own(src, 'vendor_id');
+ const vendor_id = slugId(typeof explicitId === 'string' && explicitId.trim() ? explicitId : vendorName);
+ if (!vendor_id) throw new Error('invalid-argument: vendor_id could not be derived');
+ const school_id = slugId(own(src, 'school_id'));
+ const emailRaw = own(src, 'email');
+ const email = (typeof emailRaw === 'string' && emailRaw.trim()) ? emailRaw.trim().toLowerCase() : '';
+ const created_at = (typeof own(src, 'created_at') === 'string' && own(src, 'created_at').trim()) ? own(src, 'created_at').trim() : new Date().toISOString();
+ const updated_at = (typeof own(src, 'updated_at') === 'string' && own(src, 'updated_at').trim()) ? own(src, 'updated_at').trim() : created_at;
+ const rec = {
+  vendor_id, name: vendorName, school_id,
+  ...(email ? { email } : {}),
+  ...(optString(own(src, 'contact'), '', 'contact') ? { contact: optString(own(src, 'contact'), '', 'contact') } : {}),
+  ...(optString(own(src, 'address'), '', 'address') ? { address: optString(own(src, 'address'), '', 'address') } : {}),
+  ...(optString(own(src, 'note'), '', 'note') ? { note: optString(own(src, 'note'), '', 'note') } : {}),
+  ...(optString(own(src, 'category'), '', 'category') ? { category: optString(own(src, 'category'), '', 'category') } : {}),
+  created_at, updated_at,
+  created_by: optString(own(src, 'created_by'), DEFAULT_CREATED_BY, 'created_by') || DEFAULT_CREATED_BY,
+  // NO payment; NO disbursement; NO tax; NO secrets
+ };
+ for (const k of Object.keys(rec)) if (SECRET_KEY_RE.test(k)) delete rec[k];
+ return rec;
+}
