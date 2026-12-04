@@ -15,7 +15,7 @@ import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { checkIn, checkOut, staffHours, filterAttendance } from '../staff-attendance.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
-import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
+import { createFinanceRecord, totals, studentBalance, aging, byPeriod, byAccountTag } from '../finance.mjs';
 import { can } from '../roles.mjs';
 import { createTeacher, createStaff, createSchool } from '../onboarding.mjs';
 // Task 5: reconciliation + CSV/XLSX + server-only finance. NO payment; NO tax; no client role.
@@ -285,7 +285,7 @@ ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
  const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
  const student_id = typeof args?.student_id === 'string' ? args.student_id : null;
  const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
- return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null, disbursement: 'not_processed', tax_withholding: 'not_calculated' };
+ return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null, aging: aging(scoped), byPeriod: byPeriod(scoped), byAccountTag: byAccountTag(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated' };
  });
 
  // Task 5 sms:getReconciliation — server-only; can; verified app actor; NO client role; no double count;
