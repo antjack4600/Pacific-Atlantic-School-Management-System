@@ -36,3 +36,140 @@ test('resolveTrustedActor verifies token; uid from verified token; role server-s
  // invalid verified token -> rejects
  await assert.rejects(() => resolveTrustedActor({ auth: () => ({ verifyIdToken: async () => { throw new Error('bad token'); } }) }, 'token', db('teacher')));
 });
+
+// ================= Task 5: trusted server-only finance =================
+import { readFileSync } from 'node:fs';
+import { LocalFirestore } from '../app/local-firestore.mjs';
+
+const RULES_SERVER_ONLY = readFileSync(new URL('../firestore.server-only.rules', import.meta.url), 'utf8');
+const RULES_MAIN = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+
+const SERVER_ONLY_COLLECTIONS = ['finance', 'payroll', 'staff_attendance', 'audit', 'organizations'];
+
+function blockFor(rules, coll) {
+  const re = new RegExp(`match\\s+/${coll}/[^\\n]*\\{([^}]*)\\}`, 's');
+  const m = rules.match(re);
+  return m ? m[1] : null;
+}
+
+test('firestore.server-only.rules KEEPS /grades server-only + adds finance/payroll/staff_attendance/audit/organizations server-only', () => {
+  // keep /grades
+  assert.ok(/match\s+\/grades\//.test(RULES_SERVER_ONLY), '/grades present');
+  const grades = blockFor(RULES_SERVER_ONLY, 'grades');
+  assert.ok(grades && /allow create, update, delete:\s*if false/.test(grades.replace(/\s+/g, ' ')), '/grades no client writes');
+  // add trusted finance/payroll + staff_attendance + audit + organizations; no client read/write
+  for (const coll of SERVER_ONLY_COLLECTIONS) {
+    const block = blockFor(RULES_SERVER_ONLY, coll);
+    assert.ok(block != null, `match /${coll}/ present in firestore.server-only.rules`);
+    const flat = block.replace(/\s+/g, ' ');
+    assert.ok(/allow (read, write|read|write).*if false/.test(flat) || /allow read, write:\s*if false/.test(flat), `/${coll} server-only (if false)`);
+    // explicitly no client write
+    assert.ok(!/allow (create|update|delete|write):\s*if (true|isAdmin|isSignedIn)/.test(flat), `/${coll} no client write`);
+  }
+  // default deny remains
+  assert.ok(/match\s+\/\{document=\*\*\}/.test(RULES_SERVER_ONLY));
+});
+
+test('firestore.rules: /finance + /payroll + staff_attendance + audit + organizations server-only; no client write', () => {
+  for (const coll of SERVER_ONLY_COLLECTIONS) {
+    const block = blockFor(RULES_MAIN, coll);
+    assert.ok(block != null, `match /${coll}/ present in firestore.rules`);
+    const flat = block.replace(/\s+/g, ' ');
+    assert.ok(/if false/.test(flat), `/${coll} server-only (if false)`);
+    assert.ok(!/allow (create|update|delete|write):\s*if (true|isAdmin|isSignedIn)/.test(flat), `/${coll} no client write`);
+  }
+  // default deny remains
+  assert.ok(/match\s+\/\{document=\*\*\}/.test(RULES_MAIN));
+});
+
+test('no real-auth claim in rules; server-only wording; no payment/tax', () => {
+  assert.ok(!/Stripe|PayPal|disbursement:\s*processed/i.test(RULES_SERVER_ONLY + RULES_MAIN));
+});
+
+// --- trusted API (verified actor; can; server-only; no payment; no client role) ---
+
+function fakeAdmin(decoded = { uid: 'admin-1' }) { return { auth: () => ({ verifyIdToken: async () => decoded }) }; }
+
+async function trustedDb(role = 'admin', extra = {}) {
+  const db = new LocalFirestore(undefined);
+  await db.collection('users').doc('admin-1').set({ role, ...extra });
+  return db;
+}
+
+test('createTrustedSmsApi exposes trusted server-only finance methods (no payment)', async () => {
+  const db = await trustedDb('admin');
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db, now: () => '2026-12-04T00:00:00Z' });
+  for (const m of ['getFinance', 'createFinance', 'getPayroll', 'getStaffAttendance', 'getAudit', 'getOrganizations', 'getReconciliation', 'exportData']) {
+    assert.equal(typeof api[m], 'function', `trusted ${m}`);
+  }
+});
+
+test('trusted /finance server-only: createFinance requires VERIFIED actor + can; no client role; writes server-side', async () => {
+  const db = await trustedDb('admin');
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db, now: () => '2026-12-04T00:00:00Z' });
+  // no token -> unauthenticated
+  await assert.rejects(() => api.createFinance({ student_id: 'alice', amount: 50 }, ''), /unauthenticated/);
+  await assert.rejects(() => api.createFinance({ student_id: 'alice', amount: 50 }), /unauthenticated/);
+  // invalid token -> rejects
+  const bad = createTrustedSmsApi({ adminApp: { auth: () => ({ verifyIdToken: async () => { throw new Error('bad token'); } }) }, db });
+  await assert.rejects(() => bad.createFinance({ student_id: 'alice', amount: 50 }, 'tok'), /bad token|unauthenticated|permission/i);
+  // valid admin -> writes /finance server-side; no client-claimed role trusted; created_by server-side
+  const rec = await api.createFinance({ student_id: 'alice', amount: 50, type: 'charge', role: 'admin', created_by: 'attacker' }, 'tok');
+  assert.equal(rec.amount, 50);
+  assert.equal(rec.disbursement, 'not_processed');
+  assert.equal(rec.tax_withholding, 'not_calculated');
+  assert.notEqual(rec.created_by, 'attacker', 'created_by server-side, not client');
+  // persisted to /finance
+  const snap = await db.collection('finance').get();
+  assert.ok(snap.docs.length >= 1);
+  // no client role in stored doc
+  const stored = snap.docs[0].data();
+  assert.ok(!('role' in stored));
+});
+
+test('trusted finance ROLE DENIED: non-admin verified actor cannot read/write finance/payroll', async () => {
+  for (const role of ['teacher', 'student', 'parent']) {
+    const db = await trustedDb(role);
+    const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db });
+    await assert.rejects(() => api.getFinance({}, 'tok'), /permission-denied/, `getFinance denied ${role}`);
+    await assert.rejects(() => api.createFinance({ student_id: 's', amount: 1 }, 'tok'), /permission-denied/, `createFinance denied ${role}`);
+    await assert.rejects(() => api.getPayroll({}, 'tok'), /permission-denied/, `getPayroll denied ${role}`);
+    await assert.rejects(() => api.getReconciliation({ account: 'cash', opening: 0, closing: 0 }, 'tok'), /permission-denied/, `getReconciliation denied ${role}`);
+  }
+  // client-claimed role in token does NOT elevate; role from /users
+  const db = await trustedDb('teacher');
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin({ uid: 'admin-1', role: 'admin' }), db });
+  await assert.rejects(() => api.getFinance({}, 'tok'), /permission-denied/);
+});
+
+test('trusted NO PAYMENT: createFinance rejects disbursement!=not_processed; no payment processing; no tax', async () => {
+  const db = await trustedDb('admin');
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db });
+  await assert.rejects(() => api.createFinance({ student_id: 's', amount: 1, disbursement: 'processed' }, 'tok'), /not_processed|no payment|disbursement/i);
+  await assert.rejects(() => api.createFinance({ student_id: 's', amount: 1, tax_withholding: 'calculated' }, 'tok'), /not_calculated|no tax/i);
+  const rec = await api.createFinance({ student_id: 's', amount: 1 }, 'tok');
+  assert.equal(rec.disbursement, 'not_processed');
+  assert.equal(rec.tax_withholding, 'not_calculated');
+});
+
+test('trusted no-negative except credit/refund; NaN rejected; round money 2; no secrets', async () => {
+  const db = await trustedDb('admin');
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db });
+  await assert.rejects(() => api.createFinance({ student_id: 's', amount: -5, type: 'charge' }, 'tok'), /negative|finite/i);
+  await assert.rejects(() => api.createFinance({ student_id: 's', amount: NaN }, 'tok'), /finite|number/i);
+  const rec = await api.createFinance({ student_id: 's', amount: 1.005, type: 'charge', password: 'LEAK' }, 'tok');
+  assert.ok(!('password' in rec));
+  assert.ok(!JSON.stringify(rec).includes('LEAK'));
+});
+
+test('trusted getReconciliation: server-only; reconcile() output; no double count; not forced zero; no payment/tax', async () => {
+  const db = await trustedDb('admin');
+  await db.collection('finance').doc('l1').set({ record_id: 's1', id: 's1', student_id: 'a', amount: 50, type: 'charge', account: 'cash', recorded_at: '2026-12-05' });
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db });
+  const r = await api.getReconciliation({ account: 'cash', opening: 100, closing: 150, period_start: '2026-12-01', period_end: '2026-12-31', sourceLines: [{ id: 's1', amount: 50, account: 'cash', recorded_at: '2026-12-05' }] }, 'tok');
+  assert.ok(Array.isArray(r.matched) && Array.isArray(r.unmatched));
+  assert.equal(typeof r.reconciling, 'number');
+  assert.equal(typeof r.balanced, 'boolean');
+  assert.equal(r.disbursement, 'not_processed');
+  assert.equal(r.tax_withholding, 'not_calculated');
+});

@@ -43,6 +43,22 @@ const PERMISSIONS = Object.assign(Object.create(null), {
  'finance.write': { roles: ['admin'] },
  'payroll.read': { roles: ['admin'] },
  'payroll.write': { roles: ['admin'] },
+ // ---- Task 5 trusted server-only collections (/finance,/payroll,/staff_attendance,/audit,/organizations) ----
+ // server-only trusted backend (firebase-admin / Electron main); admin only; NO payment; NO tax;
+ // verified actor; server-side role; no client-claimed role. `can` default-deny still applies.
+ 'staff_attendance.read': { roles: ['admin'] },
+ 'staff_attendance.write': { roles: ['admin'] },
+ 'audit.read': { roles: ['admin'] },
+ 'audit.write': { roles: ['admin'] },
+ 'organizations.read': { roles: ['admin'] },
+ 'organizations.write': { roles: ['admin'] },
+ 'reconciliation.read': { roles: ['admin'] },
+ 'export.read': { roles: ['admin'] },
+ 'exportData': { roles: ['admin'] },
+ 'sms:exportData': { roles: ['admin'] },
+ // reconciliation IPC name
+ 'sms:getReconciliation': { roles: ['admin'] },
+ 'getReconciliation': { roles: ['admin'] },
 
  // ---- grades: mirrors sms/sms-store roles; grading itself untouched ----
  'grade.submit': { roles: ['admin', 'teacher'] },
@@ -69,6 +85,21 @@ const ACTION_ALIASES = Object.assign(Object.create(null), {
  'sms:getPayroll': 'payroll.read',
  calculatePay: 'payroll.write',
  'sms:calculatePay': 'payroll.write',
+ // Task 5 trusted / reconciliation / export IPC names
+ getReconciliation: 'finance.read',
+ 'sms:getReconciliation': 'finance.read',
+ exportData: 'admin',
+ 'sms:exportData': 'admin',
+ importSpreadsheet: 'admin',
+ 'sms:importSpreadsheet': 'admin',
+ getStaffAttendance: 'staff_attendance.read',
+ 'sms:getStaffAttendance': 'staff_attendance.read',
+ staffCheckIn: 'staff_attendance.write',
+ 'sms:staffCheckIn': 'staff_attendance.write',
+ staffCheckOut: 'staff_attendance.write',
+ 'sms:staffCheckOut': 'staff_attendance.write',
+ getOrganizations: 'organizations.read',
+ 'sms:getOrganizations': 'organizations.read',
  // grade IPC names
  submitGrade: 'grade.submit',
  'sms:submitGrade': 'grade.submit',

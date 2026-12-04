@@ -30,5 +30,8 @@ contextBridge.exposeInMainWorld('sms', {
  getMessages: (args) => ipcRenderer.invoke('sms:getMessages', args || {}),
  createFinance: (data) => ipcRenderer.invoke('sms:createFinance', data),
  getFinance: (args) => ipcRenderer.invoke('sms:getFinance', args || {}),
+ // Task 5 reconciliation + server-only finance CSV/XLSX. No client role; no payment; no tax.
+ getReconciliation: (args) => ipcRenderer.invoke('sms:getReconciliation', args || {}),
+ exportFinance: (args) => ipcRenderer.invoke('sms:exportData', { type: 'finance', ...(args || {}) }),
  onError: (cb) => { ipcRenderer.on('sms:error', (_e, err) => cb(err)); },
 });

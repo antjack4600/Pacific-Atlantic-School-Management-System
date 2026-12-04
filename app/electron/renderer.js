@@ -196,3 +196,25 @@ document.querySelector('#payCalc')?.addEventListener('click', async ()=>{ const 
 document.querySelector('#payExport')?.addEventListener('click', async ()=>{ try{ await window.sms.exportPayroll({}); }catch(e){ showError(e); } });
 document.querySelector('#tuitionPay')?.addEventListener('click', async ()=>{ const msg=document.querySelector('#payMsg'); try{ await window.sms.recordTuitionPayment({ student_id:(document.querySelector('#tuitionStudent')?.value||'').trim(), amount:Number(document.querySelector('#tuitionAmount')?.value||0) }); if(msg) msg.textContent='Tuition payment recorded (no disbursement).'; await refreshFinance(); }catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); } });
 document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='finance') refreshPayroll(); }));
+
+// ---- Task 5 reconciliation view + server-only finance CSV/XLSX; no client role; no payment; no tax ----
+async function runReconciliation() {
+  const msg = document.querySelector('#reconMsg');
+  const num = (sel) => { const v = Number(document.querySelector(sel)?.value || 0); return Number.isFinite(v) ? v : 0; };
+  try {
+    const r = await window.sms.getReconciliation({
+      account: (document.querySelector('#reconAccount')?.value || '').trim(),
+      opening: num('#reconOpening'),
+      closing: num('#reconClosing'),
+      period_start: (document.querySelector('#reconStart')?.value || '').trim(),
+      period_end: (document.querySelector('#reconEnd')?.value || '').trim(),
+      sourceLines: [], // external source lines supplied programmatically; no client role; no payment
+    });
+    if (msg) msg.textContent =
+      `balanced ${r.balanced} · reconciling ${r.reconciling} · matched ${r.matched_count ?? (r.matched||[]).length} · unmatched ${r.unmatched_count ?? (r.unmatched||[]).length} · not forced to zero · disbursement=not_processed · tax_withholding=not_calculated · no payment`;
+  } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+}
+document.querySelector('#reconRun')?.addEventListener('click', runReconciliation);
+// server-only finance CSV/XLSX (sms:exportData type=finance; flat scalar; no secrets; no payment/tax)
+document.querySelector('#financeExportCsv')?.addEventListener('click', async () => { try { await window.sms.exportFinance({ format: 'csv' }); } catch (e) { showError(e); } });
+document.querySelector('#financeExportXlsx')?.addEventListener('click', async () => { try { await window.sms.exportFinance({ format: 'xlsx' }); } catch (e) { showError(e); } });

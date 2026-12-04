@@ -136,8 +136,12 @@
 
  <section id="finance" class="panel" hidden aria-labelledby="fin-h">
  <h2 id="fin-h">Finance</h2>
- <p class="muted">Per-student charges/payments; totals. No payment processing. (Not )</p>
- <div class="io-row inline-form"><button type="button" class="io-export" data-type="finance">Export CSV</button></div>
+ <p class="muted">Per-student charges/payments; totals. No payment processing; no disbursement; no tax. disbursement=not_processed; tax_withholding=not_calculated. (Not )</p>
+ <div class="io-row inline-form">
+   <button type="button" class="io-export" data-type="finance">Export CSV</button>
+   <button type="button" id="financeExportCsv">Finance CSV</button>
+   <button type="button" id="financeExportXlsx">Finance XLSX</button>
+ </div>
     <form id="financeForm" class="inline-form">
  <label>Student ID <input name="student_id" required autocomplete="off"></label>
  <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option></select></label>
@@ -164,6 +168,17 @@
       <label>Amount <input id="tuitionAmount" type="number" min="0" step="0.01" value="0"></label>
       <button type="button" id="tuitionPay">Record tuition payment</button>
     </fieldset>
+ <!-- Task 5 reconciliation view; server-only; no client role; no payment; no tax; not forced to zero -->
+ <fieldset class="inline-form" id="reconciliation"><legend>Reconciliation (not forced to zero; unmatched reported; no double count)</legend>
+   <label>Account <input id="reconAccount" autocomplete="off" value="cash"></label>
+   <label>Opening <input id="reconOpening" type="number" step="0.01" value="0"></label>
+   <label>Closing <input id="reconClosing" type="number" step="0.01" value="0"></label>
+   <label>Period start <input id="reconStart" autocomplete="off" placeholder="2026-12-01"></label>
+   <label>Period end <input id="reconEnd" autocomplete="off" placeholder="2026-12-31"></label>
+   <button type="button" id="reconRun">Reconcile</button>
+ </fieldset>
+ <p id="reconMsg" class="muted" role="status" aria-live="polite"></p>
+ <p class="muted">disbursement=not_processed · tax_withholding=not_calculated · no payment · no tax · not GAAP.</p>
  </section>
 </main>
 

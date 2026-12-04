@@ -18,6 +18,9 @@ import { createMessage, messagesFor } from '../messaging.mjs';
 import { createFinanceRecord, totals, studentBalance } from '../finance.mjs';
 import { can } from '../roles.mjs';
 import { createTeacher, createStaff, createSchool } from '../onboarding.mjs';
+// Task 5: reconciliation + CSV/XLSX + server-only finance. NO payment; NO tax; no client role.
+import { reconcile } from '../finance-reconciliation.mjs';
+import { financeToCsv, financeToXlsx } from '../finance-export.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -262,34 +265,66 @@ function registerIpc() {
  return { messages: uid ? messagesFor(uid, rows) : rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) };
  });
 
- ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
- const r = createFinanceRecord(data);
+ // Task 5 server-only finance. Role checked SERVER-SIDE (`can`; ACTOR server-built; NO client role).
+// NO payment processing; NO disbursement; NO bank transfer; disbursement=not_processed;
+// NO tax; tax_withholding=not_calculated; round money 2; no negative except credit/refund; no secrets;
+// created_by SERVER-SIDE (client created_by/role stripped); flat scalar; unknown fields rejected downstream.
+ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
+ if (!can(ACTOR, 'finance.write', { type: 'finance' })) throw new Error('permission-denied: server-side admin required');
+ const src = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+ // strip no-client-role + no-client-author fields; created_by server-side; cannot claim payment/tax
+ const { role: _cRole, created_by: _cCreatedBy, approver: _cApprover, actor: _cActor, uid: _cUid, ...rest } = src;
+ const r = createFinanceRecord({ ...rest, created_by: ACTOR.uid });
  await db.collection('finance').doc(r.record_id).set(r);
  return r;
  });
 
  ipcMain.handle('sms:getFinance', async (_e, args = {}) => {
+ if (!can(ACTOR, 'finance.read', { type: 'finance' })) throw new Error('permission-denied: server-side admin required');
  const snap = await db.collection('finance').get();
  const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
- const student_id = typeof args.student_id === 'string' ? args.student_id : null;
+ const student_id = typeof args?.student_id === 'string' ? args.student_id : null;
  const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
- return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null };
+ return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null, disbursement: 'not_processed', tax_withholding: 'not_calculated' };
+ });
+
+ // Task 5 sms:getReconciliation — server-only; can; verified app actor; NO client role; no double count;
+ // NOT forced to zero; unmatched reported; NO payment; NO tax; ledger = trusted /finance (not client);
+// `sourceLines` = caller DATA (external source; not authority); role never read from client.
+ipcMain.handle('sms:getReconciliation', async (_e, args = {}) => {
+ if (!can(ACTOR, 'finance.read', { type: 'reconciliation' })) throw new Error('permission-denied: server-side admin required');
+ const safe = (args && typeof args === 'object' && !Array.isArray(args)) ? args : {};
+ const snap = await db.collection('finance').get();
+ const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+ const { role: _cRole, created_by: _cCreatedBy, actor: _cActor, ledgerLines: _cLedger, ledger_lines: _cLedger2, ...rest } = safe;
+ return reconcile({
+   account: typeof rest.account === 'string' ? rest.account : '',
+   opening: rest.opening ?? rest.opening_balance ?? 0,
+   closing: rest.closing ?? rest.closing_balance ?? 0,
+   sourceLines: Array.isArray(rest.sourceLines) ? rest.sourceLines : (Array.isArray(rest.source_lines) ? rest.source_lines : []),
+   ledgerLines: rows, // server-only /finance; no client-claimed ledger; no double count
+   period_start: typeof rest.period_start === 'string' ? rest.period_start : '',
+   period_end: typeof rest.period_end === 'string' ? rest.period_end : '',
+ });
  });
 
  // Import spreadsheet (CSV/XLSX) -> validated records -> local db. No secrets.
  // Export ANY collection (roster/classes/teachers/attendance/grades/subjects) to CSV + full JSON backup. No secrets.
- ipcMain.handle('sms:exportData', async (_e, args = {}) => {
+ // Task 5 sms:exportData — SERVER-ONLY; can; no client role; NO secrets; FLAT SCALAR CSV/XLSX;
+// NO payment; NO tax; disbursement=not_processed; tax_withholding=not_calculated; round money 2; no nested cells.
+ipcMain.handle('sms:exportData', async (_e, args = {}) => {
+   if (!can(ACTOR, 'admin', { type: 'export' })) throw new Error('permission-denied: server-side admin required');
    const type = requireString(args.type ?? 'grades', 'type');
+   const format = args.format === 'xlsx' ? 'xlsx' : 'csv';
    const snap = await db.collection(type).get();
    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
-   const res = await dialog.showSaveDialog(mainWindow, { title: `Export ${type}`, defaultPath: `${type}.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }] });
+   const ext = format === 'xlsx' ? 'xlsx' : 'csv';
+   const res = await dialog.showSaveDialog(mainWindow, { title: `Export ${type}`, defaultPath: `${type}.${ext}`, filters: [{ name: format === 'xlsx' ? 'Excel Workbook' : 'CSV', extensions: [ext] }] });
    if (res.canceled || !res.filePath) return { canceled: true };
-   // flat scalar CSV; union of keys
-   const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
-   const esc = (v) => { const s = v == null ? '' : (Array.isArray(v) ? v.join(';') : String(v)); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-   const csv = [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\r\n') + '\r\n';
-   await fs.promises.writeFile(res.filePath, csv);
-   return { canceled: false, type, count: rows.length, filePath: res.filePath };
+   // flat scalar; no nested cells; no secrets; round money 2 (app/finance-export.mjs); reuse Task 5 finance CSV/XLSX
+   if (format === 'xlsx') { const buf = await financeToXlsx(rows); await fs.promises.writeFile(res.filePath, buf); }
+   else { await fs.promises.writeFile(res.filePath, financeToCsv(rows)); }
+   return { canceled: false, type, format, count: rows.length, filePath: res.filePath, no_secrets: true, disbursement: 'not_processed', tax_withholding: 'not_calculated' };
  });
 
  // Full local backup (all collections) to a single JSON file. No secrets.
@@ -398,27 +433,35 @@ function registerIpc() {
  await db.collection('payroll').doc(p.payroll_id).set(p); return p;
  });
  ipcMain.handle('sms:getPayroll', async (_e, args = {}) => {
+   // Task 5: server-only payroll; `can`; no client role; NO payment; NO tax; disbursement=not_processed; tax_withholding=not_calculated
+   if (!can(ACTOR, 'payroll.read', { type: 'payroll' })) throw new Error('permission-denied: server-side admin required');
    const snap = await db.collection('payroll').get(); let rows = snap.docs.map((d) => d.data() || {});
    if (args.staff_id) rows = rows.filter((r) => r.staff_id === args.staff_id);
-   return { payroll: rows.map(payStub) };
+   return { payroll: rows.map(payStub), disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true };
  });
  ipcMain.handle('sms:exportPayroll', async (_e, args = {}) => {
+   if (!can(ACTOR, 'payroll.read', { type: 'payroll' })) throw new Error('permission-denied: server-side admin required');
    const snap = await db.collection('payroll').get(); let rows = snap.docs.map((d) => d.data() || {});
    if (args.staff_id) rows = rows.filter((r) => r.staff_id === args.staff_id);
    const res = await dialog.showSaveDialog(mainWindow, { title: 'Export payroll', defaultPath: 'payroll.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
    if (res.canceled || !res.filePath) return { canceled: true }; await fs.promises.writeFile(res.filePath, payrollToCsv(rows)); return { canceled: false, count: rows.length };
  });
 
- // Parent records a tuition payment for their linked child. NOT real payment; no disbursement.
+ // Parent records a tuition payment for their linked child. NOT real payment processing; no disbursement; no bank transfer.
+// Task 5 hardening: `can` server-side; NO client role; round money 2; no negative; created_by server-side; /finance server-only.
+// NOTE: records a `payment` ledger entry only — NOT payment processing; disbursement=not_processed; tax_withholding=not_calculated.
  ipcMain.handle('sms:recordTuitionPayment', async (_e, args = {}) => {
+   if (!can(ACTOR, 'finance.write', { type: 'finance' })) throw new Error('permission-denied: server-side admin required');
    const student_id = requireString(args.student_id, 'student_id'); const amount = Number(args.amount);
    if (!Number.isFinite(amount) || amount < 0) throw new Error('invalid-argument: amount');
-   // role check (parent role + linked child); local app uses single operator; trusted backend would verify
-   const rec = { record_id: `tuition-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, student_id, amount, type: 'payment', category: 'tuition', term: typeof args.term==='string'?args.term:'', note: 'tuition payment recorded (no disbursement)', recorded_at: new Date().toISOString() };
+   const rec = createFinanceRecord({ record_id: `tuition-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, student_id, amount, type: 'payment', category: 'tuition', term: typeof args.term==='string'?args.term:'', note: 'tuition payment recorded (no disbursement; no payment processing)', created_by: ACTOR.uid });
    await db.collection('finance').doc(rec.record_id).set(rec); return rec;
  });
 
  ipcMain.handle('sms:getPortal', async (_e, args = {}) => {
+ // Task 5 hardening: authorization checked SERVER-SIDE (`can`); client-claimed role is NOT trusted for
+ // authorization. The `role` arg selects which READ-ONLY portal view to build (not an authz claim); uid scopes data.
+ if (!can(ACTOR, 'admin', { type: 'portal' })) throw new Error('permission-denied: server-side admin required');
  const role = requireString(args.role, 'role');
  const uid = requireString(args.uid, 'uid');
  const [classes, students, teachers, grades, attendance, parents] = await Promise.all([

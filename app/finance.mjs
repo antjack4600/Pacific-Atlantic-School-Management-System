@@ -21,6 +21,9 @@ export { createFinanceAudit } from './finance-audit.mjs';
 
 export const DISBURSEMENT_NOT_PROCESSED = 'not_processed';
 export const TAX_WITHHOLDING_NOT_CALCULATED = 'not_calculated';
+// Task 5 short aliases (honest flags; no payment processing; no tax; no disbursement)
+export const DISBURSEMENT = DISBURSEMENT_NOT_PROCESSED; // 'not_processed'
+export const TAX_WITHHOLDING = TAX_WITHHOLDING_NOT_CALCULATED; // 'not_calculated'
 export const DEFAULT_CREATED_BY = 'local-admin';
 export const DEFAULT_CURRENCY = 'USD';
 

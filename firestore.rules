@@ -110,6 +110,17 @@ service cloud.firestore {
  }
 
 
+ // ===== Task 5: trusted server-only finance + payroll + staff attendance + audit + organizations =====
+ // SERVER-ONLY. No client read/write; trusted server (firebase-admin / Admin SDK) only.
+ // NO payment processing; NO disbursement; NO bank transfer; disbursement=not_processed;
+ // NO tax; tax_withholding=not_calculated; NO legal/GAAP claim; no real-auth claim;
+ // server-side role checked (app/roles.mjs can); no client-claimed role; no secrets.
+ match /finance/{id} { allow read, write: if false; }
+ match /payroll/{id} { allow read, write: if false; }
+ match /staff_attendance/{id} { allow read, write: if false; }
+ match /audit/{id} { allow read, write: if false; }
+ match /organizations/{id} { allow read, write: if false; }
+
  // Default deny.
  match /{document=**} {
  allow read, write: if false;
