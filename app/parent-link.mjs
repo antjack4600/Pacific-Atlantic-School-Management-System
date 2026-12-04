@@ -1,10 +1,16 @@
 // Pacific Atlantic School Management System — parent link helpers (pure).
-// TEMPORARY STUB (Task 1 RED) — will be implemented in Task 2.
+// Parent linked-child scoping for tuition payment enforcement.
 
 export function linkedStudentId(parent) {
- return '';
+ if (!parent || typeof parent !== 'object' || Array.isArray(parent)) return '';
+ const sid = String(parent.student_id || '');
+ return sid;
 }
 
 export function parentMayRecordFor(parent, student_id) {
- return false;
+ const sid = student_id == null ? '' : String(student_id);
+ if (!parent || typeof parent !== 'object' || Array.isArray(parent)) return true; // no parent context (admin)
+ const linked = linkedStudentId(parent);
+ if (!linked) return false; // parent without linked child
+ return linked === sid;
 }

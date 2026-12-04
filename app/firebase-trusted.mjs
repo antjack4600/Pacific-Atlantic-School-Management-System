@@ -24,6 +24,7 @@ import { reconcile } from './finance-reconciliation.mjs'
 import { createIfAbsent, checkReferences, safeDocId, safeCollectionName } from './referential-integrity.mjs'
 import { loadClosedPeriods } from './finance-period.mjs'
 import { scrubFinance } from './finance-export.mjs'
+import { parentMayRecordFor } from './parent-link.mjs'
 
 const APP_NAME = 'Pacific Atlantic School Management System'
 
@@ -142,6 +143,12 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
       delete clean.role; delete clean.actor; delete clean.uid
       const closedPeriods = await loadClosedPeriods(db) // persisted `periods`; closed no silent edit
       const rec = createFinanceRecord({ ...clean, created_by: a.uid }, { closedPeriods }) // Task 3; round2; no negative except credit/refund; not_processed/not_calculated
+      // parent linked-child enforcement (SMS core completion): parent may record only for their linked child
+      if (a.role === 'parent') {
+        const parentDoc = await db.collection('parents').doc(a.uid).get();
+        const parent = parentDoc.exists ? (parentDoc.data() || {}) : null;
+        if (!parentMayRecordFor(parent, rec.student_id)) throw new Error('permission-denied: parent may record only for their linked child');
+      }
       // referential integrity is enforced at app-layer/import when a db reference set is supplied; trusted createFinance preserves existing minimal schema
       // trusted rejects honest-flag overrides before createFinanceRecord (defense in depth)
       // no-overwrite + no silent merge; safeDocId; `.get()` reject already exists; no-overwrite re-check
