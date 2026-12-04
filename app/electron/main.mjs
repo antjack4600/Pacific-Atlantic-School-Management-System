@@ -24,6 +24,7 @@ import { createTeacher, createStaff, createSchool, staffTemplateXlsx, STAFF_TEMP
 // Task 5: reconciliation + CSV/XLSX + server-only finance. NO payment; NO tax; no client role.
 import { reconcile } from '../finance-reconciliation.mjs';
 import { financeToCsv, financeToXlsx, scrubFinance } from '../finance-export.mjs';
+import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio } from '../analytics.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -629,6 +630,33 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  ipcMain.handle('sms:getGrades', async (_e, filters = {}) => {
  if (!can(ACTOR, 'grade.read', { type: 'grade' })) throw new Error('permission-denied: server-side role check failed'); // `sms:getGrades` `can`
  return scrubFinance(await store.getGrades(filters || {}, ACTOR)); // `scrubFinance`; no grading change
+});
+
+ ipcMain.handle('sms:getAnalytics', async (args = {}) => {
+ if (!can(ACTOR, 'analytics.read', { type: 'analytics' })) throw new Error('permission-denied: server-side analytics.read required');
+ const subject_id = typeof args.subject_id === 'string' ? args.subject_id : '';
+ const term = typeof args.term === 'string' ? args.term : '';
+ const school_id = typeof args.school_id === 'string' ? args.school_id : '';
+ const teacher_id = typeof args.teacher_id === 'string' ? args.teacher_id : '';
+ const student_id = typeof args.student_id === 'string' ? args.student_id : '';
+ const classIds = Array.isArray(args.class_ids) ? args.class_ids.map(String) : [];
+ const [classes, students, teachers, grades, attendance] = await Promise.all([
+  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'),
+ ]);
+ const scopedGrades = (grades || []).filter((g) => {
+  if (teacher_id && (g.teacher_id || '') !== teacher_id) return false;
+  if (student_id && g.student_id !== student_id) return false;
+  if (school_id && (g.teacher_id || '') !== school_id) return false;
+  return true;
+ });
+ const byClass = new Map();
+ for (const a of (attendance || [])) { const k = String(a.class_id || ''); if (!byClass.has(k)) byClass.set(k, []); byClass.get(k).push(a); }
+ const attendanceByClass = {};
+ for (const [k, rows] of byClass) attendanceByClass[k] = attendanceAggregate(rows, { class_id: k });
+ const staffing = staffingRatio(students, teachers, { school_id: school_id || undefined });
+ const cohort = cohortAverage(scopedGrades, { subject_id, term, class_ids: classIds });
+ const percentile = studentPercentile(scopedGrades, { student_id, subject_id, term, class_ids: classIds });
+ return { staffingRatio: staffing, cohortAverage: cohort, studentPercentile: percentile, attendanceByClass, classes: classes.length, gradeCount: scopedGrades.length };
 });
 }
 

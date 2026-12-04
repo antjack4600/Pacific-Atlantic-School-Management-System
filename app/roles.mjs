@@ -89,6 +89,8 @@ const PERMISSIONS = Object.assign(Object.create(null), {
  // ---- grades: mirrors sms/sms-store roles; grading itself untouched ----
  'grade.submit': { roles: ['admin', 'teacher'] },
  'grade.read': { roles: ['admin', 'teacher', 'student', 'parent'] },
+ // analytics: scoped server-side per role (admin all; teacher own; student self; parent own)
+ 'analytics.read': { roles: ['admin', 'teacher', 'student', 'parent'] },
 });
 
 // accepted spellings -> canonical action. Unknown -> denied.
@@ -164,6 +166,9 @@ const ACTION_ALIASES = Object.assign(Object.create(null), {
  'sms:submitGrade': 'grade.submit',
  getGrades: 'grade.read',
  'sms:getGrades': 'grade.read',
+ // analytics IPC name
+ getAnalytics: 'analytics.read',
+ 'sms:getAnalytics': 'analytics.read',
 });
 
 function hasOwn(obj, key) {

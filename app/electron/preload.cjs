@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('sms', {
  updateRoster: (data) => ipcRenderer.invoke('sms:updateRoster', data),
  submitGrade: (data) => ipcRenderer.invoke('sms:submitGrade', data),
  getGrades: (filters) => ipcRenderer.invoke('sms:getGrades', filters || {}),
+ getAnalytics: (args) => ipcRenderer.invoke('sms:getAnalytics', args || {}),
  createAttendance: (data) => ipcRenderer.invoke('sms:createAttendance', data),
  getAttendance: (filters) => ipcRenderer.invoke('sms:getAttendance', filters || {}),
  staffCheckIn: (data) => ipcRenderer.invoke('sms:staffCheckIn', data || {}),
