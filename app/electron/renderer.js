@@ -238,8 +238,27 @@ async function refreshVendors() {
   } catch { /* optional channel */ }
 }
 
-// tab hooks for messages/finance
-document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); }));
+// ---- Task 7: Analytics tab: cohort averages, ranks, attendance, staffing (server-side via sms:getAnalytics; role-scoped; no names in rank views) ----
+async function refreshAnalytics() {
+ const msg = document.querySelector('#analyticsMsg');
+ const body = document.querySelector('#analyticsBody');
+ try {
+  const r = await window.sms.getAnalytics({
+    teacher_id: (document.querySelector('#analyticsTeacher')?.value || '').trim() || undefined,
+    student_id: (document.querySelector('#analyticsStudent')?.value || '').trim() || undefined,
+    subject_id: (document.querySelector('#analyticsSubject')?.value || '').trim() || undefined,
+    term: (document.querySelector('#analyticsTerm')?.value || '').trim() || undefined,
+    school_id: (document.querySelector('#analyticsSchool')?.value || '').trim() || undefined,
+  });
+  if (body) body.innerHTML = `
+   <p class="muted">Cohort average: <strong>${escapeHtml(r.cohortAverage ?? '—')}</strong> · Student percentile: <strong>${escapeHtml(r.studentPercentile ?? '—')}</strong> · Staffing ratio: <strong>${escapeHtml(r.staffingRatio ?? '—')}</strong></p>
+   <p class="muted">${escapeHtml(r.gradeCount ?? 0)} scoped grade(s) · ${escapeHtml(r.classes ?? 0)} class(es) · attendance classes: ${Object.keys(r.attendanceByClass ?? {}).length}</p>`;
+  if (msg) msg.textContent = 'Analytics loaded (server-side computed; no names in rank views).';
+ } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+}
+
+// tab hooks for messages/finance/analytics
+document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); if(b.dataset.tab==='analytics') refreshAnalytics(); }));
 
 const attForm = document.querySelector('#attendanceForm');
 if (attForm) attForm.addEventListener('submit', async (e) => {

@@ -26,6 +26,7 @@
  <button class="tab" data-tab="messages">Messages</button>
  <button class="tab" data-tab="onboarding">Onboarding</button>
  <button class="tab" data-tab="finance">Finance</button>
+ <button class="tab" data-tab="analytics">Analytics</button>
 </nav>
 
 <div class="io-row inline-form io-import-options" aria-label="Import safety options">
@@ -307,6 +308,13 @@
  </fieldset>
  <p id="reconMsg" class="muted" role="status" aria-live="polite"></p>
  <p class="muted">disbursement=not_processed · tax_withholding=not_calculated · no payment · no tax · not GAAP.</p>
+ </section>
+
+ <section id="analytics" class="panel" hidden aria-labelledby="analytics-h">
+ <h2 id="analytics-h">Analytics</h2>
+ <p class="muted">School data analytics — cohort averages, ranks, attendance, staffing. Computed server-side via <code>sms:getAnalytics</code>; role-scoped (teacher / student / parent / admin); no names in rank views; no payment; no tax; no real-auth claim.</p>
+ <div class="table-wrap"><table class="table"><caption>Analytics</caption><tbody id="analyticsBody"></tbody></table></div>
+ <p id="analyticsMsg" class="muted" role="status" aria-live="polite"></p>
  </section>
 </main>
 
