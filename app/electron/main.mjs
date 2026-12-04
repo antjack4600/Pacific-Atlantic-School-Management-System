@@ -15,7 +15,7 @@ import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { checkIn, checkOut, staffHours, filterAttendance } from '../staff-attendance.mjs';
 import { createMessage, messagesFor } from '../messaging.mjs';
-import { createFinanceRecord, totals, studentBalance, aging, byPeriod, byAccountTag } from '../finance.mjs';
+import { createFinanceRecord, totals, studentBalance, aging, byPeriod, byAccountTag, createExpense, createVendor } from '../finance.mjs';
 import { can } from '../roles.mjs';
 import { createTeacher, createStaff, createSchool } from '../onboarding.mjs';
 // Task 5: reconciliation + CSV/XLSX + server-only finance. NO payment; NO tax; no client role.
@@ -289,6 +289,41 @@ ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
  const scoped = scopedRaw.map((r) => scrubFinance(r));
  const sorted = scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || '')));
  return scrubFinance({ records: sorted, totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, scopedRaw) : null, aging: aging(scoped), byPeriod: byPeriod(scoped), byAccountTag: byAccountTag(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true });
+ });
+
+ // ---- Task 6 finance tab: expense + vendor (Task 4 createExpense/createVendor). SERVER-SIDE `can`; NO client role;
+ // NO payment; NO disbursement; NO tax; disbursement=not_processed; tax_withholding=not_calculated; round money 2;
+ // no negative; flat scalar; NO secrets; client `role`/`created_by`/`actor`/`uid` stripped; created_by server-side;
+ // NO self approval; no `class_id`; additive; no overwrite. ----
+ ipcMain.handle('sms:createExpense', async (_e, data = {}) => {
+ if (!can(ACTOR, 'finance.write', { type: 'expense' })) throw new Error('permission-denied: server-side admin required');
+ const src = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+ const { role: _cRole, created_by: _cCreatedBy, actor: _cActor, uid: _cUid, approver: _cApprover, ...rest } = src;
+ const rec = createExpense({ ...rest, created_by: ACTOR.uid }); // no client role; no self approval; no payment; no tax
+ await db.collection('expenses').doc(rec.expense_id).set(rec);
+ return scrubFinance(rec);
+ });
+ ipcMain.handle('sms:getExpenses', async (_e, args = {}) => {
+ if (!can(ACTOR, 'finance.read', { type: 'expense' })) throw new Error('permission-denied: server-side admin required');
+ const snap = await db.collection('expenses').get(); let rows = snap.docs.map((d) => scrubFinance({ id: d.id, ...(d.data() || {}) }));
+ if (args && args.school_id) rows = rows.filter((r) => (r.school_id || '') === args.school_id); // no cross-school leak; safe default
+ rows.sort((a, b) => String(b.incurred_at || b.recorded_at || '').localeCompare(String(a.incurred_at || a.recorded_at || '')));
+ return { expenses: rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true };
+ });
+ ipcMain.handle('sms:createVendor', async (_e, data = {}) => {
+ if (!can(ACTOR, 'finance.write', { type: 'vendor' })) throw new Error('permission-denied: server-side admin required');
+ const src = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+ const { role: _cRole, created_by: _cCreatedBy, actor: _cActor, uid: _cUid, ...rest } = src;
+ const v = createVendor({ ...rest, created_by: ACTOR.uid }); // no client role; no secrets; no payment; no bank details
+ await db.collection('vendors').doc(v.vendor_id).set(v);
+ return scrubFinance(v);
+ });
+ ipcMain.handle('sms:getVendors', async (_e, args = {}) => {
+ if (!can(ACTOR, 'finance.read', { type: 'vendor' })) throw new Error('permission-denied: server-side admin required');
+ const snap = await db.collection('vendors').get(); let rows = snap.docs.map((d) => scrubFinance({ id: d.id, ...(d.data() || {}) }));
+ if (args && args.school_id) rows = rows.filter((r) => (r.school_id || '') === args.school_id); // no cross-school leak
+ rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+ return { vendors: rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true };
  });
 
  // Task 5 sms:getReconciliation — server-only; can; verified app actor; NO client role; no double count;

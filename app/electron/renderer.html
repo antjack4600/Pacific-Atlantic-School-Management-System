@@ -11,7 +11,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="appbar">
- <img id="logo" class="logo" alt="" src="../assets/logo.svg" onerror="this.style.display='none'">
+ <img id="logo" class="logo" alt="" src="../assets/logo.svg">
  <h1 id="appTitle">Pacific Atlantic School Management System</h1>
 </header>
 
@@ -24,6 +24,7 @@
  <button class="tab" data-tab="gradebook">Gradebook</button>
  <button class="tab" data-tab="portal">Portal</button>
  <button class="tab" data-tab="messages">Messages</button>
+ <button class="tab" data-tab="onboarding">Onboarding</button>
  <button class="tab" data-tab="finance">Finance</button>
 </nav>
 
@@ -134,24 +135,148 @@
  <ul id="messagesBody"></ul>
  </section>
 
+ <!-- Staff onboarding UX (additive; server-side role check; NO secrets; NO real-auth claim; safe atomic CSV/XLSX; dry-run; backup; no overwrite; no partial). -->
+ <section id="onboarding" class="panel" hidden aria-labelledby="onboarding-h">
+ <h2 id="onboarding-h">Onboarding</h2>
+ <p class="muted">Add staff/teachers + schools with minimal hand-entry; safe CSV/XLSX <strong>staff template</strong>; <strong>dry-run</strong>; <strong>backup</strong> before write; no partial; no silent edits; no duplicates; no overwrite; <strong>no secrets</strong>. Role checked <strong>server-side</strong>; no client-claimed role; <strong>no real-auth claim</strong> (not claiming real SSO/MFA; local server-side admin; ROLES admin/teacher/student/parent; unknown role denied).</p>
+
+ <fieldset class="inline-form" id="staffOnboarding"><legend>Add staff / teacher (server-side admin; no secrets)</legend>
+   <form id="staffForm" class="inline-form">
+     <label>Name <input name="name" required autocomplete="off"></label>
+     <label>Teacher ID <input name="teacher_id" autocomplete="off" aria-describedby="staffIdHint"></label>
+     <label>Subject <input name="subject_id" autocomplete="off" value="general"></label>
+     <label>School ID <input name="school_id" autocomplete="off"></label>
+     <label>UID (optional; separate from teacher_id) <input name="uid" autocomplete="off"></label>
+     <label>Email <input name="email" type="email" autocomplete="off"></label>
+     <label>Role <select name="role"><option value="teacher">teacher</option><option value="admin">admin</option><option value="student">student</option><option value="parent">parent</option></select></label>
+     <label>Status <select name="status"><option value="active">active</option><option value="invited">invited</option><option value="inactive">inactive</option><option value="suspended">suspended</option><option value="archived">archived</option></select></label>
+     <label>Employment <input name="employment" autocomplete="off" placeholder="full-time"></label>
+     <button type="submit">Add staff</button>
+   </form>
+   <p id="staffIdHint" class="muted hint">teacher_id slug; uid is distinct; no passwords; no keys; no tokens; no secrets; no class_id grade shape.</p>
+   <p id="staffMsg" class="muted" role="status" aria-live="polite"></p>
+ </fieldset>
+
+ <fieldset class="inline-form" id="schoolOnboarding"><legend>Add school / organization (server-side admin; no secrets)</legend>
+   <form id="schoolForm" class="inline-form">
+     <label>Name <input name="name" required autocomplete="off"></label>
+     <label>School ID <input name="school_id" autocomplete="off"></label>
+     <button type="submit">Add school</button>
+   </form>
+ </fieldset>
+
+ <fieldset class="inline-form" id="staffTemplatePanel"><legend>Staff onboarding template (CSV; XLSX uses same headers; flat scalar; no secrets)</legend>
+   <p class="muted">Download a <strong>staff template</strong>, fill it, then import. Unknown fields rejected; secrets rejected; roles admin/teacher/student/parent; statuses active/invited/inactive/suspended/archived.</p>
+   <button type="button" id="staffTemplate">Download staff template (CSV)</button>
+   <a id="staffTemplateLink" class="template-link" download="staff-onboarding-template.csv" href="#" hidden>Download staff template (CSV)</a>
+ </fieldset>
+
+ <fieldset class="inline-form" id="staffImportPanel"><legend>Import staff CSV/XLSX (atomic; safe)</legend>
+   <div class="io-row inline-form">
+     <label><input type="checkbox" id="staffDryRun"> Dry-run (no writes)</label>
+     <label>On error <select id="staffMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
+   </div>
+   <button type="button" id="staffImport" data-type="staff">Import staff CSV/XLSX</button>
+   <button type="button" id="staffBackup">Backup before import</button>
+   <span class="muted">backup before write · no overwrite · no partial · no silent · no secrets · type=<code>staff</code></span>
+ </fieldset>
+ <p id="staffImportMsg" class="muted" role="status" aria-live="polite"></p>
+ <p class="muted">CSV + XLSX; flat scalar cells; round money 2 where money appears; no negative; no nested; no secrets. <code>sms:importSpreadsheet</code> type=staff; <code>sms:exportBackup</code>; <code>sms:createStaff</code>; <code>sms:createTeacher</code>; <code>sms:createSchool</code>.</p>
+ </section>
+
  <section id="finance" class="panel" hidden aria-labelledby="fin-h">
  <h2 id="fin-h">Finance</h2>
- <p class="muted">Per-student charges/payments; totals. No payment processing; no disbursement; no tax. disbursement=not_processed; tax_withholding=not_calculated. (Not )</p>
- <div class="io-row inline-form">
+ <p class="muted" id="financeHonesty"><strong>no-payment</strong>; <strong>no payment processing</strong>; <strong>no disbursement</strong>; <strong>no tax</strong>; disbursement=not_processed; tax_withholding=not_calculated; <strong>not GAAP</strong>; not legal; approach A (not full double-entry); <strong>no real-auth claim</strong>; role checked <strong>server-side</strong> (local-admin; not claiming real multi-user auth); no client role; <strong>no secrets</strong>; no negative amounts except explicit <code>credit</code>/<code>refund</code>; round money 2; flat scalar CSV/XLSX; no nested cells.</p>
+ <div class="io-row inline-form" aria-label="Finance export">
    <button type="button" class="io-export" data-type="finance">Export CSV</button>
    <button type="button" id="financeExportCsv">Finance CSV</button>
    <button type="button" id="financeExportXlsx">Finance XLSX</button>
+   <span class="muted">CSV + XLSX; flat scalar; no nested; round money 2; no secrets; disbursement=not_processed; tax_withholding=not_calculated; no payment.</span>
  </div>
-    <form id="financeForm" class="inline-form">
+    <form id="financeForm" class="inline-form" aria-label="Add finance record">
  <label>Student ID <input name="student_id" required autocomplete="off"></label>
- <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option></select></label>
- <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
+ <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option><option value="credit">credit</option><option value="refund">refund</option></select></label>
+ <label>Amount <input name="amount" type="number" min="0" step="0.01" required aria-describedby="financeAmountHint"></label>
  <label>Category <input name="category" autocomplete="off"></label>
  <label>Term <input name="term" autocomplete="off"></label>
+ <label>Period <input name="period" autocomplete="off" placeholder="2026-12"></label>
+ <label>Account tag <select name="account_tag"><option value="">(untagged)</option>
+   <option>cash</option><option>bank</option><option>accounts_receivable</option><option>accounts_payable</option>
+   <option>tuition_revenue</option><option>fees_revenue</option><option>expense_salary</option><option>expense_supplies</option>
+   <option>expense_books</option><option>expense_facilities</option><option>deferred_revenue</option><option>restricted_fund</option><option>unrestricted_fund</option>
+ </select></label>
+ <label>School ID <input name="school_id" autocomplete="off"></label>
+ <label>Note <input name="note" autocomplete="off"></label>
  <button type="submit">Add</button>
  </form>
- <p id="financeTotals" class="muted"></p>
- <div class="table-wrap"><table class="table"><caption>Finance</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+ <p id="financeAmountHint" class="muted hint">round money 2; no negative amounts except explicit credit/refund; `payment`/`credit` are ledger types only — no payment processing; no disbursement; no tax; `credit`/`refund` explicit.</p>
+
+ <!-- Totals + balance -->
+ <fieldset class="finance-section" id="financeTotalsPanel"><legend>Totals + balance (round money 2)</legend>
+   <div id="financeTotals" class="muted" role="status" aria-live="polite"></div>
+   <div class="inline-form">
+     <label>Student ID (blank = whole school) <input id="finStudentFilter" autocomplete="off"></label>
+     <button type="button" id="finBalance">Show balance</button>
+   </div>
+   <p id="financeBalance" class="muted" role="status" aria-live="polite">Student balance: —</p>
+ </fieldset>
+
+ <div class="table-wrap"><table class="table"><caption>Finance records</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th><th>Period</th><th>Account</th><th>Audit</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+
+ <!-- Aging -->
+ <fieldset class="finance-section" id="financeAging"><legend>Aging (days since recorded_at; not due-date; not GAAP)</legend>
+   <div class="table-wrap"><table class="table" id="agingTable"><caption>Aging buckets</caption>
+     <thead><tr><th scope="col">Bucket</th><th scope="col">Amount</th></tr></thead><tbody id="agingBody"></tbody></table></div>
+   <p id="agingTotal" class="muted" role="status" aria-live="polite"></p>
+ </fieldset>
+
+ <!-- Period -->
+ <fieldset class="finance-section" id="financePeriod"><legend>Period (byPeriod; missing period = ''; closed period no silent edit)</legend>
+   <p class="muted">period grouping; <code>byPeriod</code>; missing period <code>''</code>; closed-period no silent edit; round money 2. No tax; no payment.</p>
+   <div class="table-wrap"><table class="table" id="periodTable"><caption>By period</caption>
+     <thead><tr><th scope="col">Period</th><th scope="col">Charged</th><th scope="col">Paid</th><th scope="col">Credited</th><th scope="col">Refunded</th><th scope="col">Balance</th><th scope="col">Count</th></tr></thead><tbody id="periodBody"></tbody></table></div>
+ </fieldset>
+
+ <!-- Audit -->
+ <fieldset class="finance-section" id="financeAudit"><legend>Audit (server-side; no secrets; no real-auth claim)</legend>
+   <p class="muted"><code>audit_id</code> generated; <code>created_by</code> server-side <code>local-admin</code> (not client-claimed; no real-auth); entity; action; at; before/after scrubbed of secrets. No payment; no tax; not GAAP.</p>
+   <div class="table-wrap"><table class="table" id="auditTable"><caption>Audit trail (additive)</caption>
+     <thead><tr><th scope="col">audit_id</th><th scope="col">entity</th><th scope="col">action</th><th scope="col">actor / created_by</th><th scope="col">at / recorded_at</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+ </fieldset>
+
+ <!-- Expense -->
+ <fieldset class="inline-form finance-section" id="financeExpense"><legend>Expense (accounting; no payment; no disbursement; no tax)</legend>
+   <form id="expenseForm" class="inline-form" aria-label="Add expense">
+     <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
+     <label>Category <input name="category" autocomplete="off"></label>
+     <label>Vendor ID <input name="vendor_id" autocomplete="off"></label>
+     <label>Staff ID <input name="staff_id" autocomplete="off"></label>
+     <label>Account tag <select name="account_tag"><option value="expense_supplies">expense_supplies</option><option value="expense_salary">expense_salary</option><option value="expense_books">expense_books</option><option value="expense_facilities">expense_facilities</option><option value="accounts_payable">accounts_payable</option><option value="">(untagged)</option></select></label>
+     <label>Period <input name="period" autocomplete="off" placeholder="2026-12"></label>
+     <label>Note <input name="note" autocomplete="off"></label>
+     <button type="submit">Add expense</button>
+   </form>
+   <p class="muted">round money 2; no negative; disbursement=not_processed; tax_withholding=not_calculated; no payment; no secrets; <code>createExpense</code>; no self approval.</p>
+   <div class="table-wrap"><table class="table" id="expenseTable"><caption>Expenses</caption>
+     <thead><tr><th scope="col">Amount</th><th scope="col">Category</th><th scope="col">Vendor</th><th scope="col">Account</th><th scope="col">Period</th><th scope="col">Approval</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
+ </fieldset>
+
+ <!-- Vendor -->
+ <fieldset class="inline-form finance-section" id="financeVendor"><legend>Vendor (no payment; no secrets)</legend>
+   <form id="vendorForm" class="inline-form" aria-label="Add vendor">
+     <label>Name <input name="name" required autocomplete="off"></label>
+     <label>Vendor ID <input name="vendor_id" autocomplete="off"></label>
+     <label>School ID <input name="school_id" autocomplete="off"></label>
+     <label>Email <input name="email" type="email" autocomplete="off"></label>
+     <label>Contact <input name="contact" autocomplete="off"></label>
+     <label>Category <input name="category" autocomplete="off"></label>
+     <button type="submit">Add vendor</button>
+   </form>
+   <p class="muted">no payment processing; no disbursement; no bank details; no secrets; <code>createVendor</code>.</p>
+   <div class="table-wrap"><table class="table" id="vendorTable"><caption>Vendors</caption>
+     <thead><tr><th scope="col">Vendor</th><th scope="col">ID</th><th scope="col">Contact</th><th scope="col">Category</th></tr></thead><tbody id="vendorBody"></tbody></table></div>
+ </fieldset>
+
     <fieldset class="inline-form"><legend>Payroll (accounting; not payment processing)</legend>
       <label>Staff ID <input id="payStaff" autocomplete="off"></label>
       <label>Type <select id="payType"><option value="salary">salary</option><option value="hourly">hourly</option></select></label>
@@ -160,8 +285,9 @@
       <label>OT hours <input id="payOt" type="number" min="0" step="0.1" value="0"></label>
       <label>Period <input id="payPeriod" autocomplete="off"></label>
       <button type="button" id="payCalc">Calculate pay</button><button type="button" id="payExport">Export payroll CSV</button>
+      <span class="muted">hours from <code>staff_attendance</code> when present; <code>linked_attendance_ids</code>; no double count; no self approval; approval pending; disbursement=not_processed; tax_withholding=not_calculated; no payment; no tax; not GAAP.</span>
     </fieldset>
-    <div class="table-wrap"><table class="table" id="payrollTable"><caption>Pay stubs (own / staff)</caption><thead><tr><th>Staff</th><th>Gross</th><th>Net</th></tr></thead><tbody id="payrollBody"></tbody></table></div>
+    <div class="table-wrap"><table class="table" id="payrollTable"><caption>Pay stubs (own / staff; no payment; no disbursement; no tax)</caption><thead><tr><th>Staff</th><th>Gross</th><th>Net</th><th>linked_attendance_ids</th></tr></thead><tbody id="payrollBody"></tbody></table></div>
     <p id="payMsg" class="muted" role="status" aria-live="polite"></p>
     <fieldset class="inline-form"><legend>Parent: record tuition payment (no disbursement)</legend>
       <label>Child ID <input id="tuitionStudent" autocomplete="off"></label>

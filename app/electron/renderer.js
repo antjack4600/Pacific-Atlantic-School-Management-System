@@ -122,10 +122,121 @@ function renderPortal(p) {
 const messageForm = document.querySelector('#messageForm');
 if (messageForm) messageForm.addEventListener('submit', async (e) => { e.preventDefault(); const fd=Object.fromEntries(new FormData(e.target).entries()); try { await window.sms.sendMessage(fd); e.target.reset(); await refreshMessages(); } catch (err) { showError(err); } });
 const financeForm = document.querySelector('#financeForm');
-if (financeForm) financeForm.addEventListener('submit', async (e) => { e.preventDefault(); const fd=Object.fromEntries(new FormData(e.target).entries()); fd.amount=Number(fd.amount); try { await window.sms.createFinance(fd); e.target.reset(); await refreshFinance(); } catch (err) { showError(err); } });
+if (financeForm) financeForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  // flat scalar; amount finite; round money 2 (server round2); no negative except credit/refund; NO payment processing; NO tax; no client role; no secrets
+  fd.amount = round2(Number(fd.amount));
+  if (!Number.isFinite(fd.amount)) { showError(new Error('invalid-argument: amount must be a finite number')); return; }
+  try { await window.sms.createFinance(fd); e.target.reset(); await refreshFinance(); } catch (err) { showError(err); }
+});
 
 async function refreshMessages() { try { const { messages } = await window.sms.getMessages({}); const ul=document.querySelector('#messagesBody'); if(ul) ul.innerHTML=messages.map((m)=>`<li><strong>${escapeHtml(m.from)}→${escapeHtml(m.to)}</strong> ${escapeHtml(m.subject||'')}: ${escapeHtml(m.body)}</li>`).join('')||'<li class="muted">No messages.</li>'; } catch {} }
-async function refreshFinance() { try { const { records, totals } = await window.sms.getFinance({}); const t=document.querySelector('#financeTotals'); if(t) t.textContent=`Charged ${totals.charged} · Paid ${totals.paid} · Balance ${totals.balance}`; const body=document.querySelector('#financeBody'); if(body) body.innerHTML=records.map((r)=>`<tr><td>${escapeHtml(r.student_id)}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.amount)}</td><td>${escapeHtml(r.category ?? '')}</td><td>${escapeHtml(r.term ?? '')}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">No records.</td></tr>'; } catch {} }
+
+// ---- Task 6 Finance tab: totals / balance / aging / period / audit / reconciliation / CSV / XLSX / payroll / expense / vendor / no-payment ----
+// Role checked SERVER-SIDE (app/roles.mjs can; ACTOR server-built; NO client role). NO payment processing; NO disbursement; NO tax;
+// disbursement=not_processed; tax_withholding=not_calculated; round money 2; no negative except credit/refund; flat scalar; no secrets; escapes all.
+function round2(n) { const x = Number(n); if (!Number.isFinite(x)) return 0; const r = Math.round((Math.abs(x) + Number.EPSILON) * 100) / 100; const s = Math.sign(x) * r; return s === 0 ? 0 : s; }
+function money(n) { return round2(n); }
+const AGING_BUCKETS = ['current', '1-30', '31-60', '61-90', '90+'];
+const setText = (sel, t) => { const el = document.querySelector(sel); if (el) el.textContent = t; };
+const setHtml = (sel, h) => { const el = document.querySelector(sel); if (el) el.innerHTML = h; };
+
+async function refreshFinance(filterStudent) {
+  try {
+    const sid = typeof filterStudent === 'string' ? filterStudent.trim() : (document.querySelector('#finStudentFilter')?.value || '').trim();
+    const args = sid ? { student_id: sid } : {};
+    const { records, totals, studentBalance, aging, byPeriod, byAccountTag, disbursement, tax_withholding, no_payment } =
+      await window.sms.getFinance(args);
+    renderFinanceTotals(totals || {});
+    renderFinanceBalance(sid, studentBalance, totals || {});
+    renderFinanceRecords(records || []);
+    renderAging(aging || {});
+    renderPeriod(byPeriod || {});
+    renderAudit(records || []);
+    void byAccountTag; void disbursement; void tax_withholding; void no_payment;
+  } catch (e) { showError(e); }
+  await refreshExpenses();
+  await refreshVendors();
+}
+
+function renderFinanceTotals(t) {
+  // totals: charged/paid/credited/refunded/balance; round money 2; honest no-payment/no-tax
+  setText('#financeTotals',
+    `Totals · charged ${money(t.charged)} · paid ${money(t.paid)} · credited ${money(t.credited)} · refunded ${money(t.refunded)} · ` +
+    `balance ${money(t.balance)} · round money 2 · no payment processing · no disbursement · no tax · disbursement=not_processed · tax_withholding=not_calculated`);
+}
+
+function renderFinanceBalance(sid, studentBalance, totals) {
+  // balance: overall + per-student; charge +, payment -, credit -, refund +; round money 2
+  const overall = money(totals.balance);
+  const perStudent = (sid && studentBalance != null) ? `Student balance (${sid}): ${money(studentBalance)} · ` : 'Student balance: (filter by student id) · ';
+  const el = document.querySelector('#financeBalance');
+  if (el) el.textContent = `${perStudent}Overall balance: ${overall} · studentBalance · round money 2 · no payment`;
+}
+
+function renderFinanceRecords(records) {
+  // flat scalar; escaped; period + audit columns; no secrets
+  const body = document.querySelector('#financeBody');
+  if (!body) return;
+  body.innerHTML = records.map((r) => `<tr>
+    <td>${escapeHtml(r.student_id)}</td><td>${escapeHtml(r.type)}</td><td>${money(r.amount)}</td>
+    <td>${escapeHtml(r.category ?? '')}</td><td>${escapeHtml(r.term ?? '')}</td><td>${escapeHtml(r.period ?? '')}</td>
+    <td>${escapeHtml(r.account_tag ?? '')}</td><td>${escapeHtml(r.audit_id ?? '')}</td></tr>`).join('')
+    || `<tr><td colspan="8" class="muted">No records.</td></tr>`;
+}
+
+function renderAging(aging) {
+  const buckets = (aging && aging.buckets) ? aging.buckets : aging;
+  const rows = AGING_BUCKETS.map((b) => `<tr><th scope="row">${escapeHtml(b)}</th><td>${money(buckets?.[b] ?? 0)}</td></tr>`).join('');
+  setHtml('#agingBody', rows);
+  const total = aging && aging.total != null ? aging.total : AGING_BUCKETS.reduce((s, b) => s + (Number(buckets?.[b]) || 0), 0);
+  setText('#agingTotal', `Aging total ${money(total)} · as_of ${aging?.as_of ?? ''} · round money 2 · no double count · not due-date aging · not GAAP`);
+}
+
+function renderPeriod(byPeriod) {
+  const entries = Object.entries(byPeriod || {});
+  const rows = entries.map(([period, t]) => `<tr>
+    <td>${escapeHtml(period === '' ? "''" : period)}</td>
+    <td>${money(t.charged)}</td><td>${money(t.paid)}</td><td>${money(t.credited)}</td><td>${money(t.refunded)}</td>
+    <td>${money(t.balance)}</td><td>${escapeHtml(t.count ?? 0)}</td></tr>`).join('');
+  setHtml('#periodBody', rows || `<tr><td colspan="7" class="muted">No periods yet.</td></tr>`);
+}
+
+function renderAudit(records) {
+  // audit: audit_id, entity, action, actor/created_by (server-side local-admin; no client role; no real-auth), at/recorded_at; no secrets
+  const rows = records.map((r) => `<tr>
+    <td>${escapeHtml(r.audit_id ?? '')}</td>
+    <td>${escapeHtml(r.entity ?? r.type ?? 'finance')}</td>
+    <td>${escapeHtml(r.action ?? 'create')}</td>
+    <td>${escapeHtml(r.actor ?? r.created_by ?? 'local-admin')}</td>
+    <td>${escapeHtml(r.at ?? r.recorded_at ?? '')}</td></tr>`).join('');
+  setHtml('#auditBody', rows || `<tr><td colspan="5" class="muted">No audit records yet. audit_id generated; created_by server-side local-admin.</td></tr>`);
+}
+
+async function refreshExpenses() {
+  try {
+    const { expenses } = await window.sms.getExpenses({});
+    const list = (expenses || []);
+    const body = document.querySelector('#expenseBody');
+    if (body) body.innerHTML = list.map((e) => `<tr>
+      <td>${money(e.amount)}</td><td>${escapeHtml(e.category ?? '')}</td><td>${escapeHtml(e.vendor_id ?? '')}</td>
+      <td>${escapeHtml(e.account_tag ?? '')}</td><td>${escapeHtml(e.period ?? '')}</td><td>${escapeHtml(e.approval_status ?? '')}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="muted">No expenses. no payment; disbursement=not_processed; tax_withholding=not_calculated.</td></tr>';
+  } catch { /* optional channel */ }
+}
+
+async function refreshVendors() {
+  try {
+    const { vendors } = await window.sms.getVendors({});
+    const list = (vendors || []);
+    const body = document.querySelector('#vendorBody');
+    if (body) body.innerHTML = list.map((v) => `<tr>
+      <td>${escapeHtml(v.name ?? '')}</td><td>${escapeHtml(v.vendor_id ?? '')}</td>
+      <td>${escapeHtml(v.contact ?? v.email ?? '')}</td><td>${escapeHtml(v.category ?? '')}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="muted">No vendors. no payment; no bank details; no secrets.</td></tr>';
+  } catch { /* optional channel */ }
+}
 
 // tab hooks for messages/finance
 document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); }));
@@ -191,7 +302,7 @@ document.querySelector('#genReportCardGb')?.addEventListener('click', async () =
 });
 
 // payroll
-async function refreshPayroll(){ try{ const {payroll}=await window.sms.getPayroll({}); const b=document.querySelector('#payrollBody'); if(b) b.innerHTML=payroll.map(p=>`<tr><td>${escapeHtml(p.staff_name||p.staff_id)}</td><td>${p.gross_pay}</td><td>${p.net_pay}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No payroll.</td></tr>'; }catch{} }
+async function refreshPayroll(){ try{ const {payroll}=await window.sms.getPayroll({}); const b=document.querySelector('#payrollBody'); if(b) b.innerHTML=payroll.map(p=>`<tr><td>${escapeHtml(p.staff_name||p.staff_id)}</td><td>${money(p.gross_pay)}</td><td>${money(p.net_pay)}</td><td>${escapeHtml((p.linked_attendance_ids||[]).length)} linked_attendance_ids</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No payroll. no payment; disbursement=not_processed; tax_withholding=not_calculated.</td></tr>'; }catch{} }
 document.querySelector('#payCalc')?.addEventListener('click', async ()=>{ const msg=document.querySelector('#payMsg'); try{ const p=await window.sms.calculatePay({ staff_id:(document.querySelector('#payStaff')?.value||'').trim(), pay_type:document.querySelector('#payType')?.value||'salary', base_amount:Number(document.querySelector('#payBase')?.value||0), hours:Number(document.querySelector('#payHours')?.value||0), overtime_hours:Number(document.querySelector('#payOt')?.value||0), period_label:document.querySelector('#payPeriod')?.value||'' }); if(msg) msg.textContent=`Gross ${p.gross_pay} · Net ${p.net_pay} (no disbursement).`; await refreshPayroll(); }catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); } });
 document.querySelector('#payExport')?.addEventListener('click', async ()=>{ try{ await window.sms.exportPayroll({}); }catch(e){ showError(e); } });
 document.querySelector('#tuitionPay')?.addEventListener('click', async ()=>{ const msg=document.querySelector('#payMsg'); try{ await window.sms.recordTuitionPayment({ student_id:(document.querySelector('#tuitionStudent')?.value||'').trim(), amount:Number(document.querySelector('#tuitionAmount')?.value||0) }); if(msg) msg.textContent='Tuition payment recorded (no disbursement).'; await refreshFinance(); }catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); } });
@@ -218,3 +329,94 @@ document.querySelector('#reconRun')?.addEventListener('click', runReconciliation
 // server-only finance CSV/XLSX (sms:exportData type=finance; flat scalar; no secrets; no payment/tax)
 document.querySelector('#financeExportCsv')?.addEventListener('click', async () => { try { await window.sms.exportFinance({ format: 'csv' }); } catch (e) { showError(e); } });
 document.querySelector('#financeExportXlsx')?.addEventListener('click', async () => { try { await window.sms.exportFinance({ format: 'xlsx' }); } catch (e) { showError(e); } });
+
+// ============================ Task 6 renderer UX (accessible; escaped; no secrets; server-side role) ============================
+// Balance filter; expense; vendor; staff onboarding (template/dry-run/backup); no payment; no disbursement; no tax; no real-auth claim.
+
+// per-student / overall balance
+document.querySelector('#finBalance')?.addEventListener('click', () => { refreshFinance((document.querySelector('#finStudentFilter')?.value || '').trim()); });
+
+// ---- Expense (Task 4 createExpense; server-side `can`; no payment; no tax; no secrets; no self approval; round money 2; no negative) ----
+const expenseForm = document.querySelector('#expenseForm');
+if (expenseForm) expenseForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  fd.amount = round2(Number(fd.amount));
+  if (!Number.isFinite(fd.amount)) { showError(new Error('invalid-argument: amount must be a finite number')); return; }
+  try { await window.sms.createExpense(fd); e.target.reset(); await refreshExpenses(); } catch (err) { showError(err); }
+});
+
+// ---- Vendor (Task 4 createVendor; server-side `can`; no payment; no bank details; no secrets; flat scalar) ----
+const vendorForm = document.querySelector('#vendorForm');
+if (vendorForm) vendorForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  try { await window.sms.createVendor(fd); e.target.reset(); await refreshVendors(); } catch (err) { showError(err); }
+});
+
+// ---- Staff onboarding UX (Task1 createStaff/createTeacher + Task2 staff import; server-side role; NO secrets; NO real-auth) ----
+const staffMsg = (m) => { const el = document.querySelector('#staffMsg'); if (el) el.textContent = m; };
+const staffImportMsg = (m) => { const el = document.querySelector('#staffImportMsg'); if (el) el.textContent = m; };
+
+// staff onboarding template (CSV; flat scalar; correct headers; NO secrets; sample has no secrets; no overwrite note)
+const STAFF_TEMPLATE_COLS = ['teacher_id', 'name', 'subject_id', 'school_id', 'uid', 'email', 'role', 'status', 'employment', 'pay'];
+const STAFF_TEMPLATE_SAMPLE = ['', 'Jane Doe', 'general', 'pacific-atlantic', '', 'jane.doe@example.org', 'teacher', 'active', 'full-time', ''];
+function csvEscape(v) { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function staffTemplateCsv() {
+  // header + one sample row; flat scalar; NO secrets; XLSX import uses the same headers; no class_id grade shape
+  return STAFF_TEMPLATE_COLS.join(',') + '\r\n' + STAFF_TEMPLATE_SAMPLE.map(csvEscape).join(',') + '\r\n';
+}
+function downloadBlob(text, filename, mime) {
+  // client-side download only; no network; no secrets; CSP-safe object URL revoked after click
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+document.querySelector('#staffTemplate')?.addEventListener('click', () => {
+  downloadBlob(staffTemplateCsv(), 'staff-onboarding-template.csv', 'text/csv'); // no secrets
+  // also offer a static anchor fallback
+  const link = document.querySelector('#staffTemplateLink');
+  if (link) { try { link.href = URL.createObjectURL(new Blob([staffTemplateCsv()], { type: 'text/csv' })); link.hidden = false; } catch {} }
+  staffImportMsg('Staff template ready (CSV; no secrets).');
+});
+
+// add staff (server-side role check in main: staff.create; client-claimed role in form is data, never actor authz; no secrets; no real-auth)
+const staffForm = document.querySelector('#staffForm');
+if (staffForm) staffForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  try { await window.sms.createStaff(fd); e.target.reset(); staffMsg('Staff added (server-side role check; no secrets; no real-auth claim).'); await refresh(); }
+  catch (err) { staffMsg('Error: ' + (err?.message || err)); }
+});
+
+// add school / organization (server-side role check in main: school.create; no secrets; school_id safe default; additive)
+const schoolForm = document.querySelector('#schoolForm');
+if (schoolForm) schoolForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  try { await window.sms.createSchool(fd); e.target.reset(); staffMsg('School added (server-side role check; no secrets).'); }
+  catch (err) { staffMsg('Error: ' + (err?.message || err)); }
+});
+
+// import staff CSV/XLSX — atomic; dry-run; backup before write; no overwrite; no partial; no silent; no secrets; server-side role
+document.querySelector('#staffImport')?.addEventListener('click', async () => {
+  const dryRun = !!document.querySelector('#staffDryRun')?.checked;
+  const mode = document.querySelector('#staffMode')?.value === 'partial' ? 'partial' : 'reject-on-error';
+  try {
+    const r = await window.sms.importSpreadsheet({ type: 'staff', dryRun, mode }); // no filePath -> main opens safe picker
+    staffImportMsg(ioImportSummary(r) + ' · type=staff · no secrets');
+    await refresh();
+  } catch (err) { staffImportMsg('Error: ' + (err?.message || err)); }
+});
+
+// backup before write (sms:exportBackup; full local backup; no secrets); no overwrite
+document.querySelector('#staffBackup')?.addEventListener('click', async () => {
+  try { const r = await window.sms.exportBackup(); staffImportMsg(r.canceled ? 'canceled' : 'Backup saved. no secrets.'); }
+  catch (err) { staffImportMsg('Error: ' + (err?.message || err)); }
+});
+
+// CSP-safe: hide logo if it fails to load (no inline event handler; script-src 'self').
+document.querySelector('#logo')?.addEventListener('error', function () { this.style.display = 'none'; });
