@@ -107,3 +107,22 @@ test('round money 2 on numeric cells; no NaN/Infinity emitted', () => {
   assert.ok(csv.includes('0.3'), '0.1+0.2 rounded to 0.3');
   assert.ok(!/NaN|Infinity/.test(csv), 'no NaN/Infinity emitted');
 });
+
+// ---- Fix round 1/5 finding #4: no secret re-scrub (sms:getFinance + shared scrub; `authorization` too) ----
+test('scrubFinance strips secret keys incl `authorization` deep; flat output; no secret values', async () => {
+  const { scrubFinance } = await import('../app/finance-export.mjs');
+  const dirty = { record_id: 'x', student_id: 's', amount: 1, password: 'P', token: 'T', api_key: 'K', authorization: 'AUTH', secret_key: 'SK', note: 'ok', nested: { secret: 'N', amount: 2, authorization: 'BAD', keep: 3 } };
+  const clean = scrubFinance(dirty);
+  const json = JSON.stringify(clean);
+  for (const bad of ['P', 'T', 'K', 'AUTH', 'SK', 'N', 'BAD']) assert.ok(!json.includes(`"${bad}"`) && !json.includes(`:${bad}`), `no ${bad}`);
+  assert.ok(!/password|"token"|api[-_]?key|secret[-_]?key|authorization|"secret"/i.test(json));
+  assert.equal(clean.record_id, 'x');
+  assert.equal(clean.amount, 1);
+  assert.equal(clean.note, 'ok');
+  assert.equal(clean.nested.keep, 3);
+  assert.equal(clean.nested.amount, 2);
+  assert.ok(!('authorization' in clean) && !('password' in clean));
+  // no secrets re-leaked by CSV/XLSX on scrubbed data
+  const csv = financeToCsv([clean]);
+  assert.ok(!csv.includes('AUTH') && !csv.includes('authorization'));
+});

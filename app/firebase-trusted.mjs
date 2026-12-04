@@ -179,8 +179,9 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
       await actor(idToken, 'finance.read', { type: 'finance' })
       const a = (args && typeof args === 'object' && !Array.isArray(args)) ? args : {}
       // ledger lines from trusted /finance (server-only); source lines are caller DATA (not authority); no client role
+      // SECURITY (fix round 1/5 finding #1): ledger is ALWAYS server-only /finance; client `ledgerLines`/`ledger_lines` IGNORED.
       const financeRows = await readCollection(db, 'finance', { school_id: a.school_id })
-      const ledgerLines = Array.isArray(a.ledgerLines) ? a.ledgerLines : financeRows
+      const ledgerLines = financeRows
       return reconcile({
         account: a.account, opening: a.opening, closing: a.closing,
         sourceLines: Array.isArray(a.sourceLines) ? a.sourceLines : [],

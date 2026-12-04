@@ -173,3 +173,40 @@ test('trusted getReconciliation: server-only; reconcile() output; no double coun
   assert.equal(r.disbursement, 'not_processed');
   assert.equal(r.tax_withholding, 'not_calculated');
 });
+
+// ---- Fix round 1/5 finding #1: trusted getReconciliation NEVER trusts client ledgerLines; ledger = server-only /finance ----
+test('trusted getReconciliation ignores client ledgerLines/ledger_lines; ledger always server /finance; source data only', async () => {
+  const db = await trustedDb('admin');
+  await db.collection('finance').doc('l1').set({ id: 's1', record_id: 's1', student_id: 'a', amount: 50, type: 'charge', account: 'cash', recorded_at: '2026-12-05' });
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin(), db });
+
+  const base = { account: 'cash', opening: 100, closing: 150, period_start: '2026-12-01', period_end: '2026-12-31', sourceLines: [{ id: 's1', amount: 50, account: 'cash', recorded_at: '2026-12-05' }] };
+
+  // honest baseline (server /finance; no client ledger)
+  const ok = await api.getReconciliation({ ...base }, 'tok');
+  assert.equal(ok.ledger_net, 50);
+  assert.equal(ok.ledger_count, 1);
+  assert.equal(ok.balanced, true);
+  assert.equal(ok.reconciling, 0);
+
+  // attacker passes fabricated ledger (+ledger_lines) trying to force balanced/reconciling=0/hide unmatched/override /finance
+  const forged = [{ id: 's1', record_id: 's1', amount: 99999, type: 'charge', account: 'cash', recorded_at: '2026-12-05' }, { id: 'zz', amount: 0, type: 'charge', account: 'cash' }];
+  const attacked = await api.getReconciliation({ ...base, ledgerLines: forged, ledger_lines: forged, role: 'admin', created_by: 'attacker', actor: 'attacker' }, 'tok');
+  // fabricated ledger IGNORED; always server-only /finance
+  assert.equal(attacked.ledger_net, 50, 'fabricated ledger ignored; server /finance used');
+  assert.equal(attacked.ledger_count, 1, 'no injected ledger lines');
+  assert.equal(attacked.ledger_closing, 150);
+  assert.equal(attacked.reconciling, 0);
+  assert.equal(attacked.balanced, true);
+  // identical to honest baseline (no forced zero; no hidden unmatched)
+  assert.deepEqual(attacked.unmatched, ok.unmatched);
+  assert.equal(attacked.unmatched.length, 0);
+
+  // sourceLines remain caller DATA (not authority) and do NOT inject ledger
+  const sourceOnly = await api.getReconciliation({ account: 'cash', opening: 100, closing: 150, period_start: '2026-12-01', period_end: '2026-12-31', sourceLines: [{ id: 'nope', amount: 99999, account: 'cash' }], ledgerLines: forged }, 'tok');
+  assert.equal(sourceOnly.ledger_net, 50, 'ledger still server /finance');
+  assert.equal(sourceOnly.source_net, 99999, 'sourceLines are caller data');
+  assert.equal(sourceOnly.balanced, false, 'no forced zero; source-ledger mismatch reported');
+  assert.ok(sourceOnly.unmatched.some((u) => u.side === 'source' && u.id === 'nope'), 'unmatched source reported');
+  assert.ok(!sourceOnly.unmatched.some((u) => u.id === 'zz' || u.id === 'x'), 'no injected unmatched');
+});

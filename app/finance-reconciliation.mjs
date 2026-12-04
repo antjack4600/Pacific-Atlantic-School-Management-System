@@ -79,9 +79,9 @@ function lineSignedAmount(line) {
   if (!Number.isFinite(raw)) throw new Error('invalid-argument: line amount must be a finite number (NaN/Infinity rejected)');
   const type = lineType(line) || 'charge';
   if (raw < 0 && type !== 'credit' && type !== 'refund') throw new Error('invalid-argument: no negative amounts except credit/refund');
-  // finance convention: `amount` non-negative + `type`; sign applied. (No raw-signed passthrough.)
-  const magnitude = Math.abs(raw);
-  return SIGN[type] * magnitude;
+  // matches app/finance.signedAmount + app/chart-of-accounts.signedAmount EXACTLY: SIGN[type] * raw (NO Math.abs).
+  // no-negative already enforced above (negative only `credit`/`refund`); non-negative + `type` is the common case.
+  return SIGN[type] * raw;
 }
 
 function lineAccount(line) { for (const f of ACCOUNT_FIELDS) { const v = own(line, f); if (v != null && String(v).trim() !== '') return normAccount(v); } return ''; }

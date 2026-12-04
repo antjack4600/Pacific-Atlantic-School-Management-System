@@ -28,7 +28,7 @@ export const DEFAULT_CREATED_BY = 'local-admin';
 export const DEFAULT_CURRENCY = 'USD';
 
 // secret-looking keys never produce output (unknown keys ignored; known keys are scalars)
-const SECRET_KEY_RE = /password|passwd|secret|token|api[-_]?key|apikey|private[-_]?key|access[-_]?key|secret[-_]?key|credential|service[-_]?account|client[-_]?secret|bearer|session|cookie/i;
+const SECRET_KEY_RE = /password|passwd|secret|token|api[-_]?key|apikey|private[-_]?key|access[-_]?key|secret[-_]?key|credential|service[-_]?account|client[-_]?secret|bearer|session|cookie|authorization/i;
 
 // charge +, payment -, credit -, refund +
 const SIGN = Object.freeze({ charge: 1, payment: -1, credit: -1, refund: 1 });

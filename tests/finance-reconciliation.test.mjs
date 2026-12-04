@@ -227,3 +227,34 @@ test('no secrets in reconciliation output', () => {
   assert.ok(!json.includes('SHOULD-NOT-LEAK'), 'no secret values leaked');
   assert.ok(!/password|api[-_]?key|"token"|secret/i.test(json), 'no secret keys leaked');
 });
+
+// ---- Fix round 1/5 finding #2: negative credit/refund raw amount matches app/finance + chart-of-accounts (SIGN*raw; no Math.abs) ----
+test('negative credit/refund amount matches app/finance signedAmount + totals (SIGN*raw; no abs)', async () => {
+  const { studentBalance, totals } = await import('../app/finance.mjs');
+  const { signedAmount } = await import('../app/chart-of-accounts.mjs');
+  const credit = { student_id: 'a', amount: -5, type: 'credit', account: 'cash' };
+  const refund = { student_id: 'a', amount: -5, type: 'refund', account: 'cash' };
+
+  // app/finance + chart agree: credit -, refund + ; SIGN[type]*raw (no Math.abs)
+  assert.equal(signedAmount(credit), 5);
+  assert.equal(studentBalance('a', [credit]), 5);
+  assert.equal(totals([credit]).balance, 5);
+  assert.equal(signedAmount(refund), -5);
+  assert.equal(studentBalance('a', [refund]), -5);
+
+  const rc = reconcile({ account: 'cash', opening: 100, closing: 105, sourceLines: [], ledgerLines: [{ id: 'c', student_id: 'a', amount: -5, type: 'credit', account: 'cash' }], period_start: '2026-12-01', period_end: '2026-12-31' });
+  assert.equal(rc.ledger_net, 5, 'negative credit -> +5 like app/finance; not opposite');
+  assert.equal(rc.ledger_net, studentBalance('a', [{ student_id: 'a', amount: -5, type: 'credit', account: 'cash' }]));
+  assert.equal(rc.ledger_net, totals([{ amount: -5, type: 'credit' }]).balance);
+  assert.equal(rc.ledger_net, signedAmount({ amount: -5, type: 'credit' }));
+
+  const rr = reconcile({ account: 'cash', opening: 100, closing: 95, sourceLines: [], ledgerLines: [{ id: 'r', student_id: 'a', amount: -5, type: 'refund', account: 'cash' }], period_start: '2026-12-01', period_end: '2026-12-31' });
+  assert.equal(rr.ledger_net, -5, 'negative refund -> -5 like app/finance; not opposite');
+  assert.equal(rr.ledger_net, studentBalance('a', [{ student_id: 'a', amount: -5, type: 'refund', account: 'cash' }]));
+  assert.equal(rr.ledger_net, signedAmount({ amount: -5, type: 'refund' }));
+});
+
+test('still rejects negative on non-credit/refund types (no negative except credit/refund)', () => {
+  assert.throws(() => reconcile({ account: 'cash', opening: 0, closing: 0, sourceLines: [{ id: 'x', amount: -5, type: 'charge' }], ledgerLines: [], period_start: '', period_end: '' }), /negative/i);
+  assert.throws(() => reconcile({ account: 'cash', opening: 0, closing: 0, sourceLines: [{ id: 'x', amount: -5, type: 'payment' }], ledgerLines: [], period_start: '', period_end: '' }), /negative/i);
+});

@@ -20,7 +20,7 @@ import { can } from '../roles.mjs';
 import { createTeacher, createStaff, createSchool } from '../onboarding.mjs';
 // Task 5: reconciliation + CSV/XLSX + server-only finance. NO payment; NO tax; no client role.
 import { reconcile } from '../finance-reconciliation.mjs';
-import { financeToCsv, financeToXlsx } from '../finance-export.mjs';
+import { financeToCsv, financeToXlsx, scrubFinance } from '../finance-export.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -284,8 +284,11 @@ ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
  const snap = await db.collection('finance').get();
  const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
  const student_id = typeof args?.student_id === 'string' ? args.student_id : null;
- const scoped = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
- return { records: scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || ''))), totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, rows) : null, aging: aging(scoped), byPeriod: byPeriod(scoped), byAccountTag: byAccountTag(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated' };
+ const scopedRaw = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
+ // Fix round 1/5 finding #4: no secrets on read; scrub secret keys (incl `authorization`) from records + derived; defense-in-depth
+ const scoped = scopedRaw.map((r) => scrubFinance(r));
+ const sorted = scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || '')));
+ return scrubFinance({ records: sorted, totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, scopedRaw) : null, aging: aging(scoped), byPeriod: byPeriod(scoped), byAccountTag: byAccountTag(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true });
  });
 
  // Task 5 sms:getReconciliation — server-only; can; verified app actor; NO client role; no double count;

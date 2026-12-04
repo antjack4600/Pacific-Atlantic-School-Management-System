@@ -102,5 +102,18 @@ export async function financeToXlsx(rows, opts = {}) {
   return Buffer.from(buf);
 }
 
+/** Deep scrub: drop secret-named keys (incl `authorization`); no secret values; pure; no mutation. Fix round 1/5 finding #4. */
+export function scrubFinance(value, depth = 0) {
+  if (depth > 12) return null;
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((v) => scrubFinance(v, depth + 1));
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (SECRET_KEY_RE.test(k)) continue; // no secrets
+    out[k] = scrubFinance(v, depth + 1);
+  }
+  return out;
+}
+
 // re-export money helper
 export { round2 };
