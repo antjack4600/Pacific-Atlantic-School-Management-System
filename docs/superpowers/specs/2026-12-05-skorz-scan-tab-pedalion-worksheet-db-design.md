@@ -1,7 +1,7 @@
 # Design: Skorz Scan Tab + Pedalion Worksheet DB + Question-Miss Stats (Approach A)
 
 Date: 2026-12-05
-Status: **AWAITING ANTHONY'S APPROVAL** (brainstorming output — nothing built yet)
+Status: **APPROVED by Anthony (2026-12-05: "approve + build on HEAD + 6-digit IDs + ignore assignment-form")**
 Chosen approach: **A — embed Skorz into PASMS** (Anthony, 2026-12-04/05)
 
 ## 1. Goal
