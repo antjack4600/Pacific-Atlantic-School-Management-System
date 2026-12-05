@@ -8,6 +8,8 @@
 
 import { createGradeStore, SmsError } from './sms-store.mjs';
 import { isValidRole } from './sms-types.mjs';
+import { can } from '../app/roles.mjs';
+import { scrubFinance } from '../app/finance-export.mjs';
 
 const USERS_COLLECTION = 'users';
 const PARENTS_COLLECTION = 'parents';
@@ -50,12 +52,14 @@ export function createSmsApi(options = {}) {
  /** Callable: teacher (or admin; staff == admin/teacher in Task-2 roles) submit a grade -> gradebook persistence. */
  async submitGrade(data, ctx) {
  const actor = await resolveActor(ctx);
- return store.submitGrade(data, actor);
+ if (!can(actor, 'grade.submit', { type: 'grade' })) throw new SmsError('permission-denied', 'server-side role check failed');
+ return scrubFinance(await store.submitGrade(data, actor));
  },
  /** Callable: read grades scoped to caller role. */
  async getGrades(filters, ctx) {
  const actor = await resolveActor(ctx);
- return store.getGrades(filters || {}, actor);
+ if (!can(actor, 'grade.read', { type: 'grade' })) throw new SmsError('permission-denied', 'server-side role check failed');
+ return scrubFinance(await store.getGrades(filters || {}, actor));
  },
  };
 }

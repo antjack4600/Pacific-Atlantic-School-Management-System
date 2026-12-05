@@ -1,0 +1,2 @@
+teacher_id,name,subject_id,school_id,uid,email,role,status,employment,pay
+,Jane Doe,general,pacific-atlantic,,jane.doe@example.org,teacher,active,full-time,

@@ -58,6 +58,16 @@ button:active { transform: translateY(1px); }
 .inline-form button[type="submit"]:hover { filter: brightness(1.04); }
 .result { margin: 10px 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; min-height: 1.5em; }
 
+/* ---- Task 8 attendance manual toggle / class attendance / QR scan / self mark ---- */
+.attendance-mode { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.attendance-mode .att-mode-label { color: #fff; font-weight: 650; font-size: .9rem; }
+.attendance-mode select { background: var(--navy-2); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 8px 10px; min-height: 44px; font: inherit; }
+.attendance-mode button.attendance-mode-toggle { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: 8px 18px; font-weight: 650; min-height: 44px; font: inherit; transition: background .15s, border-color .15s; }
+.attendance-mode button.attendance-mode-toggle:hover { background: rgba(255,255,255,.2); }
+.attendance-mode button.attendance-mode-toggle.on { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
+.attendance-mode .attendance-mode-state { color: #fff; font-weight: 700; min-width: 92px; }
+.take-attendance-btn { background: linear-gradient(180deg, var(--gold), #B7901F); color: var(--navy-2); border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 650; cursor: pointer; min-height: 40px; font: inherit; }
+
 /* Tables */
 .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
 .table { width: 100%; border-collapse: collapse; background: var(--surface); font-variant-numeric: tabular-nums; }
@@ -85,3 +95,31 @@ button:active { transform: translateY(1px); }
  .appbar h1 { font-size: .95rem; }
 }
 .dashboard-art{max-width:100%;height:auto;border-radius:14px;margin:8px 0;border:1px solid var(--border)}
+
+/* ---- Task 6 finance + onboarding UX (accessible; no payment; no secrets) ---- */
+.finance-section { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 14px 16px; margin: 16px 0; }
+.finance-section > legend { font-weight: 650; color: var(--navy); padding: 0 6px; }
+.finance-section .inline-form { margin-bottom: 0; }
+.finance-section table { margin-top: 10px; }
+.hint { font-size: .82rem; color: var(--muted); margin: 4px 0 0; flex-basis: 100%; }
+.template-link { display: inline-block; margin: 6px 0; color: var(--blue); min-height: 44px; padding: 11px 0; }
+.template-link[hidden] { display: none; }
+/* visually hidden but available to screen readers */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* honest no-payment note */
+.finance-honesty { border-left: 4px solid var(--gold); padding: 8px 12px; background: var(--surface-2); border-radius: 8px; }
+/* fieldset reset inside panels */
+fieldset { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 14px 16px; margin: 0 0 18px; }
+fieldset.inline-form { margin-bottom: 18px; }
+fieldset legend { font-weight: 650; color: var(--navy); padding: 0 6px; }
+/* numeric money cells */
+.table td { font-variant-numeric: tabular-nums; }
+/* status / result regions */
+[role="status"], [aria-live] { min-height: 1.4em; }
+/* ensure 44px min targets on checkboxes in forms */
+.inline-form input[type="checkbox"] { min-width: 24px; min-height: 24px; }
+
+/* Scan tab */
+#scanReviewBody tr.needs-review td { background: #fff3cd; color: #7a4b00; }
+#questionMissBody tr.miss-worst td { background: #fde2e2; color: #8a1c1c; font-weight: 600; }
+.scan-note { margin-top: 8px; }

@@ -32,10 +32,11 @@ test('classes import builds roster + validates', async () => {
 
 test('attendance requires valid status + ids', async () => {
   const r = await importRows('attendance', [
-    { student_id: 's1', class_id: 'c1', status: 'present', date: '2026-11-30' },
+    { student_id: 's1', class_id: 'c1', status: 'present', teacher_id: 't1', date: '2026-11-30' },
     { student_id: 's1', class_id: 'c1', status: 'late' },   // invalid status
+    { student_id: 's1', class_id: 'c1', status: 'present', date: '2026-11-30' }, // missing teacher -> invalid
   ]);
-  assert.equal(r.imported, 1); assert.equal(r.errors.length, 1);
+  assert.equal(r.imported, 1); assert.equal(r.errors.length, 2);
   assert.ok(ATTENDANCE_OK(r.valid[0].status));
 });
 function ATTENDANCE_OK(s) { return ['present', 'absent', 'tardy', 'leave'].includes(s); }

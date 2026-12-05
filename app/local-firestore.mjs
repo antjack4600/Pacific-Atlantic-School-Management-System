@@ -4,16 +4,22 @@
 // db.collection(name).doc(id).set(data)
 // db.collection(name).where(field, '==', value).get() -> { docs: [{ id, data() }] }
 // db.collection(name).get() -> { docs }
+// Task 2 additive: snapshot() -> serializable clone; restore(snapshot);
+// transaction(fn) -> staged in-memory + restore-on-error, persist once on success.
 // No network. No secrets. Project file lives in app userData.
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 function clone(v) { return v === undefined ? undefined : structuredClone(v); }
+
+const SEQ_KEY = '__seq';
 
 export class LocalFirestore {
  constructor(file) {
  this.file = file
  this.data = {}; // { [collection]: { [id]: object } }
  this.seq = 0
+ // staged-transaction depth; while >0, writes are in-memory only (no persist)
+ this._txDepth = 0
  }
 
  async load() {
@@ -21,7 +27,8 @@ export class LocalFirestore {
  const raw = await fs.readFile(this.file, 'utf8')
  const parsed = JSON.parse(raw)
  this.data = parsed && typeof parsed === 'object' ? parsed : {}
- if (typeof this.data.__seq === 'number') this.seq = this.data.__seq
+ if (typeof this.data[SEQ_KEY] === 'number') this.seq = this.data[SEQ_KEY]
+ delete this.data[SEQ_KEY]
  } catch {
  this.data = {}
  }
@@ -29,26 +36,75 @@ export class LocalFirestore {
  }
 
  async persist() {
+ if (this._txDepth > 0) return // staged inside transaction; commit persists
  if (!this.file) return
  await fs.mkdir(path.dirname(this.file), { recursive: true })
- const out = { ...this.data, __seq: this.seq }
+ const out = { ...clone(this.data), [SEQ_KEY]: this.seq }
  await fs.writeFile(this.file, JSON.stringify(out, null, 2), 'utf8')
  }
 
+ // --- Task 2: snapshot / restore / transaction ---
+
+ /** Serializable deep clone of full db state. No shared refs; no secrets added. */
+ snapshot() {
+ return { data: clone(this.data) || {}, seq: this.seq }
+ }
+
+ /** Restore from a snapshot() value; persists restored state (unless staged in a transaction). */
+ async restore(snapshot) {
+ const snap = snapshot || { data: {}, seq: 0 }
+ this.data = clone(snap.data) || {}
+ this.seq = typeof snap.seq === 'number' ? snap.seq : 0
+ delete this.data[SEQ_KEY]
+ await this.persist()
+ return this
+ }
+
+ /**
+ * Run fn inside an atomic transaction. Staged in-memory; on success persist once;
+ * on ANY error restore exact prior state (and persist restored). No partial writes.
+ * Nested transactions: inner rolls back to inner snapshot; outer restore still applies.
+ */
+ async transaction(fn) {
+ const before = this.snapshot()
+ const outerDepth = this._txDepth
+ this._txDepth = outerDepth + 1
+ let result
+ try {
+  result = await fn(this)
+ } catch (e) {
+  this._txDepth = outerDepth
+  await this.restore(before)
+  throw e
+ }
+ this._txDepth = outerDepth
+ if (this._txDepth === 0) {
+  // commit: restore-on-error safety + single persist
+  try {
+   await this.persist()
+  } catch (e) {
+   await this.restore(before)
+   throw e
+  }
+ }
+ return result
+ }
+
  collection(name) {
- if (!this.data[name]) this.data[name] = {}
- const bucket = this.data[name]
+ // read paths never mutate state; `set` creates the bucket on demand.
  const self = this
+ function bucket() { return self.data[name] || {} }
  function makeDocRef(id) {
  const docId = id ?? `auto-${++self.seq}`
  return {
  id: docId,
  async get() {
- const d = bucket[docId]
+ const d = bucket()[docId]
  return { id: docId, exists: d !== undefined, data: () => clone(d) }
  },
  async set(data) {
- bucket[docId] = clone(data)
+ if (!self.data[name]) self.data[name] = {}
+ self.data[name][docId] = clone(data)
  await self.persist()
  },
  }
@@ -61,7 +117,7 @@ export class LocalFirestore {
  return makeQuery([...filters, { field, value }])
  },
  async get() {
- const docs = Object.entries(bucket)
+ const docs = Object.entries(bucket())
  .filter(([, d]) => filters.every((f) => d?.[f.field] === f.value))
  .map(([id, d]) => ({ id, exists: true, data: () => clone(d) }))
  return { docs, size: docs.length, empty: docs.length === 0 }

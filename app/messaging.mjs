@@ -1,4 +1,5 @@
-// Parent communication + teacher↔teacher messaging. Local-first; no external send.
+// Parent communication + teacher↔teacher messaging. Local-first; no external send. safeDocId; no `__proto__`.
+import { safeDocId } from './referential-integrity.mjs';
 export const MESSAGE_KINDS = ['parent', 'teacher']; // 'parent' = school↔parent, 'teacher' = teacher↔teacher
 
 export function createMessage(input = {}) {
@@ -9,11 +10,11 @@ export function createMessage(input = {}) {
  if (!body) throw new Error('invalid-argument: body required')
  const kind = input.kind === 'teacher' ? 'teacher' : 'parent'
  return {
- message_id: String(input.message_id ?? `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+ message_id: safeDocId(input.message_id ?? `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
  from, to, body, kind,
  subject: typeof input.subject === 'string' ? input.subject : '',
  created_at: typeof input.created_at === 'string' && input.created_at ? input.created_at : new Date().toISOString(),
- student_id: typeof input.student_id === 'string' ? input.student_id : null, // for parent comms about a child
+ student_id: typeof input.student_id === 'string' && input.student_id.trim() !== '' ? safeDocId(input.student_id) : null, // for parent comms about a child; no `__proto__`
  read: false,
  }
 }
