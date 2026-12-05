@@ -118,3 +118,8 @@ fieldset legend { font-weight: 650; color: var(--navy); padding: 0 6px; }
 [role="status"], [aria-live] { min-height: 1.4em; }
 /* ensure 44px min targets on checkboxes in forms */
 .inline-form input[type="checkbox"] { min-width: 24px; min-height: 24px; }
+
+/* Scan tab */
+#scanReviewBody tr.needs-review td { background: #fff3cd; color: #7a4b00; }
+#questionMissBody tr.miss-worst td { background: #fde2e2; color: #8a1c1c; font-weight: 600; }
+.scan-note { margin-top: 8px; }

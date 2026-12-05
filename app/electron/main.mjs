@@ -12,6 +12,8 @@ import { gradesToCsv, gradesToXlsx } from '../gradebook-export.mjs';
 import { buildPortal } from '../portals.mjs';
 import { importSpreadsheetAtomic } from '../data-import.mjs';
 import { buildReportCard, reportCardToCsv } from '../report-card.mjs';
+import { importPedalionWorksheets, listWorksheets, listQuestionResults, recordQuestionResults, getWorksheet } from '../../sms/worksheet-store.mjs';
+import { questionMissStats } from '../analytics.mjs';
 import { calculatePay, payStub, payrollToCsv } from '../payroll.mjs';
 import { checkIn, checkOut, staffHours, filterAttendance } from '../staff-attendance.mjs';
 import { attendanceFromScan, rosterAttendance } from '../attendance-writes.mjs';
@@ -68,8 +70,10 @@ async function init() {
  db = await createLocalFirestore(dataFile());
  store = createGradeStore({ db, now: () => new Date().toISOString() });
 
- // Deny all permission requests (no camera/mic/geolocation/notifications).
- session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+ // Deny all permission requests except camera/media for local Scan tab OMR.
+ session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
+  cb(permission === 'media');
+ });
 
  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
 
@@ -704,9 +708,10 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  const school_id = typeof args.school_id === 'string' ? args.school_id : '';
  const teacher_id = typeof args.teacher_id === 'string' ? args.teacher_id : '';
  const student_id = typeof args.student_id === 'string' ? args.student_id : '';
+ const worksheet_id = typeof args.worksheet_id === 'string' ? args.worksheet_id : '';
  const classIds = Array.isArray(args.class_ids) ? args.class_ids.map(String) : [];
- const [classes, students, teachers, grades, attendance] = await Promise.all([
-  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'),
+ const [classes, students, teachers, grades, attendance, questionRows] = await Promise.all([
+  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('question_results'),
  ]);
  const scopedGrades = (grades || []).filter((g) => {
   if (teacher_id && (g.teacher_id || '') !== teacher_id) return false;
@@ -721,8 +726,57 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  const staffing = staffingRatio(students, teachers, { school_id: school_id || undefined });
  const cohort = cohortAverage(scopedGrades, { subject_id, term, class_ids: classIds });
  const percentile = studentPercentile(scopedGrades, { student_id, subject_id, term, class_ids: classIds });
- return { staffingRatio: staffing, cohortAverage: cohort, studentPercentile: percentile, attendanceByClass, classes: classes.length, gradeCount: scopedGrades.length };
+ const missStats = worksheet_id ? questionMissStats(questionRows || [], { worksheet_id }) : [];
+ return scrubFinance({ staffingRatio: staffing, cohortAverage: cohort, studentPercentile: percentile, attendanceByClass, classes: classes.length, gradeCount: scopedGrades.length, questionMissStats: missStats, worksheet_id });
 });
+
+ ipcMain.handle('sms:getWorksheets', async () => {
+  if (!can(ACTOR, 'grade.read', { type: 'worksheet' })) throw new Error('permission-denied: server-side admin required');
+  return scrubFinance({ worksheets: await listWorksheets(db) });
+ });
+
+ ipcMain.handle('sms:getQuestionResults', async (_e, args = {}) => {
+  if (!can(ACTOR, 'grade.read', { type: 'question_result' })) throw new Error('permission-denied: server-side admin required');
+  const worksheet_id = typeof args.worksheet_id === 'string' ? args.worksheet_id : '';
+  return scrubFinance({ question_results: await listQuestionResults(db, { worksheet_id }) });
+ });
+
+ ipcMain.handle('sms:recordQuestionResults', async (_e, data = {}) => {
+  if (!can(ACTOR, 'grade.submit', { type: 'question_result' })) throw new Error('permission-denied: server-side admin required');
+  const worksheet_id = typeof data.worksheet_id === 'string' ? data.worksheet_id : '';
+  const student_id = typeof data.student_id === 'string' ? data.student_id.trim() : '';
+  const ws = await getWorksheet(db, worksheet_id);
+  if (!ws) throw new Error('invalid-argument: worksheet not found');
+  if (!student_id) throw new Error('invalid-argument: student_id required');
+  const rows = Array.isArray(data.results) ? data.results : [];
+  if (rows.length === 0) throw new Error('invalid-argument: results required');
+  const subject_id = typeof data.subject_id === 'string' ? data.subject_id : (ws.subject_id || '');
+  const term = typeof data.term === 'string' ? data.term : '';
+  const records = rows.map((r) => ({
+    worksheet_id,
+    student_id,
+    question_id: String(r.question_id || ''),
+    correct: r.correct === true,
+    points_awarded: Number(r.points_awarded),
+    points_possible: Number(r.points_possible),
+    response: r.response == null ? '' : String(r.response),
+    subject_id,
+    term,
+  }));
+  return scrubFinance(await recordQuestionResults(db, records, { now: () => new Date().toISOString(), graded_by: ACTOR.uid }));
+ });
+
+ ipcMain.handle('sms:importWorksheets', async () => {
+  if (!can(ACTOR, 'admin', { type: 'import' })) throw new Error('permission-denied: server-side admin required');
+  const aRes = await dialog.showOpenDialog(mainWindow, { title: 'Import Pedalion assignments JSON', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
+  if (aRes.canceled || !aRes.filePaths?.[0]) return { canceled: true };
+  const kRes = await dialog.showOpenDialog(mainWindow, { title: 'Import Pedalion answer keys JSON', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
+  if (kRes.canceled || !kRes.filePaths?.[0]) return { canceled: true };
+  const assignments = JSON.parse(await fs.promises.readFile(aRes.filePaths[0], 'utf8'));
+  const answerKeys = JSON.parse(await fs.promises.readFile(kRes.filePaths[0], 'utf8'));
+  const result = await importPedalionWorksheets(db, { assignments, answerKeys, source: 'pedalion', now: () => new Date().toISOString(), created_by: ACTOR.uid });
+  return scrubFinance({ canceled: false, ...result, imported_from: { assignments: aRes.filePaths[0].split(/[\\/]/).pop(), answer_keys: kRes.filePaths[0].split(/[\\/]/).pop() } });
+ });
 }
 
 app.whenReady().then(async () => { await init(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) init(); }); });

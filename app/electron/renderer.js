@@ -1,7 +1,7 @@
 // Renderer UI for Pacific Atlantic School Management System.
 // Vanilla JS; no framework; escapes all inserted HTML; talks to main ONLY via window.sms (preload); no node access; no secrets.
-/* Vanilla, no frameworks. Escape everything inserted. */
-'use strict';
+import { readBubbleSheetMedia } from '../scantron/scantron-reader.mjs';
+import { mapScantronReadingToQuestion } from '../scantron/scantron-review.mjs';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -10,7 +10,8 @@ function escapeHtml(v) {
  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-let state = { classes: [], students: [], teachers: [], grades: [], counts: {} };
+let state = { classes: [], students: [], teachers: [], grades: [], counts: {}, worksheets: [] };
+let scanState = { worksheet: null, review: [], worksheets: [] };
 
 async function refresh() {
  try {
@@ -23,6 +24,7 @@ async function refresh() {
  renderAttendance();
  fillGradeSelects();
  fillAttendanceModeStaff();
+ fillScanRoster();
  } catch (e) { showError(e); }
 }
 
@@ -261,6 +263,7 @@ async function refreshVendors() {
 
 // ---- Task 7: Analytics tab: cohort averages, ranks, attendance, staffing (server-side via sms:getAnalytics; role-scoped; no names in rank views) ----
 async function refreshAnalytics() {
+ try { await refreshAnalyticsWorksheets(); } catch (e) { /* ignore */ }
  const msg = document.querySelector('#analyticsMsg');
  const body = document.querySelector('#analyticsBody');
  try {
@@ -320,7 +323,7 @@ document.addEventListener('click', async (ev) => {
 });
 
 // tab hooks for messages/finance/analytics
-document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); if(b.dataset.tab==='analytics') refreshAnalytics(); }));
+document.querySelectorAll('.tab').forEach((b)=>b.addEventListener('click',()=>{ if(b.dataset.tab==='messages') refreshMessages(); if(b.dataset.tab==='finance') refreshFinance(); if(b.dataset.tab==='analytics') { refreshAnalytics(); refreshAnalyticsWorksheets(); } if(b.dataset.tab==='scan') { refreshScanWorksheets(); fillScanRoster(); } }));
 
 const attForm = document.querySelector('#attendanceForm');
 if (attForm) attForm.addEventListener('submit', async (e) => {
@@ -350,6 +353,186 @@ document.querySelector('#ioImport')?.addEventListener('click', async () => { try
 document.querySelector('#ioExport')?.addEventListener('click', async () => { try { const r=await window.sms.exportData({type: ioType()}); ioMsg(r.canceled?'canceled':`Exported ${r.count} (${r.type}).`); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
 document.querySelector('#ioBackup')?.addEventListener('click', async () => { try { const r=await window.sms.exportBackup(); ioMsg(r.canceled?'canceled':'Backup saved.'); } catch(e){ ioMsg('Error: '+(e?.message||e)); } });
 
+
+/** ---------- Scan tab (local OMR, roster-first, teacher-confirmed) ---------- */
+function scanMsg(m) { const el = document.querySelector('#scanMsg'); if (el) el.textContent = m; }
+
+function fillScanRoster() {
+  const classes = state.classes || [];
+  const students = state.students || [];
+  const classSel = document.querySelector('#scanClass');
+  const stuSel = document.querySelector('#scanStudent');
+  if (!classSel || !stuSel) return;
+  classSel.innerHTML = classes.map((c) => '<option value="' + escapeHtml(c.class_id ?? c.id) + '">' + escapeHtml(c.name || c.class_id || c.id) + '</option>').join('');
+  const sync = () => {
+    const cid = classSel.value;
+    const cls = classes.find((c) => String(c.class_id ?? c.id) === String(cid));
+    const ids = Array.isArray(cls?.student_ids) ? cls.student_ids : students.map((s) => s.student_id ?? s.id);
+    const opts = ids.map((id) => {
+      const st = students.find((s) => String(s.student_id ?? s.id) === String(id));
+      const name = st ? (st.name || st.student_id || st.id) : id;
+      return '<option value="' + escapeHtml(id) + '">' + escapeHtml(name) + ' (' + escapeHtml(id) + ')</option>';
+    });
+    stuSel.innerHTML = opts.join('') || '<option value="">No roster students</option>';
+  };
+  classSel.onchange = sync;
+  sync();
+}
+
+async function refreshScanWorksheets() {
+  try {
+    const r = await window.sms.getWorksheets();
+    scanState.worksheets = (r && r.worksheets) || [];
+    const sel = document.querySelector('#scanWorksheet');
+    if (!sel) return;
+    sel.innerHTML = scanState.worksheets.map((w) =>
+      '<option value="' + escapeHtml(w.worksheet_id) + '">' + escapeHtml(w.worksheet_id) + ' — ' + escapeHtml(w.grade || '') + ' ' + escapeHtml(w.topic || '') + '</option>'
+    ).join('') || '<option value="">No worksheets (import first)</option>';
+    const subj = document.querySelector('#scanSubject');
+    const w0 = scanState.worksheets[0];
+    if (subj && w0 && !subj.value) subj.value = w0.subject_id || 'english';
+  } catch (e) { scanMsg('Error: ' + (e?.message || e)); }
+}
+
+function renderScanReview() {
+  const body = document.querySelector('#scanReviewBody');
+  const review = scanState.review || [];
+  if (body) body.innerHTML = review.map((r) => '<tr class="' + (r.needsReview ? 'needs-review' : '') + '">'
+    + '<td>' + escapeHtml(r.question_id) + '</td>'
+    + '<td>' + escapeHtml(r.detected || r.studentBubble || '') + '</td>'
+    + '<td>' + escapeHtml(r.keyBubble || '') + '</td>'
+    + '<td>' + (r.correct ? 'yes' : 'no') + '</td>'
+    + '<td>' + escapeHtml(r.points) + '/' + escapeHtml(r.pointsPossible) + '</td>'
+    + '<td>' + (r.needsReview ? 'YES - review' : 'ok') + '</td>'
+    + '</tr>').join('') || '<tr><td colspan="6" class="muted">No scan yet.</td></tr>';
+  const btn = document.querySelector('#scanConfirm');
+  const blocked = review.length === 0 || review.some((r) => r.needsReview || r.studentBubble === '__unreviewed__');
+  if (btn) btn.disabled = blocked;
+  return { blocked };
+}
+
+async function readScanSheet() {
+  try {
+    const wid = (document.querySelector('#scanWorksheet')?.value || '').trim();
+    const ws = (scanState.worksheets || []).find((w) => String(w.worksheet_id) === wid);
+    if (!ws) { scanMsg('Select a worksheet first.'); return; }
+    const img = document.querySelector('#scanImage')?.files?.[0];
+    const vid = document.querySelector('#scanVideo')?.files?.[0];
+    const file = img || vid;
+    if (!file) { scanMsg('Choose a captured image or video.'); return; }
+    scanMsg('Reading sheet locally…');
+    const questionIds = Array.isArray(ws.question_ids) && ws.question_ids.length ? ws.question_ids : Object.keys(ws.questions || {});
+    const readings = await readBubbleSheetMedia(file, questionIds);
+    const answerKey = ws.answer_key || {};
+    const pts = ws.points_per_question || {};
+    scanState.worksheet = ws;
+    scanState.review = questionIds.map((qid) => {
+      const reading = readings[qid] || { status: 'uncertain', bubble: null, confidence: 0 };
+      const keyEntry = answerKey[qid] || {};
+      const keyBubble = String(keyEntry.bubble || (/^[A-E]$/i.test(String(keyEntry.answer||'')) ? String(keyEntry.answer).toUpperCase() : '')).trim();
+      const possible = Number(pts[qid] ?? keyEntry.points ?? 20);
+      const qType = String((ws.questions || {})[qid]?.type || '');
+      const isMcq = qType === 'multiple_choice' || !!keyBubble;
+      if (!isMcq) {
+        return {
+          question_id: qid,
+          pointsPossible: possible,
+          detected: reading.bubble || '',
+          correct: false,
+          points: 0,
+          comment: 'Manual review required (non-bubble question).',
+          studentBubble: '__unreviewed__',
+          keyBubble,
+          needsReview: true,
+          detectionStatus: reading.status || 'manual',
+          detectionConfidence: Number.isFinite(reading?.confidence) ? reading.confidence : 0,
+        };
+      }
+      const mapped = mapScantronReadingToQuestion(reading, keyBubble, possible);
+      return { question_id: qid, pointsPossible: possible, detected: mapped.studentBubble, ...mapped };
+    });
+    renderScanReview();
+    scanMsg('Local read complete. Review any uncertain marks, then confirm.');
+  } catch (e) { scanMsg('Error: ' + (e?.message || e)); console.error(e); }
+}
+
+async function confirmScan() {
+  try {
+    const class_id = (document.querySelector('#scanClass')?.value || '').trim();
+    const student_id = (document.querySelector('#scanStudent')?.value || '').trim();
+    const wid = (document.querySelector('#scanWorksheet')?.value || '').trim();
+    const subject_id = (document.querySelector('#scanSubject')?.value || 'english').trim();
+    const term = (document.querySelector('#scanTerm')?.value || '').trim();
+    const ws = (scanState.worksheets || []).find((w) => String(w.worksheet_id) === wid) || scanState.worksheet;
+    const review = scanState.review || [];
+    if (!class_id) { scanMsg('Select a class.'); return; }
+    if (!student_id) { scanMsg('Select a roster student.'); return; }
+    if (!ws) { scanMsg('Select a worksheet.'); return; }
+    if (review.length === 0) { scanMsg('Read a sheet before confirming.'); return; }
+    if (review.some((r) => r.needsReview || r.studentBubble === '__unreviewed__')) { scanMsg('Blocked: review uncertain marks before confirming.'); return; }
+    const total = review.reduce((s,r)=>s+Number(r.pointsPossible||0),0);
+    const earned = review.reduce((s,r)=>s+Number(r.points||0),0);
+    const score_percent = total > 0 ? (earned / total) * 100 : 0;
+    // Single grading authority: PASMS re-derives letter/passed/level from score_percent.
+    await window.sms.submitGrade({ student_id, class_id, score_percent, subject_id, term });
+    await window.sms.recordQuestionResults({
+      worksheet_id: ws.worksheet_id, student_id, subject_id, term,
+      results: review.map((r) => ({ question_id: r.question_id, correct: r.correct === true, points_awarded: Number(r.points||0), points_possible: Number(r.pointsPossible||0), response: r.studentBubble || '' })),
+    });
+    scanMsg('Saved: grade submitted via PASMS authority + question results recorded for worksheet ' + ws.worksheet_id + '.');
+    await refresh();
+  } catch (e) { scanMsg('Error: ' + (e?.message || e)); console.error(e); }
+}
+
+async function importScanWorksheets() {
+  try {
+    scanMsg('Select Pedalion assignments JSON, then answer keys JSON…');
+    const r = await window.sms.importWorksheets();
+    if (r && r.canceled) { scanMsg('Import canceled.'); return; }
+    scanMsg('Imported ' + (r?.imported ?? 0) + ' worksheet(s), skipped ' + (r?.skipped ?? 0) + '.');
+    await refreshScanWorksheets();
+    await refreshAnalyticsWorksheets();
+  } catch (e) { scanMsg('Error: ' + (e?.message || e)); }
+}
+
+async function refreshAnalyticsWorksheets() {
+  try {
+    const r = await window.sms.getWorksheets();
+    const list = (r && r.worksheets) || [];
+    state.worksheets = list;
+    const sel = document.querySelector('#analyticsWorksheet');
+    if (sel) sel.innerHTML = '<option value="">(select worksheet)</option>' + list.map((w) => '<option value="' + escapeHtml(w.worksheet_id) + '">' + escapeHtml(w.worksheet_id) + ' — ' + escapeHtml(w.topic || '') + '</option>').join('');
+  } catch (e) { /* non-fatal */ }
+}
+
+async function refreshMissStats() {
+  try {
+    const worksheet_id = (document.querySelector('#analyticsWorksheet')?.value || '').trim();
+    const body = document.querySelector('#questionMissBody');
+    if (!worksheet_id) { if (body) body.innerHTML = '<tr><td colspan="4" class="muted">Select a worksheet.</td></tr>'; return; }
+    const r = await window.sms.getQuestionResults({ worksheet_id });
+    const rows = (r && r.question_results) || [];
+    // aggregate client-side as fallback (server also returns via getAnalytics)
+    const byQ = new Map();
+    for (const row of rows) {
+      const q = String(row.question_id||''); if (!q) continue;
+      if (!byQ.has(q)) byQ.set(q, new Map());
+      byQ.get(q).set(String(row.student_id||''), row.correct === true);
+    }
+    const stats = [...byQ.entries()].map(([question_id, byS]) => {
+      const total_count = byS.size; let missed_count = 0; for (const ok of byS.values()) if (!ok) missed_count++;
+      return { question_id, missed_count, total_count, miss_rate: total_count ? Math.round((missed_count/total_count)*10000)/100 : 0 };
+    }).sort((a,b)=>b.miss_rate-a.miss_rate || a.question_id.localeCompare(b.question_id, undefined, {numeric:true}));
+    const worst = stats.length ? stats[0].miss_rate : null;
+    if (body) body.innerHTML = stats.map((s) => '<tr class="' + (s.miss_rate===worst && worst>0 ? 'miss-worst' : '') + '"><td>' + escapeHtml(s.question_id) + '</td><td>' + escapeHtml(s.missed_count) + '</td><td>' + escapeHtml(s.total_count) + '</td><td>' + escapeHtml(s.miss_rate) + '%</td></tr>').join('') || '<tr><td colspan="4" class="muted">No question results for this worksheet yet.</td></tr>';
+  } catch (e) { const body = document.querySelector('#questionMissBody'); if (body) body.innerHTML = '<tr><td colspan="4" class="muted">Error loading miss stats.</td></tr>'; console.error(e); }
+}
+
+document.querySelector('#scanLoad')?.addEventListener('click', refreshScanWorksheets);
+document.querySelector('#scanImportWorksheets')?.addEventListener('click', importScanWorksheets);
+document.querySelector('#scanRead')?.addEventListener('click', readScanSheet);
+document.querySelector('#scanConfirm')?.addEventListener('click', confirmScan);
+document.querySelector('#loadMissStats')?.addEventListener('click', refreshMissStats);
 if (window.sms?.onError) window.sms.onError((err) => console.error('main error', err));
 
 refresh();

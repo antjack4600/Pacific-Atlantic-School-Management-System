@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pacific Atlantic School Management System</title>
 <!-- no remote content; CSP locked down -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,6 +28,7 @@
  <button class="tab" data-tab="attendance">Attendance</button>
  <button class="tab" data-tab="grades">Grades</button>
  <button class="tab" data-tab="gradebook">Gradebook</button>
+ <button class="tab" data-tab="scan">Scan</button>
  <button class="tab" data-tab="portal">Portal</button>
  <button class="tab" data-tab="messages">Messages</button>
  <button class="tab" data-tab="onboarding">Onboarding</button>
@@ -127,6 +128,28 @@
  <p class="inline-form"><button type="button" id="exportCsv">Export CSV</button> <button type="button" id="exportXlsx">Export XLSX</button></p>
  <p class="muted">Spreadsheet-compatible (Excel / Google Sheets / LibreOffice); flat scalar cells.</p>
  <div class="table-wrap"><table class="table"><caption>Grades</caption><thead><tr><th>Student</th><th>Subject</th><th>%</th><th>Letter</th><th>Passed</th><th>Term</th><th>When</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
+ </section>
+
+ <section id="scan" class="panel" hidden aria-labelledby="scan-h">
+ <h2 id="scan-h">Scan worksheet (local OMR)</h2>
+ <p class="muted">Roster-first scan. Pick class/student + worksheet, read a printed Skorz bubble sheet locally (photo/video), review uncertain marks, then confirm. Confirm saves the grade through PASMS grading authority and records per-question results. No cloud, no auto-confirm.</p>
+ <div class="grid2">
+  <label>Class <select id="scanClass"></select></label>
+  <label>Student (roster) <select id="scanStudent"></select></label>
+  <label>Worksheet (ID) <select id="scanWorksheet"></select></label>
+  <label>Subject ID <input id="scanSubject" placeholder="english" /></label>
+  <label>Term <input id="scanTerm" placeholder="T1" /></label>
+  <label>Captured image <input id="scanImage" type="file" accept="image/*" /></label>
+  <label>Captured video <input id="scanVideo" type="file" accept="video/*" /></label>
+ </div>
+ <div class="actions">
+  <button id="scanLoad" type="button">Load worksheets</button>
+  <button id="scanImportWorksheets" type="button">Import Pedalion worksheets</button>
+  <button id="scanRead" type="button">Read sheet (local)</button>
+  <button id="scanConfirm" type="button" class="primary">Confirm &amp; save grade</button>
+ </div>
+ <p id="scanMsg" class="muted" role="status" aria-live="polite"></p>
+ <div class="table-wrap"><table class="table"><caption>Scan review</caption><thead><tr><th>Q</th><th>Detected</th><th>Key</th><th>Correct</th><th>Points</th><th>Needs review</th></tr></thead><tbody id="scanReviewBody"></tbody></table></div>
  </section>
  <section id="portal" class="panel" hidden aria-labelledby="portal-h">
  <h2 id="portal-h">Portal</h2>
@@ -332,12 +355,19 @@
  <h2 id="analytics-h">Analytics</h2>
  <p class="muted">School data analytics — cohort averages, ranks, attendance, staffing. Computed server-side via <code>sms:getAnalytics</code>; role-scoped (teacher / student / parent / admin); no names in rank views; no payment; no tax; no real-auth claim.</p>
  <div class="table-wrap"><table class="table"><caption>Analytics</caption><tbody id="analyticsBody"></tbody></table></div>
+ <h3>Question miss stats (per worksheet)</h3>
+ <p class="muted">Shows how many students missed each question for a selected worksheet. Aggregate only (no student names).</p>
+ <div class="actions">
+  <label>Worksheet <select id="analyticsWorksheet"></select></label>
+  <button id="loadMissStats" type="button">Load miss stats</button>
+ </div>
+ <div class="table-wrap"><table class="table"><caption>Question miss stats</caption><thead><tr><th>Question</th><th>Missed</th><th>Total</th><th>Miss rate</th></tr></thead><tbody id="questionMissBody"></tbody></table></div>
  <p id="analyticsMsg" class="muted" role="status" aria-live="polite"></p>
  </section>
 </main>
 
 <footer class="appfoot"><span>Pacific Atlantic School Management System</span> <span class="muted">local · offline · no secrets </span></footer>
 
-<script src="renderer.js"></script>
+<script type="module" src="renderer.js"></script>
 </body>
 </html>
