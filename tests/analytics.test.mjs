@@ -72,3 +72,33 @@ test('staffingRatio computes student/teacher ratio for a school', () => {
 test('staffingRatio returns null when there are no teachers', () => {
   assert.equal(staffingRatio([{ school_id: 'pacific-atlantic', student_id: 's1' }], [], { school_id: 'pacific-atlantic' }), null);
 });
+
+import { questionMissStats } from '../app/analytics.mjs';
+
+test('questionMissStats reports missed_count/total_count/miss_rate per question for a worksheet', () => {
+  const rows = [
+    { worksheet_id: '100001', student_id: 's1', question_id: 'q1', correct: false },
+    { worksheet_id: '100001', student_id: 's2', question_id: 'q1', correct: true },
+    { worksheet_id: '100001', student_id: 's3', question_id: 'q1', correct: false },
+    { worksheet_id: '100001', student_id: 's1', question_id: 'q2', correct: true },
+    { worksheet_id: '100001', student_id: 's2', question_id: 'q2', correct: true },
+    { worksheet_id: '100001', student_id: 's3', question_id: 'q2', correct: false },
+    { worksheet_id: '999999', student_id: 's1', question_id: 'q1', correct: false }, // other worksheet ignored
+  ];
+  const stats = questionMissStats(rows, { worksheet_id: '100001' });
+  assert.deepEqual(stats, [
+    { question_id: 'q1', missed_count: 2, total_count: 3, miss_rate: 66.67 },
+    { question_id: 'q2', missed_count: 1, total_count: 3, miss_rate: 33.33 },
+  ]);
+});
+
+test('questionMissStats counts distinct student_id per question and returns [] for empty', () => {
+  const rows = [
+    { worksheet_id: '100001', student_id: 's1', question_id: 'q1', correct: false },
+    { worksheet_id: '100001', student_id: 's1', question_id: 'q1', correct: false }, // duplicate student ignored
+  ];
+  assert.deepEqual(questionMissStats(rows, { worksheet_id: '100001' }), [
+    { question_id: 'q1', missed_count: 1, total_count: 1, miss_rate: 100 },
+  ]);
+  assert.deepEqual(questionMissStats([], { worksheet_id: '100001' }), []);
+});

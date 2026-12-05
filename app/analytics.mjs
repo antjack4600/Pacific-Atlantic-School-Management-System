@@ -61,3 +61,33 @@ export function staffingRatio(students, teachers, { school_id = '' } = {}) {
  if (staff.length === 0) return null;
  return round2(stu.length / staff.length);
 }
+
+/**
+ * Per-question miss stats for a worksheet (no student names).
+ * @param {Array<object>} question_results rows ({worksheet_id, student_id, question_id, correct})
+ * @param {{worksheet_id?: string}} opts
+ * @returns {{question_id:string, missed_count:number, total_count:number, miss_rate:number}[]}
+ */
+export function questionMissStats(question_results, { worksheet_id = '' } = {}) {
+ const rows = (Array.isArray(question_results) ? question_results : [])
+   .filter((r) => r && (!worksheet_id || String(r.worksheet_id) === String(worksheet_id)));
+ const byQ = new Map();
+ for (const r of rows) {
+  const qid = String(r.question_id || '');
+  if (!qid) continue;
+  if (!byQ.has(qid)) byQ.set(qid, new Map()); // student_id -> correct (last write wins)
+  const sid = String(r.student_id || '');
+  if (!sid) continue;
+  byQ.get(qid).set(sid, r.correct === true);
+ }
+ const out = [];
+ for (const [question_id, byStudent] of byQ.entries()) {
+  const total_count = byStudent.size;
+  let missed_count = 0;
+  for (const correct of byStudent.values()) if (!correct) missed_count += 1;
+  const miss_rate = total_count > 0 ? round2((missed_count / total_count) * 100) : 0;
+  out.push({ question_id, missed_count, total_count, miss_rate });
+ }
+ out.sort((a, b) => b.miss_rate - a.miss_rate || a.question_id.localeCompare(b.question_id, undefined, { numeric: true }));
+ return out;
+}
