@@ -92,39 +92,60 @@ function keyQuestions(entry) {
   return {};
 }
 
+function gradeOrder(grade) {
+  const g = String(grade || '').trim().toLowerCase();
+  if (g === 'pre-k' || g === 'prek' || g === 'pre k') return 0;
+  const m = g.match(/(\d+)/);
+  return m ? Number(m[1]) : 999;
+}
+
 export async function importPedalionWorksheets(db, { assignments, answerKeys, source = 'pedalion', now = () => new Date().toISOString(), created_by = 'admin' } = {}) {
   const items = Array.isArray(assignments?.items) ? assignments.items : (Array.isArray(assignments) ? assignments : []);
   const keys = Array.isArray(answerKeys?.items) ? answerKeys.items : (Array.isArray(answerKeys) ? answerKeys : []);
+  // Deterministic unique 6-digit IDs for the 110-worksheet Pedalion set:
+  // sort by (grade order, assignment_number, filename) then assign 100001..100110.
+  const ordered = items.map((a, idx) => ({ a, idx })).sort((x, y) => {
+    const ga = gradeOrder(x.a.grade), gb = gradeOrder(y.a.grade);
+    if (ga !== gb) return ga - gb;
+    const na = Number(x.a.assignment_number) || 0, nb = Number(y.a.assignment_number) || 0;
+    if (na !== nb) return na - nb;
+    return String(x.a.filename || '').localeCompare(String(y.a.filename || '')) || (x.idx - y.idx);
+  });
   const keyByName = new Map();
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
     const rawName = String(k.worksheet || k.filename || '');
     const name = rawName.replace(/_Answer(\.[a-z0-9]+)?$/i, '').replace(/\.[a-z0-9]+$/i, '');
+    const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     if (rawName) keyByName.set(rawName, keyQuestions(k));
     if (name) keyByName.set(name, keyQuestions(k));
-    const num = Number(k.assignment_number);
-    if (Number.isFinite(num)) keyByName.set(`num:${Math.trunc(num)}`, keyQuestions(k));
+    const combo = `g:${norm(k.grade)}|n:${Number(k.assignment_number) || 0}|t:${norm(k.topic)}`;
+    keyByName.set(combo, keyQuestions(k));
     keyByName.set(`idx:${i}`, keyQuestions(k));
   }
   let imported = 0;
   let skipped = 0;
   const errors = [];
   const worksheets = [];
-  for (let idx = 0; idx < items.length; idx++) {
-    const a = items[idx];
+  for (let pos = 0; pos < ordered.length; pos++) {
+    const { a, idx } = ordered[pos];
     const n = Number(a.assignment_number);
     if (!Number.isFinite(n) || n <= 0) { errors.push({ assignment_number: a?.assignment_number, message: 'invalid assignment_number' }); continue; }
-    const worksheet_id = String(100000 + Math.trunc(n)).padStart(6, '0'); // seeds 100001..
+    // Deterministic unique 6-digit IDs: sorted by (grade, assignment_number, filename) => 100001..n.
+    // This keeps the real 110-worksheet Pedalion set stable as 100001-100110.
+    const worksheet_id = String(100001 + pos).padStart(6, '0');
     if (!isValidWorksheetId(worksheet_id)) { errors.push({ assignment_number: a?.assignment_number, message: 'worksheet_id out of range' }); continue; }
     const questions = a.questions && typeof a.questions === 'object' ? a.questions : {};
     const question_ids = qids(questions);
     const rawName = String(a.filename || '');
     const baseName = rawName.replace(/\.[a-z0-9]+$/i, '');
-    const answers = keyByName.get(rawName) || keyByName.get(baseName) || keyByName.get(`num:${Math.trunc(n)}`) || keyByName.get(`idx:${idx}`) || {};
+    const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const combo = `g:${norm(a.grade)}|n:${Math.trunc(n)}|t:${norm(a.topic)}`;
+    const answers = keyByName.get(rawName) || keyByName.get(baseName) || keyByName.get(combo) || keyByName.get(`idx:${idx}`) || {};
     const answer_key = Object.fromEntries(question_ids.map((qid) => [qid, answerToKey(answers[qid]?.answer ?? answers[qid], answers[qid])]));
     const points_per_question = Object.fromEntries(question_ids.map((qid) => [qid, Number(answer_key[qid]?.points ?? 20)]));
     const total_points = question_ids.reduce((s, q) => s + Number(points_per_question[q] || 0), 0);
-    const ws = { worksheet_id, source, grade: String(a.grade || ''), subject_id: 'english', topic: String(a.topic || ''), question_ids, questions, answer_key, points_per_question, total_points, created_at: now(), created_by };
+    const ws = { worksheet_id, source, grade: String(a.grade || ''), subject_id: 'english', topic: String(a.topic || ''), assignment_number: Math.trunc(n), source_filename: rawName, question_ids, questions, answer_key, points_per_question, total_points, created_at: now(), created_by };
     const res = await putWorksheet(db, ws, { now, created_by });
     if (res.created) { imported++; worksheets.push(res.worksheet); } else { skipped++; }
   }
