@@ -41,7 +41,9 @@ function dataFile() {
 }
 
 function logoPath() {
- const candidates = ['logo.svg', 'logo.png', 'logo.icns', 'logo.ico', 'logo.jpeg', 'logo.jpg'];
+ const canonical = path.join(app.getAppPath(), 'assets', 'logo.svg');
+ if (fs.existsSync(canonical)) return canonical;
+ const candidates = ['logo.png', 'logo.icns', 'logo.ico', 'logo.jpeg', 'logo.jpg'];
  for (const c of candidates) {
  const p = path.join(app.getAppPath(), 'assets', c);
  if (fs.existsSync(p)) return p;

@@ -33,7 +33,7 @@
  "AppImage"
  ],
  "category": "Education",
- "icon": "assets/icon.png",
+ "icon": "assets/logo.svg",
  "syncDesktopName": true
  },
  "win": {
@@ -46,7 +46,7 @@
  "dmg"
  ]
  },
- "icon": "assets/icon.png"
+ "icon": "assets/logo.svg"
  },
  "desktopName": "pacific-atlantic-school-management-system",
  "dependencies": {

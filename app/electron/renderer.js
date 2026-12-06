@@ -508,5 +508,4 @@ document.querySelector('#staffBackup')?.addEventListener('click', async () => {
   catch (err) { staffImportMsg('Error: ' + (err?.message || err)); }
 });
 
-// CSP-safe: hide logo if it fails to load (no inline event handler; script-src 'self').
-document.querySelector('#logo')?.addEventListener('error', function () { this.style.display = 'none'; });
+// Canonical company logo remains visible; no hide-on-error fallback.

@@ -21,7 +21,7 @@ img, svg { max-width: 100%; height: auto; }
 /* App bar */
 .appbar { display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: linear-gradient(180deg, var(--navy), var(--navy-2)); color: #fff; box-shadow: var(--shadow); }
 .appbar h1 { font-size: 1.05rem; margin: 0; letter-spacing: .01em; font-weight: 650; }
-.logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px; }
+.logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px; flex-shrink: 0; }
 .appbar::after { content: ""; }
 
 /* Tabs */
