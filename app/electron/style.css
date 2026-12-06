@@ -62,11 +62,14 @@ button:active { transform: translateY(1px); }
 .attendance-mode { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .attendance-mode .att-mode-label { color: #fff; font-weight: 650; font-size: .9rem; }
 .attendance-mode select { background: var(--navy-2); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 8px 10px; min-height: 44px; font: inherit; }
-.attendance-mode button.attendance-mode-toggle { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: 8px 18px; font-weight: 650; min-height: 44px; font: inherit; transition: background .15s, border-color .15s; }
-.attendance-mode button.attendance-mode-toggle:hover { background: rgba(255,255,255,.2); }
-.attendance-mode button.attendance-mode-toggle.on { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
+.attendance-mode-toggle { background: var(--surface-2); border: 2px solid var(--border-strong); color: var(--ink); border-radius: 999px; padding: 8px 18px; font-weight: 650; min-height: 44px; font: inherit; transition: background .15s, border-color .15s; }
+.attendance-mode-toggle:hover { border-color: var(--navy); }
+.attendance-mode-toggle.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.attendance-mode-toggle[aria-pressed="true"]::before { content: "✓ "; }
 .attendance-mode .attendance-mode-state { color: #fff; font-weight: 700; min-width: 92px; }
-.take-attendance-btn { background: linear-gradient(180deg, var(--gold), #B7901F); color: var(--navy-2); border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 650; cursor: pointer; min-height: 40px; font: inherit; }
+.attendance-mode-state { font-weight: 700; }
+.take-attendance-btn { background: var(--surface); color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; padding: 10px 14px; font-weight: 650; cursor: pointer; min-height: 44px; font: inherit; box-shadow: var(--shadow); }
+.take-attendance-btn:hover { background: var(--surface-2); border-color: var(--gold); }
 
 /* Tables */
 .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -118,3 +121,11 @@ fieldset legend { font-weight: 650; color: var(--navy); padding: 0 6px; }
 [role="status"], [aria-live] { min-height: 1.4em; }
 /* ensure 44px min targets on checkboxes in forms */
 .inline-form input[type="checkbox"] { min-width: 24px; min-height: 24px; }
+
+/* Attendance state in forced-colors mode: retain system-keyword contrast; state also has text. */
+@media (forced-colors: active) {
+ .attendance-mode-toggle { background: ButtonFace; color: ButtonText; border: 2px solid ButtonText; }
+ .attendance-mode-toggle.on { background: Highlight; color: HighlightText; border-color: Highlight; }
+ .take-attendance-btn { background: Canvas; color: CanvasText; border-color: ButtonText; }
+ .logo { background: Canvas; border: 1px solid CanvasText; }
+}

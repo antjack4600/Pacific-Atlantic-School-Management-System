@@ -73,7 +73,7 @@ function renderClassAttendance() {
  if (!host) return;
  host.innerHTML = (state.classes || []).map((c) => {
   const roster = Array.isArray(c.student_ids) ? c.student_ids : [];
-  return `<button type="button" class="take-attendance-btn" data-class-id="${escapeHtml(c.class_id ?? c.id ?? '')}">Attendance — ${escapeHtml(c.name ?? c.class_id ?? '')} (${roster.length} student${roster.length === 1 ? '' : 's'}: check all present)</button>`;
+  return `<button type="button" class="take-attendance-btn" data-class-id="${escapeHtml(c.class_id ?? c.id ?? '')}">Mark all present — ${escapeHtml(c.name ?? c.class_id ?? '')} (${roster.length} student${roster.length === 1 ? '' : 's'})</button>`;
  }).join('') || `<p class="muted">No classes yet.</p>`;
 }
 
@@ -291,6 +291,7 @@ async function setAttendanceMode(on) {
  attModeOn = res && res.mode ? String(res.mode) === 'present' : !!on;
  if (attModeState) attModeState.textContent = attModeOn ? 'Present' : 'Not present';
  if (attModeToggle) attModeToggle.classList.toggle('on', attModeOn);
+ if (attModeToggle) attModeToggle.setAttribute('aria-pressed', String(attModeOn));
  return res;
 }
 if (attModeToggle) attModeToggle.addEventListener('click', async () => { await setAttendanceMode(!attModeOn); });
