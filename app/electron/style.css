@@ -191,3 +191,33 @@ fieldset legend { font-weight: 650; color: var(--navy); padding: 0 6px; }
  .swatch[aria-pressed="true"]::before { box-shadow: 0 0 0 3px Highlight; }
  .logo { background: Canvas; border: 1px solid CanvasText; }
 }
+
+/* Analytics Phase A1 — Class Glasses dashboard cloning + PASMS extra stats; responsive + accessible; no invented data. */
+.analytics-panel { max-width: 100%; }
+.analytics-filters { align-items: end; }
+.analytics-filters button[type="reset"] { background: var(--surface-2); color: var(--ink); border: 1px solid var(--border-strong); }
+.dashboard-layout { display: grid; grid-template-columns: minmax(220px,.7fr) minmax(0,1.6fr) minmax(220px,.7fr); gap: 18px; margin: 18px 0; }
+.main-col { min-width: 0; } .side-rail { min-width: 0; }
+.side-rank-card { background: var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:var(--shadow); }
+.side-rank-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; margin-bottom:14px; }
+.side-rank-head h3 { margin:0 0 4px; } .small { font-size:12px; } .muted.small { font-size:12px; }
+.rank-badge { background:linear-gradient(135deg,var(--brand,var(--navy)),color-mix(in srgb,var(--brand,var(--navy)) 60%,#7025ce)); color:white; padding:12px 18px; border-radius:16px; min-width:120px; text-align:center; box-shadow:0 8px 20px color-mix(in srgb,var(--brand,var(--navy)) 25%,transparent); }
+.rank-badge.alt { background:linear-gradient(135deg,#ff851b,#f59e0b); } .rank-badge-label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.05em; opacity:.9; font-weight:700; } .rank-badge-value { display:block; font-size:28px; font-weight:800; margin-top:4px; }
+.rank-grid { display:grid; gap:8px; } .rank-grid.vertical { display:flex; flex-direction:column; gap:6px; }
+.rank-box { border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:8px 10px; display:grid; grid-template-columns:34px 24px 52px 1fr; align-items:center; gap:6px; min-height:44px; }
+.rank-box.selected { border-color:var(--brand,var(--navy)); background:color-mix(in srgb,var(--brand,var(--navy)) 10%,var(--card)); box-shadow:0 0 0 3px color-mix(in srgb,var(--brand,var(--navy)) 20%,transparent); transform:scale(1.02); }
+.rank-box-pos { font-weight:800; color:var(--muted); } .rank-box-star { text-align:center; } .rank-box-pct { font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; } .rank-box-name { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+.rank-legend { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; margin-top:8px; } .rank-legend-center { text-align:center; }
+.student-hero { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:18px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.eyebrow { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; margin:0 0 4px; } .student-title { margin:0; color:var(--navy); font-size:clamp(1.3rem,1rem + 1vw,1.8rem); }
+.hero-pills { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start; } .pill { display:inline-flex; align-items:center; border:1px solid var(--border); border-radius:999px; padding:6px 10px; background:var(--surface-2); color:var(--ink); font-size:12px; font-weight:700; }
+.pill.good,.pill.celebrate { background:color-mix(in srgb,var(--ok) 15%,var(--card)); border-color:color-mix(in srgb,var(--ok) 45%,var(--border)); color:var(--ok); } .pill.bad { background:color-mix(in srgb,var(--fail) 12%,var(--card)); border-color:color-mix(in srgb,var(--fail) 35%,var(--border)); color:var(--fail); } .pill.neutral { color:var(--muted); }
+.card-label { color:var(--muted); font-size:.85rem; margin-bottom:4px; } .card-value { font-size:1.55rem; font-weight:800; color:var(--navy); line-height:1.1; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; } .card-value.smalltext { font-size:1rem; line-height:1.35; } .good { color:var(--ok); } .bad { color:var(--fail); } .neutral { color:var(--muted); }
+.chart-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin:18px 0; } .chart-card h3 { margin:0 0 4px; color:var(--navy); } .chart-card p + .table-wrap { margin-top:10px; }
+.assessment-list { display:flex; flex-direction:column; gap:8px; } .assessment-row { display:flex; align-items:center; gap:12px; width:100%; padding:10px; border:1px solid transparent; background:transparent; border-radius:12px; min-height:44px; } .assessment-row:hover { background:var(--surface-2); border-color:var(--border); } .assessment-name { flex:1; min-width:0; overflow-wrap:anywhere; } .assessment-score { font-weight:800; font-variant-numeric:tabular-nums; } .assessment-link { color:var(--muted); }
+.analytics-empty { border:1px dashed var(--border-strong); border-radius:16px; background:var(--surface); padding:24px; margin:18px 0; text-align:center; } .analytics-empty h3 { margin:0 0 8px; color:var(--navy); } .analytics-empty p { margin:0; color:var(--muted); }
+details.chart-card summary { cursor:pointer; font-weight:700; min-height:44px; } details.chart-card summary:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+@media (max-width: 80rem) { .dashboard-layout { grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr); } .dashboard-layout > .side-rail:last-child { grid-column:1 / -1; } }
+@media (max-width: 60rem) { .dashboard-layout { grid-template-columns:1fr; } .dashboard-layout > .side-rail:last-child { grid-column:auto; } }
+@media (max-width: 40rem) { .rank-box { grid-template-columns:30px 20px 48px; } .rank-box-name { grid-column:1 / -1; } .assessment-row { align-items:flex-start; flex-wrap:wrap; } }
+@media (forced-colors: active) { .card,.chart-card,.side-rank-card,.rank-box,.student-hero,.pill,.analytics-empty { border:1px solid CanvasText; } .rank-box.selected,.pill.good,.pill.bad,.pill.celebrate { border:2px solid Highlight; } }

@@ -25,7 +25,7 @@ import { createTeacher, createStaff, createSchool, staffTemplateXlsx, STAFF_TEMP
 // Task 5: reconciliation + CSV/XLSX + server-only finance. NO payment; NO tax; no client role.
 import { reconcile } from '../finance-reconciliation.mjs';
 import { financeToCsv, financeToXlsx, scrubFinance } from '../finance-export.mjs';
-import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio } from '../analytics.mjs';
+import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio, classAverage, schoolAverage, rankStudent, studentAverages, scoreSummary, letterDistribution, groupBreakdown, attendanceBreakdown, termTrends, round2 } from '../analytics.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -701,36 +701,136 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
 
  ipcMain.handle('sms:getAnalytics', async (args = {}) => {
  /* CHANGE-NOTE 2026-12-07
-  * CHANGED: Noted current analytics scope; no handler logic changed in this note-only pass.
-  * CURRENT-GOAL: Port Class Glasses analytics + add richer PASMS stats; staged Skorz grading + Pedalion worksheet integration; match approved Class Glasses visuals.
-  * OTHER-APPS: Inputs currently teacher_id/student_id/subject_id/term/school_id/class_ids; outputs cohortAverage/studentPercentile/staffingRatio/attendanceByClass/classes/gradeCount. PASMS grades have score_percent, no class_id/assessmentName/points/question_results.
-  * PEDALION-ATTENTION: Coordinate shared worksheet_id + per-question + assessment metadata contract; Pedalion worksheets/keys feed PASMS but cannot bypass gradeFromPercent. `sms:submitGrade` remains grade-write path.
-  * VERIFY: node --test tests/*.test.mjs; verify filters + scoping + privacy + derived grades remain re-derived; packaged smoke.
-  */
+  * PASMS-HANDOFF: from_app=PASMS; to_app=All; status=in-progress; what=Analytics Phase A1 shared board + metrics on PASMS data; data_contract=classes,students,grades.score_percent,attendance,teachers,organizations,classes.student_ids; notes=Skorz/Pedalion/Class Glasses adapters remain future; date=2026-12-07; author=OpenCode.
+  * CHANGED: Analytics Phase A1; match Class Glasses + richer PASMS metrics; correct scoping; real-data empty states; renderer-ready outputs.
+  * CURRENT-GOAL: PASMS + Class Glasses same board + metrics; staged Skorz/Pedalion additive fields; no other apps changed.
+  * OTHER-APPS: PASMS grades have score_percent no class_id/assessmentName/points; class membership from classes.student_ids; `records` class_id in-memory only; Pedalion/Skorz fields not invented.
+  * PEDALION-ATTENTION: future `worksheet_id`, `assessment_name`, `points_scored`, `points_possible`, `question_results`, `source_app`, `external_ref_id`, permissions; output grades still `sms:submitGrade` + gradeFromPercent.
+  * VERIFY: tests/analytics-phase-a1.test.mjs; full suite; packaged smoke. */
  if (!can(ACTOR, 'analytics.read', { type: 'analytics' })) throw new Error('permission-denied: server-side analytics.read required');
+ args = args || {};
  const subject_id = typeof args.subject_id === 'string' ? args.subject_id : '';
  const term = typeof args.term === 'string' ? args.term : '';
  const school_id = typeof args.school_id === 'string' ? args.school_id : '';
  const teacher_id = typeof args.teacher_id === 'string' ? args.teacher_id : '';
  const student_id = typeof args.student_id === 'string' ? args.student_id : '';
- const classIds = Array.isArray(args.class_ids) ? args.class_ids.map(String) : [];
- const [classes, students, teachers, grades, attendance] = await Promise.all([
-  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'),
+ const class_id = typeof args.class_id === 'string' ? args.class_id : '';
+ const classIdsFromArg = Array.isArray(args.class_ids) ? args.class_ids.map(String) : [];
+ const class_ids = [...new Set([...classIdsFromArg, ...(class_id ? [class_id] : [])])].filter(Boolean);
+ let [classes, students, teachers, grades, attendance, schools, subjects] = await Promise.all([
+  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('organizations'), readJson('subjects'),
  ]);
- const scopedGrades = (grades || []).filter((g) => {
-  if (teacher_id && (g.teacher_id || '') !== teacher_id) return false;
-  if (student_id && g.student_id !== student_id) return false;
-  if (school_id && (g.teacher_id || '') !== school_id) return false;
+ classes = Array.isArray(classes) ? classes : [];
+ const studentList = Array.isArray(students) ? students : [];
+ const teacherList = Array.isArray(teachers) ? teachers : [];
+ const gradeList = Array.isArray(grades) ? grades : [];
+ const attendanceList = Array.isArray(attendance) ? attendance : [];
+ const schoolList = Array.isArray(schools) ? schools : [];
+ const subjectList = Array.isArray(subjects) ? subjects : [];
+ const cid = (c) => String(c?.class_id ?? c?.id ?? '');
+ const sid = (s) => String(s?.student_id ?? s?.id ?? '');
+ const tid = (t) => String(t?.teacher_id ?? t?.id ?? '');
+ const classById = new Map(classes.map((c) => [cid(c), c]));
+ const studentById = new Map(studentList.map((s) => [sid(s), s]));
+ const teacherById = new Map(teacherList.map((t) => [tid(t), t]));
+ const subjectName = new Map(subjectList.map((s) => [String(s.subject_id ?? s.id ?? ''), String(s.name ?? s.subject_id ?? '')]));
+ const studentClasses = new Map();
+ for (const c of classes) {
+  for (const studentId of (Array.isArray(c.student_ids) ? c.student_ids : [])) {
+   const key=String(studentId); if(!studentClasses.has(key)) studentClasses.set(key, []); studentClasses.get(key).push(c);
+  }
+ }
+ const schoolIds = new Set(schoolList.map((s) => String(s.school_id ?? s.id ?? '')).filter(Boolean));
+ const teacherSchool = (teacherId) => String(teacherById.get(String(teacherId || ''))?.school_id || '');
+ const classTeacher = (c) => String(c?.teacher_id || '');
+ const classSchool = (c) => String(c?.school_id || teacherSchool(classTeacher(c)) || (Array.isArray(c?.student_ids) && c.student_ids.length ? schoolOfStudent(String(c.student_ids[0])) : '') || '');
+ function schoolOfStudent(studentId) {
+  const st = studentById.get(String(studentId || '')); if(!st) return '';
+  if (st.school_id) return String(st.school_id); const cls=(studentClasses.get(String(studentId))||[])[0]; return cls ? classSchool(cls) : '';
+ }
+ function classForStudent(studentId) { return (studentClasses.get(String(studentId || ''))||[])[0] || null; }
+ function studentInClass(studentId, classIds) { if(!classIds.length) return true; return (studentClasses.get(String(studentId || ''))||[]).some((c)=>classIds.includes(cid(c))); }
+ function gradeTeacher(g) { const cls=classForStudent(g.student_id); return String(g.teacher_id || (cls ? classTeacher(cls) : '')); }
+ function gradeSchool(g) { return schoolOfStudent(g.student_id) || teacherSchool(gradeTeacher(g)) || ''; }
+ function attendanceSchool(a) { const cls=classById.get(String(a.class_id || '')); return cls ? classSchool(cls) : schoolOfStudent(a.student_id); }
+ function attendanceTeacher(a) { return String(a.teacher_id || (classById.get(String(a.class_id || ''))?.teacher_id || '')); }
+
+ let scopeClasses = classes.slice();
+ if (class_ids.length) scopeClasses=scopeClasses.filter((c)=>class_ids.includes(cid(c)));
+ if (school_id) scopeClasses=scopeClasses.filter((c)=>classSchool(c)===school_id);
+ if (teacher_id) scopeClasses=scopeClasses.filter((c)=>classTeacher(c)===teacher_id);
+ if (student_id) scopeClasses=scopeClasses.filter((c)=>(Array.isArray(c.student_ids)?c.student_ids:[]).map(String).includes(student_id));
+ if (subject_id) scopeClasses=scopeClasses.filter((c)=>String(c.subject_id || '')===subject_id);
+
+ let scopeStudents = studentList.slice();
+ if (student_id) scopeStudents=scopeStudents.filter((s)=>sid(s)===student_id);
+ if (school_id) scopeStudents=scopeStudents.filter((s)=>schoolOfStudent(sid(s))===school_id);
+ if (class_ids.length) scopeStudents=scopeStudents.filter((s)=>studentInClass(sid(s),class_ids));
+ if (teacher_id) scopeStudents=scopeStudents.filter((s)=>(studentClasses.get(sid(s))||[]).some((c)=>classTeacher(c)===teacher_id));
+ if (subject_id) scopeStudents=scopeStudents.filter((s)=>(studentClasses.get(sid(s))||[]).some((c)=>String(c.subject_id || '')===subject_id));
+
+ const validScore = (g) => typeof g.score_percent === 'number' && Number.isFinite(g.score_percent) && g.score_percent >= 0 && g.score_percent <= 100;
+ const scopedGrades = gradeList.filter((g) => {
+  if (!validScore(g)) return false;
+  if (teacher_id && gradeTeacher(g)!==teacher_id) return false;
+  if (student_id && g.student_id!==student_id) return false;
+  if (subject_id && (g.subject_id || '')!==subject_id) return false;
+  if (term && (g.term || '')!==term) return false;
+  if (school_id && gradeSchool(g)!==school_id) return false;
+  if (class_ids.length && !studentInClass(g.student_id,class_ids)) return false;
   return true;
  });
- const byClass = new Map();
- for (const a of (attendance || [])) { const k = String(a.class_id || ''); if (!byClass.has(k)) byClass.set(k, []); byClass.get(k).push(a); }
+ const records = scopedGrades.map((g) => {
+  const cls=classForStudent(g.student_id); const subjectId=String(g.subject_id || cls?.subject_id || ''); const teacherId=gradeTeacher(g); const schoolId=gradeSchool(g); const student=studentById.get(String(g.student_id || ''));
+  return { ...g, class_id:cls ? cid(cls) : '', assessment_name:g.assessment_name || g.assessmentName || subjectName.get(subjectId) || subjectId || '', school_id:schoolId, teacher_id:teacherId, grade_level:student?.grade_level || cls?.grade_level || '', score_percent:Number(g.score_percent) };
+ });
+ const scopedAttendance = attendanceList.filter((a) => {
+  if (student_id && a.student_id!==student_id) return false;
+  if (class_ids.length && !class_ids.includes(String(a.class_id || ''))) return false;
+  if (teacher_id && attendanceTeacher(a)!==teacher_id) return false;
+  if (school_id && attendanceSchool(a)!==school_id) return false;
+  return true;
+ });
  const attendanceByClass = {};
- for (const [k, rows] of byClass) attendanceByClass[k] = attendanceAggregate(rows, { class_id: k });
- const staffing = staffingRatio(students, teachers, { school_id: school_id || undefined });
- const cohort = cohortAverage(scopedGrades, { subject_id, term, class_ids: classIds });
- const percentile = studentPercentile(scopedGrades, { student_id, subject_id, term, class_ids: classIds });
- return { staffingRatio: staffing, cohortAverage: cohort, studentPercentile: percentile, attendanceByClass, classes: classes.length, gradeCount: scopedGrades.length };
+ for (const c of classes) { const k=cid(c); attendanceByClass[k]=attendanceAggregate(attendanceList,{class_id:k}); }
+ for (const a of attendanceList) { const k=String(a.class_id || ''); if(k && !attendanceByClass[k]) attendanceByClass[k]=attendanceAggregate(attendanceList,{class_id:k}); }
+ const scopedAttendanceByClass = {};
+ for (const k of Object.keys(attendanceByClass)) scopedAttendanceByClass[k]=attendanceAggregate(scopedAttendance,{class_id:k});
+ const scopeClassIds = class_ids.length ? class_ids : records.map((r)=>r.class_id).filter(Boolean);
+ const selectedClassId = class_ids[0] || records[0]?.class_id || (student_id ? classForStudent(student_id)?.class_id || classForStudent(student_id)?.id || '' : '');
+ const studentClassIds = student_id ? (studentClasses.get(student_id)||[]).map(cid) : [];
+ const classRankScope = class_ids.length ? class_ids : (studentClassIds.length ? [studentClassIds[0]] : null);
+ const classRank = student_id ? rankStudent(records, student_id, classRankScope) : { rank:null,total:studentAverages(records).length,average:null };
+ const schoolRank = student_id ? rankStudent(records, student_id, null) : { rank:null,total:studentAverages(records).length,average:null };
+ const classPeers = studentAverages(records, classRankScope || null);
+ const schoolPeers = studentAverages(records);
+ const scoreSummaryValue = scoreSummary(records.map((g)=>g.score_percent));
+ const letters = letterDistribution(records);
+ const studentRecords = student_id ? records.filter((r)=>r.student_id===student_id) : records;
+ const studentSummary = scoreSummary(studentRecords.map((r)=>r.score_percent));
+ const classAvg = selectedClassId ? classAverage(records, selectedClassId, term || null) : mean(studentAverages(records).map((x)=>x.average));
+ const schoolAvg = schoolAverage(records, term || null);
+ const subjectBreakdown = groupBreakdown(records, (r)=>r.subject_id || '(unspecified)', (r)=>subjectName.get(String(r.subject_id || '')) || String(r.subject_id || '(unspecified)'));
+ const classBreakdown = groupBreakdown(records, (r)=>r.class_id || '(unassigned)', (r)=>classById.get(String(r.class_id || ''))?.name || String(r.class_id || '(unassigned)'));
+ const teacherBreakdown = groupBreakdown(records, (r)=>r.teacher_id || '(unassigned)', (r)=>teacherById.get(String(r.teacher_id || ''))?.name || String(r.teacher_id || '(unassigned)'));
+ const gradeLevelBreakdown = groupBreakdown(records, (r)=>r.grade_level || '(unspecified)', (r)=>String(r.grade_level || '(unspecified)'));
+ const schoolBreakdown = groupBreakdown(records, (r)=>r.school_id || '(unassigned)', (r)=>schoolList.find((s)=>String(s.school_id ?? s.id ?? '')===String(r.school_id || ''))?.name || String(r.school_id || '(unassigned)'));
+ const attendanceSummary = attendanceBreakdown(scopedAttendance);
+ const staffing = staffingRatio(scopeStudents, teacherList, { school_id:school_id || undefined });
+ const selectedStudent = student_id ? studentById.get(student_id) || null : null;
+ const atRisk = scopeStudents.map((st) => { const stId=sid(st); const gradesForStudent=records.filter((r)=>r.student_id===stId); const avg=gradesForStudent.length ? gradesForStudent.reduce((a,b)=>a+Number(b.score_percent||0),0)/gradesForStudent.length : null; const att=attendanceBreakdown(scopedAttendance.filter((a)=>a.student_id===stId)); const trends=termTrends(records.filter((r)=>r.student_id===stId), stId); const declining=trends.filter((x)=>x.improvement!=null && x.improvement<0).length>0; const flags=[]; if(avg==null) flags.push('no-grades'); else if(avg<70) flags.push('low-score'); if(att.total && att.rate<.8) flags.push('attendance'); if(declining) flags.push('declining'); return { student_id:stId, average:avg==null?null:round2(avg), attendanceRate:att.total?att.rate:null, gradeCount:gradesForStudent.length, attendanceCount:att.total, riskFlags:flags }; }).filter((x)=>x.riskFlags.length).sort((a,b)=>(a.average??101)-(b.average??101));
+ const hasSchools = schoolList.length > 0; const hasStudents = studentList.length > 0; const emptyState = !hasSchools && !hasStudents; const noDataReason = emptyState ? 'no-schools-students' : !hasStudents ? 'no-students' : !records.length ? 'no-grades' : null;
+ return {
+  staffingRatio:staffing, cohortAverage:scoreSummaryValue.average /* scope already applied; class-safe */, studentPercentile:studentPercentile(scopedGrades,{student_id,subject_id,term,class_ids}), attendanceByClass, classes:scopeClasses.length, classesTotal:classes.length, gradeCount:scopedGrades.length, gradeCountTotal:gradeList.length,
+  cohort_average:scoreSummaryValue.average, cohortAveragePasms:scoreSummaryValue.average, classAverage:classAvg, schoolAverage:schoolAvg, studentAverage:studentSummary.average, classRank,schoolRank,classPeers,schoolPeers,studentRank:classRank,
+  scoreSummary:scoreSummaryValue, letterDistribution:letters.letterDistribution, letterSummary:letters, passRate:letters.passRate, failedRate:letters.failRate, median:scoreSummaryValue.median, scoreSpread:scoreSummaryValue.range, quartiles:{q1:scoreSummaryValue.q1,q3:scoreSummaryValue.q3,iqr:scoreSummaryValue.iqr}, minScore:scoreSummaryValue.min,maxScore:scoreSummaryValue.max,standardDeviation:scoreSummaryValue.standardDeviation,
+  subjectBreakdown,classBreakdown,teacherBreakdown,gradeLevelBreakdown,schoolBreakdown,termTrends:termTrends(records,student_id,selectedClassId,school_id), studentProgress:student_id ? termTrends(records,student_id,selectedClassId,school_id) : [], topStudents:schoolPeers.slice(0,10),bottomStudents:[...schoolPeers].sort((a,b)=>a.average-b.average).slice(0,10),
+  attendanceBreakdown:attendanceSummary, scopedAttendanceByClass, attendanceTrends:scopedAttendanceByClass, atRisk,supportFlags:atRisk, staffing, studentCount:scopeStudents.length,studentCountTotal:studentList.length,teacherCount:teacherList.length,schoolCount:schoolList.length,schoolsEnrolled:schoolList.length,hasSchools,hasStudents,hasClasses:classes.length>0,hasGrades:gradeList.length>0,hasAttendance:attendanceList.length>0,emptyState,noDataReason,
+  student:selectedStudent ? { student_id:sid(selectedStudent),name:selectedStudent.name || sid(selectedStudent),grade_level:selectedStudent.grade_level || '' } : null, class_id:selectedClassId, scopeClassIds,
+  classGlasses:{ classes:scopeClasses,students:scopeStudents,records,summaries:{ studentOverall:studentSummary.average,classOverall:classAvg,gradeOverall:schoolAvg,classRank,gradeRank:schoolRank } },
+  unsupported:{ assessmentName:'PASMS grade has no assessmentName; subject-level only',pointsScored:'not stored on PASMS grades',pointsPossible:'not stored on PASMS grades',perQuestion:'not stored',Skorz:'not integrated',Pedalion:'not integrated',Term3:'excluded until started',sharedAccount:'not implemented',otherApps:'not modified' },
+  schoolsEnrolledEmptyStateMessage:'No school/students enrolled yet. Analytics will appear when student data is available.', schoolIds:[...schoolIds],
+ };
 });
 }
 

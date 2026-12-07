@@ -391,27 +391,86 @@ async function refreshVendors() {
 }
 
 // ---- Task 7: Analytics tab: cohort averages, ranks, attendance, staffing (server-side via sms:getAnalytics; role-scoped; no names in rank views) ----
-/* CHANGE-NOTE 2026-12-07
- * CHANGED: no analytics metrics changed in note-only pass; current renderer shows cohort average/percentile/staffing + counts only.
- * CURRENT-GOAL: match Class Glasses analytics visuals + render existing attendance + add richer PASMS/Pedalion/Skorz stats without exposing names in rank views.
- * PEDALION-ATTENTION: renderer can add assessment/worksheet/per-question panels only after Pedalion shared IDs + question_results + permissions are agreed; no client grading authority.
- * VERIFY: rendered DOM + full tests + packaged smoke. */
+/* Analytics Phase A1 renderer: Class Glasses layout + PASMS stats; escaped output; no invented data. */
+function analyticsPct(v) { return v === null || v === undefined ? 'No data' : `${Number(v).toFixed(1)}%`; }
+function analyticsNum(v, digits = 1) { return v === null || v === undefined || !Number.isFinite(Number(v)) ? 'No data' : Number(v).toFixed(digits); }
+function renderRankGrid(title, subtitle, peers, selectedStudent, rank, total, tone='brand') {
+ const list=Array.isArray(peers)?peers:[]; const totalPeers=list.length; const name=selectedStudent?.name || selectedStudent?.student_id || 'Student';
+ return `
+ <div class="side-rank-card">
+  <div class="side-rank-head"><div><h3>${escapeHtml(title)}</h3><p class="muted small">${escapeHtml(subtitle)}</p></div><div class="rank-badge ${tone==='orange'?'alt':''}"><span class="rank-badge-label">Rank</span><span class="rank-badge-value">${rank ? `${rank}/${total}` : '—'}</span></div></div>
+  <div class="rank-grid vertical">
+   ${list.map((p,i)=> { const r=i+1; const id=p.studentId ?? p.student_id ?? ''; const isSel=id===selectedStudent?.id || id===selectedStudent?.student_id; return `<div class="rank-box${isSel?' selected':''}" title="${escapeHtml((isSel ? name : `Student ${r}`) + ` — Rank ${r} / ${list.length} — ${analyticsPct(p.average)}`)}"><div class="rank-box-pos">#${r}</div><div class="rank-box-star">${isSel?'★':(r<=3?(r===1?'🥇':r===2?'🥈':'🥉'):'')}</div><div class="rank-box-pct">${p.average==null?'—':Number(p.average).toFixed(0)}%</div>${isSel?`<div class="rank-box-name">${escapeHtml(String(name).split(' ')[0])}</div>`:''}</div>`; }).join('') || '<p class="muted">No rank data.</p>'}
+  </div>
+  <div class="rank-legend"><span>🏆 1st</span><span class="rank-legend-center"><strong>${rank ? `${rank}/${total}` : '—'}</strong></span><span>Last place</span></div>
+ </div>`;
+}
+function renderTermTable(rows) {
+ return `<table class="table"><caption>Overall performance by term; student vs class vs school averages; higher is better.</caption><thead><tr><th>Term</th><th>Student</th><th>Class average</th><th>School average</th><th>Improvement</th><th>Grades</th></tr></thead><tbody>${(rows||[]).map((r)=>`<tr><td>${escapeHtml(r.term)}</td><td>${analyticsPct(r.student)}</td><td>${analyticsPct(r.classAverage)}</td><td>${analyticsPct(r.schoolAverage)}</td><td>${r.improvement==null?'No data':(r.improvement>=0?'▲ +':'▼ ')+analyticsNum(Math.abs(r.improvement))}</td><td>${escapeHtml(r.gradeCount??0)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No term data.</td></tr>'}</tbody></table>`;
+}
+function renderBreakdown(title, rows, caption, extraClass = '') {
+ return `<div class="chart-card${extraClass ? ` ${extraClass}` : ''}"><h3>${escapeHtml(title)}</h3><div class="table-wrap"><table class="table"><caption>${escapeHtml(caption)}</caption><thead><tr><th>Name</th><th>Grades</th><th>Students</th><th>Average</th><th>Median</th><th>Pass rate</th><th>Range</th></tr></thead><tbody>${(rows||[]).map((r)=>`<tr><td>${escapeHtml(r.name || r.id)}</td><td>${escapeHtml(r.gradeCount??0)}</td><td>${escapeHtml(r.studentCount??0)}</td><td>${analyticsPct(r.average)}</td><td>${analyticsPct(r.median)}</td><td>${analyticsPct(r.passRate)}</td><td>${r.scoreSummary?.min==null?'No data':`${analyticsNum(r.scoreSummary.min)}–${analyticsNum(r.scoreSummary.max)}`}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No data.</td></tr>'}</tbody></table></div></div>`;
+}
+function renderAnalytics(p) {
+ const host=document.querySelector('#analyticsBody'); if(!host) return; const msg=document.querySelector('#analyticsMsg'); const es='No school/students enrolled yet. Analytics will appear when student data is available.';
+ if (p?.emptyState || (!p?.hasSchools && !p?.hasStudents)) { host.innerHTML=`<div class="analytics-empty" role="status"><h3>No analytics yet</h3><p>${es}</p></div>`; if(msg) msg.textContent=''; return; }
+ const records=p.classGlasses?.records || []; const score=p.scoreSummary || {}; const letters=p.letterSummary || {}; const attendance=p.attendanceBreakdown || {};
+ const selected=p.student || {student_id:'',name:'Student'}; const classRank=p.classRank || {}; const schoolRank=p.schoolRank || {}; const classAvg=p.classAverage; const schoolAvg=p.schoolAverage; const studentAvg=p.studentAverage; const perf=studentAvg==null||classAvg==null ? 'Not enough data yet to compare with class average.' : Math.abs(studentAvg-classAvg)<0.5 ? `Right around the class average (${analyticsPct(classAvg)}).` : studentAvg>classAvg ? `Above class average by ${analyticsNum(studentAvg-classAvg)} points. Good work.` : `Below class average by ${analyticsNum(classAvg-studentAvg)} points. Needs support.`;
+ const gradePerf=studentAvg==null||schoolAvg==null ? 'Not enough data yet to compare with school average.' : studentAvg>=schoolAvg ? 'Above school average.' : 'Below school average.';
+ const noData=!records.length; const scopeName=p.classGlasses?.classes?.[0]?.name || 'Class';
+ if (noData) { host.innerHTML=`<div class="analytics-empty" role="status"><h3>No analytics data in this view</h3><p>No matching grades, attendance, classes, or scoped records. No fake/sample data.</p></div>`; if(msg) msg.textContent=''; return; }
+ host.innerHTML=`
+  <section class="student-hero analytics-hero"><div><p class="eyebrow">${escapeHtml(scopeName)} · ${escapeHtml(selected.grade_level || 'PASMS')}</p><h3 class="student-title">${escapeHtml(selected.name || 'School-wide analytics')}</h3><p class="muted">General performance overview (available terms). No other names in rank views.</p></div><div class="hero-pills"><span class="pill ${studentAvg!=null&&classAvg!=null?(studentAvg>=classAvg?'good':'bad'):''}">${studentAvg!=null&&classAvg!=null?(studentAvg>=classAvg?'▲ Above class average':'▼ Below class average'):'● Near class average'}</span>${classRank.rank===1?'<span class="pill celebrate">🏆 Top 1 in class</span>':''}${schoolRank.rank===1?'<span class="pill celebrate">🏆 Top 1 in school</span>':''}</div></section>
+  <div class="dashboard-layout analytics-layout">
+   <aside class="side-rail">${renderRankGrid('Class rank','All class students; per-student average; no names except selected.',p.classPeers,selected,classRank.rank,classRank.total)}</aside>
+   <main class="main-col">
+    <div class="cards">
+     <div class="card"><div class="card-label">Overall average</div><div class="card-value">${analyticsPct(studentAvg ?? score.average)}</div><div class="muted small">${escapeHtml(perf)}</div></div>
+     <div class="card"><div class="card-label">Class average</div><div class="card-value">${analyticsPct(classAvg)}</div><div class="muted small">${escapeHtml(scopeName)}</div></div>
+     <div class="card"><div class="card-label">School average</div><div class="card-value">${analyticsPct(schoolAvg)}</div><div class="muted small">${escapeHtml(gradePerf)}</div></div>
+     <div class="card"><div class="card-label">Class rank</div><div class="card-value">${classRank.rank ? `${classRank.rank}/${classRank.total}` : '—'}</div></div>
+     <div class="card"><div class="card-label">School rank</div><div class="card-value">${schoolRank.rank ? `${schoolRank.rank}/${schoolRank.total}` : '—'}</div></div>
+     <div class="card"><div class="card-label">Pass rate</div><div class="card-value">${analyticsPct(p.passRate ?? letters.passRate)}</div><div class="muted small">Fail &lt;70; C 70–79; B 80–89; A 90–100</div></div>
+     <div class="card"><div class="card-label">Median</div><div class="card-value">${analyticsPct(p.median ?? score.median)}</div></div>
+     <div class="card"><div class="card-label">Score spread</div><div class="card-value">${p.scoreSpread==null?'No data':analyticsNum(p.scoreSpread)}</div><div class="muted small">Min ${analyticsNum(score.min)} · Max ${analyticsNum(score.max)} · SD ${analyticsNum(score.standardDeviation)}</div></div>
+     <div class="card"><div class="card-label">Attendance</div><div class="card-value">${analyticsPct((attendance.rate??0)*100)}</div><div class="muted small">${escapeHtml(attendance.present??0)} present · ${escapeHtml(attendance.absent??0)} absent · ${escapeHtml(attendance.tardy??0)} tardy · ${escapeHtml(attendance.leave??0)} leave</div></div>
+     <div class="card"><div class="card-label">Staffing ratio</div><div class="card-value">${p.staffingRatio==null?'No data':analyticsNum(p.staffingRatio)}</div></div>
+     <div class="card"><div class="card-label">Scoped grades</div><div class="card-value">${escapeHtml(p.gradeCount??0)}</div><div class="muted small">${escapeHtml(p.classes??0)} class(es) · ${escapeHtml(p.studentCount??0)} student(s)</div></div>
+     <div class="card"><div class="card-label">Letter distribution</div><div class="card-value smalltext">A ${escapeHtml(p.letterDistribution?.A??0)} · B ${escapeHtml(p.letterDistribution?.B??0)} · C ${escapeHtml(p.letterDistribution?.C??0)} · F ${escapeHtml(p.letterDistribution?.F??0)}</div></div>
+    </div>
+    <div class="chart-card"><h3>Overall performance by term</h3><p class="muted small">Real PASMS grades; no invented pointsScored/pointsPossible; Term 3 excluded from Class Glasses Final Grade until started.</p>${renderTermTable(p.termTrends)}</div>
+    <div class="chart-card"><h3>Assessments, benchmarks &amp; exams</h3><p class="muted small">PASMS per-subject + per-class breakdown; per-assessment drilldown requires real <code>assessment_name</code> + per-classmate scores.</p><div class="assessment-list">${(p.subjectBreakdown||[]).map((r)=>`<div class="assessment-row"><span class="assessment-name">${escapeHtml(r.name)}</span><span class="assessment-score ${r.average==null?'':(r.average>=70?'good':'bad')}">${analyticsPct(r.average)}</span><span class="muted small">${analyticsPct(r.passRate)} pass · ${escapeHtml(r.gradeCount)} grades</span></div>`).join('') || '<p class="muted">No scoped subjects.</p>'}</div></div>
+   </main>
+   <aside class="side-rail">${renderRankGrid('School rank','All school students (available terms); per-student average; no names.',p.schoolPeers,selected,schoolRank.rank,schoolRank.total,'orange')}</aside>
+  </div>`; // Append detailed tables + final grade honesty + risk. Keep renderer simple; all values escaped.
+ host.insertAdjacentHTML('beforeend', `
+  ${renderBreakdown('Per-class breakdown',p.classBreakdown,'Class rank/performance; PASMS grades reconstruct class from classes.student_ids.','class-breakdown')}
+  ${renderBreakdown('Per-subject breakdown',p.subjectBreakdown,'Subject average, spread, pass rate.','subject-breakdown')}
+  ${renderBreakdown('Per-teacher breakdown',p.teacherBreakdown,'Teacher-scoped performance.','teacher-breakdown')}
+  ${renderBreakdown('Per-grade-level breakdown',p.gradeLevelBreakdown,'Grade-level performance.','grade-level-breakdown')}
+  <div class="panel wide"><h3>Final grade</h3><p class="muted small">Final grade + contribution values are not invented. PASMS accumulative report cards are separate. Class Glasses Final Grade uses Term 1 + Term 2; <strong>Term 3 excluded until started</strong>; contributions not fabricated.</p></div>
+  <div class="chart-card"><h3>Attendance breakdown + support</h3><p class="muted small">Observed attendance; no invented absence. Non-present ${escapeHtml(attendance.nonPresent??0)} · non-present rate ${analyticsPct(attendance.nonPresentRate)} · absent rate ${analyticsPct(attendance.absentRate)} · tardy rate ${analyticsPct(attendance.tardyRate)} · leave rate ${analyticsPct(attendance.leaveRate)}</p><div class="assessment-list">${(p.atRisk||[]).map((r)=>`<div class="assessment-row"><span class="assessment-name">Student ${escapeHtml(r.student_id)}</span><span class="assessment-score bad">${analyticsPct(r.average)}</span><span class="muted small">${escapeHtml((r.riskFlags||[]).join(' · '))}</span></div>`).join('') || '<p class="muted">No observed risk flags.</p>'}</div></div>
+  <details class="chart-card"><summary>Per-class attendance</summary><div class="table-wrap"><table class="table"><thead><tr><th>Class</th><th>Present</th><th>Absent</th><th>Tardy</th><th>Leave</th><th>Rate</th></tr></thead><tbody>${Object.entries(p.attendanceByClass||{}).map(([id,a])=>`<tr><td>${escapeHtml(id)}</td><td>${escapeHtml(a.present??0)}</td><td>${escapeHtml(a.absent??0)}</td><td>${escapeHtml(a.tardy??0)}</td><td>${escapeHtml(a.leave??0)}</td><td>${analyticsPct((a.rate??0)*100)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No attendance.</td></tr>'}</tbody></table></div></details>`); // removed placeholder output replaced? see cleanup
+ // Detailed breakdowns are appended separately; no placeholder output.
+}
+document.querySelector('#analyticsFilters')?.addEventListener('submit', (e) => { e.preventDefault(); refreshAnalytics(); });
+document.querySelector('#analyticsReset')?.addEventListener('click', () => { setTimeout(() => refreshAnalytics(), 0); });
+
 async function refreshAnalytics() {
- const msg = document.querySelector('#analyticsMsg');
- const body = document.querySelector('#analyticsBody');
+ const msg=document.querySelector('#analyticsMsg');
  try {
-  const r = await window.sms.getAnalytics({
-    teacher_id: (document.querySelector('#analyticsTeacher')?.value || '').trim() || undefined,
-    student_id: (document.querySelector('#analyticsStudent')?.value || '').trim() || undefined,
-    subject_id: (document.querySelector('#analyticsSubject')?.value || '').trim() || undefined,
-    term: (document.querySelector('#analyticsTerm')?.value || '').trim() || undefined,
-    school_id: (document.querySelector('#analyticsSchool')?.value || '').trim() || undefined,
+  const class_id=(document.querySelector('#analyticsClass')?.value || '').trim() || undefined;
+  const r=await window.sms.getAnalytics({
+   teacher_id:(document.querySelector('#analyticsTeacher')?.value || '').trim() || undefined,
+   student_id:(document.querySelector('#analyticsStudent')?.value || '').trim() || undefined,
+   subject_id:(document.querySelector('#analyticsSubject')?.value || '').trim() || undefined,
+   term:(document.querySelector('#analyticsTerm')?.value || '').trim() || undefined,
+   school_id:(document.querySelector('#analyticsSchool')?.value || '').trim() || undefined,
+   class_id, class_ids:class_id ? [class_id] : undefined,
   });
-  if (body) body.innerHTML = `
-   <p class="muted">Cohort average: <strong>${escapeHtml(r.cohortAverage ?? '—')}</strong> · Student percentile: <strong>${escapeHtml(r.studentPercentile ?? '—')}</strong> · Staffing ratio: <strong>${escapeHtml(r.staffingRatio ?? '—')}</strong></p>
-   <p class="muted">${escapeHtml(r.gradeCount ?? 0)} scoped grade(s) · ${escapeHtml(r.classes ?? 0)} class(es) · attendance classes: ${Object.keys(r.attendanceByClass ?? {}).length}</p>`;
-  if (msg) msg.textContent = 'Analytics loaded (server-side computed; no names in rank views).';
- } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+  renderAnalytics(r);
+  if(msg) msg.textContent=r.emptyState ? 'No school/students enrolled yet. Analytics will appear when student data is available.' : 'Analytics loaded; computed from verified PASMS data; no names in rank views; no invented data.';
+ } catch(e){ if(msg) msg.textContent='Error: ' + (e?.message || e); }
 }
 
 // ---- Task 8: Attendance manual toggle / class attendance / QR scan / self mark ----
