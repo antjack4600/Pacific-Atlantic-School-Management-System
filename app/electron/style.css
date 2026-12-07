@@ -22,6 +22,10 @@ img, svg { max-width: 100%; height: auto; }
 .appbar { display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: linear-gradient(180deg, var(--navy), var(--navy-2)); color: #fff; box-shadow: var(--shadow); }
 .appbar h1 { font-size: 1.05rem; margin: 0; letter-spacing: .01em; font-weight: 650; }
 .logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px; flex-shrink: 0; }
+.color-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border: 2px solid rgba(255,255,255,.55); border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; padding: 0; cursor: pointer; flex-shrink: 0; margin-left: 4px; }
+.color-btn::before { content: "◐"; font-size: 1.35rem; line-height: 1; }
+.color-btn[aria-pressed="true"]::before { content: "☀"; }
+.color-btn:hover { background: rgba(255,255,255,.25); border-color: var(--gold); }
 .appbar::after { content: ""; }
 
 /* Tabs */
@@ -87,8 +91,10 @@ button:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
 @media (prefers-contrast: more) { :root { --muted: #2a3a52; --border: #6b7c95; --border-strong: #3a4a63; } .table tbody tr:hover { background: var(--surface); } }
 @media (prefers-color-scheme: dark) {
- :root { color-scheme: dark; --bg: #0b1322; --surface: #121d31; --surface-2: #182540; --ink: #e8eef7; --muted: #a9b6cc; --border: #27344b; --border-strong: #3a4a63; --navy: #1D5FBF; --navy-2: #102D55; }
+ :root:not([data-color-scheme]) { color-scheme: dark; --bg: #0b1322; --surface: #121d31; --surface-2: #182540; --ink: #e8eef7; --muted: #a9b6cc; --border: #27344b; --border-strong: #3a4a63; --navy: #1D5FBF; --navy-2: #102D55; }
 }
+:root[data-color-scheme="light"] { color-scheme: light; }
+:root[data-color-scheme="dark"] { color-scheme: dark; --bg: #0b1322; --surface: #121d31; --surface-2: #182540; --ink: #e8eef7; --muted: #a9b6cc; --border: #27344b; --border-strong: #3a4a63; --navy: #1D5FBF; --navy-2: #102D55; }
 
 /* Narrow screens: no horizontal page scroll; stack */
 @media (max-width: 40rem) {
@@ -127,5 +133,6 @@ fieldset legend { font-weight: 650; color: var(--navy); padding: 0 6px; }
  .attendance-mode-toggle { background: ButtonFace; color: ButtonText; border: 2px solid ButtonText; }
  .attendance-mode-toggle.on { background: Highlight; color: HighlightText; border-color: Highlight; }
  .take-attendance-btn { background: Canvas; color: CanvasText; border-color: ButtonText; }
+ .color-btn { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
  .logo { background: Canvas; border: 1px solid CanvasText; }
 }

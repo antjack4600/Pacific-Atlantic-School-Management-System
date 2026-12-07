@@ -6,6 +6,36 @@
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+const COLOR_SCHEME_KEY = 'pasms-color-scheme';
+const colorToggle = $('#colorToggle');
+let colorScheme = 'light';
+
+function applyColorScheme(scheme) {
+ colorScheme = scheme === 'dark' ? 'dark' : 'light';
+ document.documentElement.dataset.colorScheme = colorScheme;
+ document.documentElement.style.colorScheme = colorScheme;
+ if (!colorToggle) return;
+ const dark = colorScheme === 'dark';
+ colorToggle.setAttribute('aria-pressed', String(dark));
+ colorToggle.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
+ colorToggle.title = dark ? 'Use light colors' : 'Use dark colors';
+}
+
+function restoreColorScheme() {
+ let stored = null;
+ try { stored = localStorage.getItem(COLOR_SCHEME_KEY); } catch { /* private mode / unavailable storage */ }
+ const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+ applyColorScheme(stored === 'dark' || stored === 'light' ? stored : (prefersDark ? 'dark' : 'light'));
+}
+
+if (colorToggle) {
+ colorToggle.addEventListener('click', () => {
+  applyColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
+  try { localStorage.setItem(COLOR_SCHEME_KEY, colorScheme); } catch { /* preference remains in-memory */ }
+ });
+}
+restoreColorScheme();
+
 function escapeHtml(v) {
  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
