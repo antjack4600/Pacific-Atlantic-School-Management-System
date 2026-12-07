@@ -110,6 +110,48 @@ service cloud.firestore {
  }
 
 
+ // External app uploads (Class Glasses / Pedalion / Skorz). Linked PASMS user may upsert own records.
+ // PASMS-HANDOFF: PASMS should ingest these into official gradebook/messages/analytics board.
+ // PASMS-HANDOFF: Do not show analytics when there are no enrolled schools/students.
+ match /external_grade_records/{recordId} {
+  function isOwnerRecord() {
+   return isSignedIn() && request.auth.uid == resource.data.pasms_user_id;
+  }
+  function isOwnerCreate() {
+   return isSignedIn() && request.auth.uid == request.resource.data.pasms_user_id;
+  }
+  function validGradeKeys() {
+   return request.resource.data.keys().hasOnly([
+    'source_app','external_ref_id','pasms_user_id','student_id','school_id','class_name','student_name',
+    'subject','term','assessment_name','assessment_type','points_scored','points_possible','percent',
+    'recorded_at','updated_at','synced_at'
+   ]);
+  }
+  allow read: if isAdmin() || isOwnerRecord();
+  allow create: if isOwnerCreate() && validGradeKeys();
+  allow update: if isAdmin() || (isOwnerRecord() && isOwnerCreate() && validGradeKeys());
+  allow delete: if isAdmin();
+ }
+
+ match /external_student_notes/{noteId} {
+  function isOwnerRecord() {
+   return isSignedIn() && request.auth.uid == resource.data.pasms_user_id;
+  }
+  function isOwnerCreate() {
+   return isSignedIn() && request.auth.uid == request.resource.data.pasms_user_id;
+  }
+  function validNoteKeys() {
+   return request.resource.data.keys().hasOnly([
+    'source_app','external_ref_id','pasms_user_id','student_id','school_id','student_name','class_name',
+    'subject','term','note_type','message','related_assessment_ref','created_at','updated_at','synced_at'
+   ]);
+  }
+  allow read: if isAdmin() || isOwnerRecord();
+  allow create: if isOwnerCreate() && validNoteKeys();
+  allow update: if isAdmin() || (isOwnerRecord() && isOwnerCreate() && validNoteKeys());
+  allow delete: if isAdmin();
+ }
+
  // ===== Task 5: trusted server-only finance + payroll + staff attendance + audit + organizations =====
  // SERVER-ONLY. No client read/write; trusted server (firebase-admin / Admin SDK) only.
  // NO payment processing; NO disbursement; NO bank transfer; disbursement=not_processed;
