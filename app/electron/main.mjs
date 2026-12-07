@@ -26,6 +26,8 @@ import { createTeacher, createStaff, createSchool, staffTemplateXlsx, STAFF_TEMP
 import { reconcile } from '../finance-reconciliation.mjs';
 import { financeToCsv, financeToXlsx, scrubFinance } from '../finance-export.mjs';
 import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio, classAverage, schoolAverage, rankStudent, studentAverages, scoreSummary, letterDistribution, groupBreakdown, attendanceBreakdown, termTrends, round2 } from '../analytics.mjs';
+import { classGlassesFinalGrade, questionMissStats, buildAssessmentBreakdown, normalizeSharedIdentity, correlationFromPairs, worksheetAnalytics } from '../analytics-extended.mjs';
+import { registerAnalyticsIntegrations } from './analytics-integrations.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -74,6 +76,7 @@ async function init() {
  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 
  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
+ registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR });
 
  const icon = logoPath();
  mainWindow = new BrowserWindow({
@@ -717,8 +720,10 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  const class_id = typeof args.class_id === 'string' ? args.class_id : '';
  const classIdsFromArg = Array.isArray(args.class_ids) ? args.class_ids.map(String) : [];
  const class_ids = [...new Set([...classIdsFromArg, ...(class_id ? [class_id] : [])])].filter(Boolean);
- let [classes, students, teachers, grades, attendance, schools, subjects] = await Promise.all([
-  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('organizations'), readJson('subjects'),
+ const assessment_name = typeof args.assessment_name === 'string' ? args.assessment_name : (typeof args.assessmentName === 'string' ? args.assessmentName : '');
+ const worksheet_id = typeof args.worksheet_id === 'string' ? args.worksheet_id : '';
+ let [classes, students, teachers, grades, attendance, schools, subjects, assessmentResults, questionResults, worksheets] = await Promise.all([
+  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'), readJson('attendance'), readJson('organizations'), readJson('subjects'), readJson('assessment_results'), readJson('question_results'), readJson('worksheets'),
  ]);
  classes = Array.isArray(classes) ? classes : [];
  const studentList = Array.isArray(students) ? students : [];
@@ -727,6 +732,9 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  const attendanceList = Array.isArray(attendance) ? attendance : [];
  const schoolList = Array.isArray(schools) ? schools : [];
  const subjectList = Array.isArray(subjects) ? subjects : [];
+ const assessmentResultList = Array.isArray(assessmentResults) ? assessmentResults : [];
+ const questionResultList = Array.isArray(questionResults) ? questionResults : [];
+ const worksheetList = Array.isArray(worksheets) ? worksheets : [];
  const cid = (c) => String(c?.class_id ?? c?.id ?? '');
  const sid = (s) => String(s?.student_id ?? s?.id ?? '');
  const tid = (t) => String(t?.teacher_id ?? t?.id ?? '');
@@ -784,6 +792,20 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
   const cls=classForStudent(g.student_id); const subjectId=String(g.subject_id || cls?.subject_id || ''); const teacherId=gradeTeacher(g); const schoolId=gradeSchool(g); const student=studentById.get(String(g.student_id || ''));
   return { ...g, class_id:cls ? cid(cls) : '', assessment_name:g.assessment_name || g.assessmentName || subjectName.get(subjectId) || subjectId || '', school_id:schoolId, teacher_id:teacherId, grade_level:student?.grade_level || cls?.grade_level || '', score_percent:Number(g.score_percent) };
  });
+ const scopedAssessmentResults = assessmentResultList.filter((a) => {
+  if (teacher_id && (a.teacher_id || a.graded_by || '')!==teacher_id) return false;
+  if (student_id && a.student_id!==student_id) return false;
+  if (subject_id && (a.subject_id || '')!==subject_id) return false;
+  if (term && (a.term || '')!==term) return false;
+  if (school_id && (a.school_id || '')!==school_id) return false;
+  if (class_ids.length && a.class_id && !class_ids.includes(String(a.class_id))) return false;
+  if (assessment_name && (a.assessment_name || a.assessmentName || '')!==assessment_name) return false;
+  if (worksheet_id && (a.worksheet_id || '')!==worksheet_id) return false;
+  return true;
+ });
+ const scopedQuestionResults = questionResultList.filter((q) => (!worksheet_id || q.worksheet_id===worksheet_id) && (!student_id || q.student_id===student_id) && (!subject_id || (q.subject_id || '')===subject_id) && (!term || (q.term || '')===term) && (!teacher_id || (q.teacher_id || q.graded_by || '')===teacher_id));
+ const scopedWorksheets = worksheetList.filter((w) => (!worksheet_id || w.worksheet_id===worksheet_id) && (!subject_id || (w.subject_id || '')===subject_id));
+
  const scopedAttendance = attendanceList.filter((a) => {
   if (student_id && a.student_id!==student_id) return false;
   if (class_ids.length && !class_ids.includes(String(a.class_id || ''))) return false;
@@ -819,12 +841,23 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  const staffing = staffingRatio(scopeStudents, teacherList, { school_id:school_id || undefined });
  const selectedStudent = student_id ? studentById.get(student_id) || null : null;
  const atRisk = scopeStudents.map((st) => { const stId=sid(st); const gradesForStudent=records.filter((r)=>r.student_id===stId); const avg=gradesForStudent.length ? gradesForStudent.reduce((a,b)=>a+Number(b.score_percent||0),0)/gradesForStudent.length : null; const att=attendanceBreakdown(scopedAttendance.filter((a)=>a.student_id===stId)); const trends=termTrends(records.filter((r)=>r.student_id===stId), stId); const declining=trends.filter((x)=>x.improvement!=null && x.improvement<0).length>0; const flags=[]; if(avg==null) flags.push('no-grades'); else if(avg<70) flags.push('low-score'); if(att.total && att.rate<.8) flags.push('attendance'); if(declining) flags.push('declining'); return { student_id:stId, average:avg==null?null:round2(avg), attendanceRate:att.total?att.rate:null, gradeCount:gradesForStudent.length, attendanceCount:att.total, riskFlags:flags }; }).filter((x)=>x.riskFlags.length).sort((a,b)=>(a.average??101)-(b.average??101));
+ const assessmentBreakdown = buildAssessmentBreakdown(scopedAssessmentResults, { class_id:class_id || '', student_id });
+ const assessmentDrilldown = assessment_name ? assessmentBreakdown.filter((a)=>a.assessmentName===assessment_name) : assessmentBreakdown;
+ const missStats = questionMissStats(scopedQuestionResults, { worksheet_id });
+ const worksheetStats = worksheetAnalytics(scopedWorksheets, scopedQuestionResults, scopedAssessmentResults);
+ const questionAnalytics = { questionMissStats:missStats, missedCount:missStats.reduce((a,b)=>a+b.missed_count,0),totalCount:missStats.reduce((a,b)=>a+b.total_count,0),worstQuestion:missStats[0]||null,correctCount:scopedQuestionResults.filter((q)=>q.correct===true).length,incorrectCount:scopedQuestionResults.filter((q)=>q.correct===false).length,accuracyRate:scopedQuestionResults.length ? round2((scopedQuestionResults.filter((q)=>q.correct===true).length / scopedQuestionResults.length)*100) : null };
+ const sourceAppBreakdown = groupBreakdown(scopedAssessmentResults.map((a)=>({...a,score_percent:a.score_percent ?? a.percent ?? (a.points_scored!=null&&a.points_possible ? (a.points_scored/a.points_possible)*100 : null)})), (r)=>r.source_app || 'pasms', (r)=>r.source_app || 'pasms');
+ const selectedStudentSummary = selectedStudent?.summary || {}; const finalGrade = classGlassesFinalGrade(selectedStudentSummary); const sharedIdentity = normalizeSharedIdentity({ pasms_user_id:student_id,role:'student',school_id,student_id,teacher_id,sync_pending:false });
  const hasSchools = schoolList.length > 0; const hasStudents = studentList.length > 0; const emptyState = !hasSchools && !hasStudents; const noDataReason = emptyState ? 'no-schools-students' : !hasStudents ? 'no-students' : !records.length ? 'no-grades' : null;
  return {
   staffingRatio:staffing, cohortAverage:scoreSummaryValue.average /* scope already applied; class-safe */, studentPercentile:studentPercentile(scopedGrades,{student_id,subject_id,term,class_ids}), attendanceByClass, classes:scopeClasses.length, classesTotal:classes.length, gradeCount:scopedGrades.length, gradeCountTotal:gradeList.length,
   cohort_average:scoreSummaryValue.average, cohortAveragePasms:scoreSummaryValue.average, classAverage:classAvg, schoolAverage:schoolAvg, studentAverage:studentSummary.average, classRank,schoolRank,classPeers,schoolPeers,studentRank:classRank,
   scoreSummary:scoreSummaryValue, letterDistribution:letters.letterDistribution, letterSummary:letters, passRate:letters.passRate, failedRate:letters.failRate, median:scoreSummaryValue.median, scoreSpread:scoreSummaryValue.range, quartiles:{q1:scoreSummaryValue.q1,q3:scoreSummaryValue.q3,iqr:scoreSummaryValue.iqr}, minScore:scoreSummaryValue.min,maxScore:scoreSummaryValue.max,standardDeviation:scoreSummaryValue.standardDeviation,
   subjectBreakdown,classBreakdown,teacherBreakdown,gradeLevelBreakdown,schoolBreakdown,termTrends:termTrends(records,student_id,selectedClassId,school_id), studentProgress:student_id ? termTrends(records,student_id,selectedClassId,school_id) : [], topStudents:schoolPeers.slice(0,10),bottomStudents:[...schoolPeers].sort((a,b)=>a.average-b.average).slice(0,10),
+  assessmentBreakdown,assessmentDrilldown,assessments:assessmentBreakdown,assessmentResults:scopedAssessmentResults,pointsScored:scopedAssessmentResults.map((a)=>a.points_scored??a.pointsScored??null),pointsPossible:scopedAssessmentResults.map((a)=>a.points_possible??a.pointsPossible??null),recordPercent:scopedAssessmentResults.map((a)=>a.percent??a.score_percent??null),
+  question_results:scopedQuestionResults,questionResults:scopedQuestionResults,questionMissStats:missStats,questionAnalytics,missed_count:questionAnalytics.incorrectCount,total_count:scopedQuestionResults.length,miss_rate:questionAnalytics.accuracyRate==null?null:round2(100-questionAnalytics.accuracyRate),worstQuestion:questionAnalytics.worstQuestion,worksheets:scopedWorksheets,worksheetAnalytics:worksheetStats,worksheet_id,printedIds:worksheetStats.printedIds,sourceAppBreakdown,
+  finalGrade,classGlassesFinalGrade:finalGrade,finalRows:finalGrade.finalRows,overallContributionT12:finalGrade.overallContributionT12,term1Grade:finalGrade.term1.grade,term2Grade:finalGrade.term2.grade,term3Excluded:true,term3Started:false,sharedIdentity,
+  attendanceAchievement:{ attendanceRate:attendanceSummary.rate,averageScore:scoreSummaryValue.average,correlation:correlationFromPairs(scopedAttendance.filter((a)=>a.status).map((a)=>({x:a.status==='present'?1:0,y:records.find((r)=>r.student_id===a.student_id)?.score_percent ?? null})).filter((x)=>x.y!=null)) },
   attendanceBreakdown:attendanceSummary, scopedAttendanceByClass, attendanceTrends:scopedAttendanceByClass, atRisk,supportFlags:atRisk, staffing, studentCount:scopeStudents.length,studentCountTotal:studentList.length,teacherCount:teacherList.length,schoolCount:schoolList.length,schoolsEnrolled:schoolList.length,hasSchools,hasStudents,hasClasses:classes.length>0,hasGrades:gradeList.length>0,hasAttendance:attendanceList.length>0,emptyState,noDataReason,
   student:selectedStudent ? { student_id:sid(selectedStudent),name:selectedStudent.name || sid(selectedStudent),grade_level:selectedStudent.grade_level || '' } : null, class_id:selectedClassId, scopeClassIds,
   classGlasses:{ classes:scopeClasses,students:scopeStudents,records,summaries:{ studentOverall:studentSummary.average,classOverall:classAvg,gradeOverall:schoolAvg,classRank,gradeRank:schoolRank } },
