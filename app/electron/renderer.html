@@ -43,13 +43,8 @@
  <button class="tab" data-tab="onboarding">Onboarding</button>
  <button class="tab" data-tab="finance">Finance</button>
  <button class="tab" data-tab="analytics">Analytics</button>
+ <button type="button" class="tab" data-tab="settings">Settings</button>
 </nav>
-
-<div class="io-row inline-form io-import-options" aria-label="Import safety options">
- <label><input type="checkbox" id="ioDryRun"> Dry-run (no writes)</label>
- <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
- <span class="muted">backup before write · no overwrite · no secrets</span>
-</div>
 
 <main id="main">
  <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
@@ -343,6 +338,16 @@
  <p class="muted">School data analytics — cohort averages, ranks, attendance, staffing. Computed server-side via <code>sms:getAnalytics</code>; role-scoped (teacher / student / parent / admin); no names in rank views; no payment; no tax; no real-auth claim.</p>
  <div class="table-wrap"><table class="table"><caption>Analytics</caption><tbody id="analyticsBody"></tbody></table></div>
  <p id="analyticsMsg" class="muted" role="status" aria-live="polite"></p>
+ </section>
+
+ <section id="settings" class="panel" hidden aria-labelledby="settings-h">
+ <h2 id="settings-h">Settings</h2>
+ <p class="muted">Import safety for CSV/XLSX imports. Dry-run checks validation without writing; real imports create a backup first, reject duplicates/secrets, and never silently overwrite.</p>
+ <div class="io-row inline-form io-import-options" aria-label="Import safety options">
+  <label><input type="checkbox" id="ioDryRun"> Dry-run (no writes)</label>
+  <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
+  <span class="muted">backup before write · no overwrite · no secrets</span>
+ </div>
  </section>
 </main>
 
