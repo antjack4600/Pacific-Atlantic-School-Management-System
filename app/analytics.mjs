@@ -2,6 +2,15 @@
 // Computes cohort aggregates, privacy-preserving ranks, attendance stats, staffing ratios.
 // Pure: no db, no IPC, no secrets; caller supplies scoped data (server-side scoping upstream).
 
+/* CHANGE-NOTE 2026-12-07
+ * CHANGED: Added readable handoff notes; no metric behavior changed in this step.
+ * CURRENT-GOAL: Match Class Glasses analytics + add PASMS-richer stats; reconcile Class Glasses records, Skorz per-question results, Pedalion worksheets into shared worksheet_id safely.
+ * OTHER-APPS: Class Glasses has calcPercent/recordPercent/rankStudent/classAverage/classAssessmentAverage/comparisonByAssessment + term/assessment dashboards; Skorz emits percent + per-question candidates; Pedalion supplies worksheets/answer keys but not PASMS grades.
+ * PEDALION-ATTENTION: Pedalion must emit/confirm worksheet_id, grade/subject/topic, question_ids, answer_key, points_per_question, printed IDs; no secrets. PASMS grade shape has no class_id; no per-question rows until approved. Do not add a second grading authority.
+ * VERIFY: node --test tests/analytics.test.mjs tests/*.test.mjs; preserve gradeFromPercent rounding + C70/B80/A90/F70 + single authority. */
+
+/* FIXME(PEDALION-ATTENTION): Analytics matching Class Glasses requires approved Pedalion worksheet + per-question contract; see CURRENT-GOAL. */
+
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /**

@@ -700,6 +700,13 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
 });
 
  ipcMain.handle('sms:getAnalytics', async (args = {}) => {
+ /* CHANGE-NOTE 2026-12-07
+  * CHANGED: Noted current analytics scope; no handler logic changed in this note-only pass.
+  * CURRENT-GOAL: Port Class Glasses analytics + add richer PASMS stats; staged Skorz grading + Pedalion worksheet integration; match approved Class Glasses visuals.
+  * OTHER-APPS: Inputs currently teacher_id/student_id/subject_id/term/school_id/class_ids; outputs cohortAverage/studentPercentile/staffingRatio/attendanceByClass/classes/gradeCount. PASMS grades have score_percent, no class_id/assessmentName/points/question_results.
+  * PEDALION-ATTENTION: Coordinate shared worksheet_id + per-question + assessment metadata contract; Pedalion worksheets/keys feed PASMS but cannot bypass gradeFromPercent. `sms:submitGrade` remains grade-write path.
+  * VERIFY: node --test tests/*.test.mjs; verify filters + scoping + privacy + derived grades remain re-derived; packaged smoke.
+  */
  if (!can(ACTOR, 'analytics.read', { type: 'analytics' })) throw new Error('permission-denied: server-side analytics.read required');
  const subject_id = typeof args.subject_id === 'string' ? args.subject_id : '';
  const term = typeof args.term === 'string' ? args.term : '';

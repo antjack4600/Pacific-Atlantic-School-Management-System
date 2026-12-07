@@ -1,5 +1,12 @@
 /* Pacific Atlantic School Management System — attractive, accessible, WCAG 2.2 AA.
- Logo brand: navy #102D55 / deep #071C3B, blue accent, gold rising arc. */
+ Logo brand: navy #102D55 / deep #071C3B, blue accent, gold rising arc.
+
+ CHANGE-NOTE 2026-12-07
+ CHANGED: canonical logo; attendance contrast; 8-color 4x2 theme swatches; Settings layout; responsive appbar. Existing light/dark + palette CSS tokens retained. No grading change.
+ CURRENT-GOAL: make Analytics match Class Glasses visuals + add PASMS/Pedalion/Skorz stats; share theme conventions where approved.
+ OTHER-APPS: data-theme pink/yellow/red/navy/black/purple/lightblue/green; localStorage pasms-theme; PASMS vars mapped from swatches; logo assets/logo.svg. No other app modified.
+ PEDALION-ATTENTION: coordinate any shared color-theme or analytics styling contract; keep PASMS-specific palette overrides separate from Pedalion's own vars; no remote content or secrets.
+ VERIFY: node --test tests/*.test.mjs; packaged smoke; computed styles; responsive + forced-colors checks. */
 :root {
  color-scheme: light;
  --navy: #102D55; --navy-2: #071C3B; --blue: #1D5FBF; --gold: #C9A227;

@@ -1,4 +1,12 @@
 <!doctype html>
+<!--
+CHANGE-NOTE 2026-12-07
+CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; PASMS color-theme swatch grid (8 colors, 4x2, persisted data-theme); Dry-run/On error + backup/no-overwrite/no-secrets moved to Settings; responsive appbar.
+CURRENT-GOAL: Polish PASMS; make Analytics match Class Glasses visuals + add richer PASMS stats; staged integration with Class Glasses (analytics), Skorz (grading/scan), Pedalion (assignments/worksheets).
+OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. Theme key pasms-theme; data-theme values pink/yellow/red/navy/black/purple/lightblue/green; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
+PEDALION-ATTENTION: Analytics/Pedalion worksheet integration not built; if Pedalion output changes, preserve shared worksheet_id, answer_key, question_results, no secrets, PASMS gradeFromPercent authority. Do not reuse Pedalion palette as required PASMS branding without approval.
+VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop launcher smoke.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">

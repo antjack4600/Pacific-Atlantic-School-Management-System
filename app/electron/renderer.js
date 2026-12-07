@@ -3,6 +3,14 @@
 /* Vanilla, no frameworks. Escape everything inserted. */
 'use strict';
 
+/* CHANGE-NOTE 2026-12-07
+ * CHANGED: renderer now supports canonical logo, attendance contrast, PASMS color swatches, Settings import-safety move, and richer notes convention.
+ * CURRENT-GOAL: polish PASMS; next approved slice is Class Glasses-style Analytics + extra PASMS stats; staged Skorz/Pedalion integration.
+ * OTHER-APPS: keep window.sms + IPC arg shapes stable; ioDryRun/ioMode read by imports; per-page + migration imports share settings; no other app modified.
+ * PEDALION-ATTENTION: Pedalion shared worksheet_id/answer-key/worksheet registry must not replace PASMS gradeFromPercent; Pedalion printed IDs + per-question output must map to PASMS question_results.
+ * VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1; color/settings runtime checks.
+ */
+
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
@@ -283,6 +291,11 @@ async function refreshVendors() {
 }
 
 // ---- Task 7: Analytics tab: cohort averages, ranks, attendance, staffing (server-side via sms:getAnalytics; role-scoped; no names in rank views) ----
+/* CHANGE-NOTE 2026-12-07
+ * CHANGED: no analytics metrics changed in note-only pass; current renderer shows cohort average/percentile/staffing + counts only.
+ * CURRENT-GOAL: match Class Glasses analytics visuals + render existing attendance + add richer PASMS/Pedalion/Skorz stats without exposing names in rank views.
+ * PEDALION-ATTENTION: renderer can add assessment/worksheet/per-question panels only after Pedalion shared IDs + question_results + permissions are agreed; no client grading authority.
+ * VERIFY: rendered DOM + full tests + packaged smoke. */
 async function refreshAnalytics() {
  const msg = document.querySelector('#analyticsMsg');
  const body = document.querySelector('#analyticsBody');
