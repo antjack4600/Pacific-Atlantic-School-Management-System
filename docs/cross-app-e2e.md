@@ -30,3 +30,19 @@ npm run dist
 SMOKE=1 release/linux-unpacked/pacific-atlantic-school-management-system --no-sandbox
 ```
 Real E2E additionally requires concrete artifacts + actual IPC calls; no actual artifacts currently found on disk. **Pedalion `assignments_complete`, `assignments`, `Edtech Products`, `PedalionApp`, `Skorz/exports`, Class Glasses saved workspace checked; not claiming real verification.** No other apps modified.
+
+## Read-only preflight CLI
+```sh
+CLASS_GLASSES_EXPORT=/path/to/real.classglasses.json \
+SKORZ_SCAN=/path/to/confirmed-scan.png \
+SKORZ_WORKSHEET=/path/to/shared-worksheet.json \
+SKORZ_REVIEW=/path/to/reviewed-question-results.json \
+PEDALION_ASSESSMENT=/path/to/linked-pedalion-assessment.json \
+SHARED_WORKSHEET_ID=100042 \
+node scripts/cross-app-e2e-preflight.mjs
+```
+- `preflightCrossAppE2E(env?)` returns `{ok,status,missing,checks,shared_worksheet_id?}`.
+- `BLOCKED` + names only; `READY_FOR_REAL_E2E`, **not `PASS`, not real E2E**. Run actual PASMS imports + checks separately after preflight.
+- Checks real artifact existence + JSON shape + `classes/students/records/summaries`, `studentId`, `classId`, `assessmentName`, `term`, `pointsScored`, `pointsPossible`, shared `worksheet_id`, `external_ref_id`, confirmed Skorz + `question_results` + `answer_key`, no `__unreviewed__`, linked Pedalion `student_id`, `class_id`, `school_id`, `pasms_user_id`, `external_ref_id`, `assessment_name`, `assessment_type`, `subject`, `term`, `points_scored`, `points_possible`, `percent`, `sync_pending=false`, shared `worksheet_id`, no secret-like keys/private-key patterns.
+- **No output of file contents, student data, answer keys, secrets, or secret values.** No writes/network/other apps. Binary scans are checked for existence, not secret scanning; confirmed review + stored key still required. `SKORZ_REVIEW` can be embedded in JSON `SKORZ_SCAN` instead of separate file.
+- Without env returns `BLOCKED`, not thrown. Invalid JSON returns `BLOCKED`. No artifacts currently supplied.
