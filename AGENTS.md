@@ -22,3 +22,21 @@ VERIFY: Exact check(s): tests, packaged smoke, etc.
 **Single authority:** PASMS `sms/grading.mjs` `gradeFromPercent` remains the only PASMS grading authority. Skorz output must re-enter PASMS; Pedalion worksheets/keys must not replace it. No grade `class_id`. No secrets. No payment. No other-project changes.
 
 **Hygiene:** Keep notes accurate; replace stale notes; do not leave generated output, logs, temporary smoke scripts, keys, tokens, personal data, or student data in repo. Temporary `/tmp` checks are not repo changes. Before finishing: `node --test tests/*.test.mjs`, `npm run dist`, packaged `SMOKE=1`, `git diff --check`, `git add -A`, commit. User asked commits, not pushes; do not push/merge unless explicitly requested.
+
+## PASMS ecosystem `PASMS-HANDOFF` notes
+
+Read `/home/anthony/Documents/Anthony/PASMS_Ecosystem_Handoff_ClassGlasses_Pedalion_Skorz.md`. Build standalone components but keep PASMS data contracts compatible. For work in one app requiring another app, leave a `PASMS-HANDOFF` block near the integration point or in `docs/integration-notes.md`:
+
+```txt
+PASMS-HANDOFF:
+from_app: <Class Glasses|Pedalion|Skorz|PASMS>
+to_app: <Class Glasses|Pedalion|Skorz|PASMS|All>
+status: <needed|in-progress|done|blocked>
+what: <what was done or what is needed>
+data_contract: <fields/endpoints/events/IDs involved>
+notes: <assumptions, edge cases, or exact next step>
+date: YYYY-MM-DD
+author: <model/agent name>
+```
+
+**PASMS ecosystem rules:** one PASMS account/identity across apps (`pasms_user_id`, `role`, `school_id`, `student_id`, `teacher_id`, email/username); attach IDs + `source_app` + `external_ref_id` + `school_id` + `student_id` when available. **Pedalion → PASMS** scores include `source_app="pedalion"`, `assessment_name`, `assessment_type`, `subject`, `term`, `points_scored`, `points_possible`, `percent`, `date_taken`, `external_ref_id`; if no linked student, keep local + `sync_pending`. **Skorz → PASMS** scans include `source_app="skorz"`, `assignment_name`, `subject`, `term`, `score`, `points_possible`, `percent`, `scanned_at`, `external_ref_id`, `incorrect_items[]`, `feedback_note`; update gradebook + send student-visible feedback. **Class Glasses analytics** uses `classes`, `students`, `records(term, assessmentName, pointsScored, pointsPossible)`, `summaries`; match metric definitions. PASMS + Class Glasses share board. **PASMS empty state:** no enrolled schools/students → no analytics; clear empty state; no fake/sample data unless explicitly marked demo. **Final grade:** Term 1 + Term 2; Term 3 excluded until started.

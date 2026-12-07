@@ -4,7 +4,7 @@
 'use strict';
 
 /* CHANGE-NOTE 2026-12-07
- * CHANGED: renderer now supports canonical logo, attendance contrast, PASMS color swatches, Settings import-safety move, and richer notes convention.
+ * CHANGED: renderer now supports canonical logo, attendance contrast, shared Language + Color buttons, Settings import-safety move, and richer notes convention.
  * CURRENT-GOAL: polish PASMS; next approved slice is Class Glasses-style Analytics + extra PASMS stats; staged Skorz/Pedalion integration.
  * OTHER-APPS: keep window.sms + IPC arg shapes stable; ioDryRun/ioMode read by imports; per-page + migration imports share settings; no other app modified.
  * PEDALION-ATTENTION: Pedalion shared worksheet_id/answer-key/worksheet registry must not replace PASMS gradeFromPercent; Pedalion printed IDs + per-question output must map to PASMS question_results.
@@ -14,28 +14,128 @@
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-const COLOR_SCHEME_KEY = 'pasms-theme';
-const themeButtons = document.querySelectorAll('[data-theme-set]');
+// Shared Language + Color buttons (Class Glasses reference; PASMS vanilla Electron adaptation; CSP-safe stylesheet swatch colors).
+import { LANGS, t, setLang, restoreLang, applyTranslations } from './i18n.mjs';
 
-function applyTheme(theme) {
- if (theme) document.documentElement.setAttribute('data-theme', theme);
- else document.documentElement.removeAttribute('data-theme');
- themeButtons.forEach((btn) => {
-  btn.setAttribute('aria-pressed', String(btn.dataset.themeSet === theme));
- });
+// PASMS-HANDOFF:
+// from_app: Class Glasses
+// to_app: PASMS
+// status: in-progress
+// what: Shared fixed top-right Language + Color buttons; match Class Glasses exactly where PASMS CSP permits; PASMS uses stylesheet swatch colors not blocked inline styles.
+// data_contract: pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode
+// notes: Language + Color popovers mutually exclusive; outside click closes; no reload; user/data content not mistranslated; shared PASMS account/theme preference persistence still future.
+// date: 2026-12-07
+// author: OpenCode
+
+const THEMES = [
+ { id: 'blue', label: 'Blue', color: '#168BE8' },
+ { id: 'purple', label: 'Purple', color: '#7025CE' },
+ { id: 'navy', label: 'Navy', color: '#101F55' },
+ { id: 'green', label: 'Green', color: '#55B65D' },
+ { id: 'orange', label: 'Orange', color: '#FF851B' },
+ { id: 'pink', label: 'Pink', color: '#E44785' },
+ { id: 'teal', label: 'Teal', color: '#0C9A8B' },
+ { id: 'red', label: 'Red', color: '#D94A4A' }
+];
+const THEME_KEY = 'pasms-theme';
+const MODE_KEY = 'pasms-mode';
+const DEFAULT_THEME = 'blue';
+const DEFAULT_MODE = 'light';
+const root = document.documentElement;
+const languageToggle = document.querySelector('#languageToggle');
+const colorToggle = document.querySelector('#colorToggle');
+const langPopover = document.querySelector('#langPopover');
+const colorPopover = document.querySelector('#colorPopover');
+const langList = document.querySelector('#langList');
+const modeToggle = document.querySelector('#modeToggle');
+let showColors = false;
+let showLangs = false;
+let currentTheme = DEFAULT_THEME;
+let currentMode = DEFAULT_MODE;
+let currentLang = 'en';
+
+function readPref(key, fallback, allowed = null) {
+ try { const value = localStorage.getItem(key); return value && (!allowed || allowed.includes(value)) ? value : fallback; } catch { return fallback; }
+}
+function writePref(key, value) { try { localStorage.setItem(key, value); } catch { /* preference remains in-memory */ } }
+function langDef(langId = currentLang) { return LANGS.find((l) => l.id === langId) || LANGS[0]; }
+function tr(key, fallback = key) { return t(key) || fallback; }
+
+function renderLangList() {
+ if (!langList) return;
+ langList.innerHTML = LANGS.map((l) => `
+  <button type="button" class="lang-option${l.id === currentLang ? ' active' : ''}" data-lang-set="${escapeHtml(l.id)}" lang="${escapeHtml(l.id)}">
+   <span class="lang-option-flag" aria-hidden="true">${escapeHtml(l.flag)}</span>
+   <span class="lang-option-label">${escapeHtml(l.label)}</span>
+  </button>`).join('');
+}
+function renderLanguageFace() {
+ const l = langDef();
+ const flag = document.querySelector('.lang-btn-flag'); const code = document.querySelector('.lang-btn-code');
+ if (flag) flag.textContent = l.flag; if (code) code.textContent = l.short;
+ if (languageToggle) {
+  languageToggle.setAttribute('aria-label', tr('changeLanguage', 'Change language'));
+  languageToggle.title = `${tr('language', 'Language')}: ${l.label}`;
+  languageToggle.setAttribute('aria-expanded', String(showLangs));
+ }
+ const title = document.querySelector('#languagePopoverTitle'); if (title) title.textContent = tr('language', 'Language');
+ applyTranslations();
+}
+function renderColorFace() {
+ if (colorToggle) {
+  colorToggle.setAttribute('aria-label', tr('changeColors', 'Change colors'));
+  colorToggle.title = tr('colors', 'Colors');
+  colorToggle.setAttribute('aria-expanded', String(showColors));
+ }
+ const title = document.querySelector('#colorsPopoverTitle'); if (title) title.textContent = tr('colors', 'Colors');
+ if (modeToggle) {
+  const dark = currentMode === 'dark';
+  modeToggle.textContent = dark ? '☀' : '☾';
+  modeToggle.title = tr(dark ? 'switchToLightMode' : 'switchToDarkMode', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  modeToggle.setAttribute('aria-label', modeToggle.title);
+  modeToggle.setAttribute('aria-pressed', String(dark));
+ }
+ applyTranslations();
+}
+function syncPopovers() {
+ if (langPopover) langPopover.hidden = !showLangs;
+ if (colorPopover) colorPopover.hidden = !showColors;
+ renderLanguageFace(); renderColorFace();
+}
+function applyColorTheme(themeId, mode = currentMode) {
+ currentTheme = THEMES.some((t) => t.id === themeId) ? themeId : DEFAULT_THEME;
+ currentMode = mode === 'dark' ? 'dark' : 'light';
+ root.setAttribute('data-theme', currentTheme); root.setAttribute('data-mode', currentMode);
+ writePref(THEME_KEY, currentTheme); writePref(MODE_KEY, currentMode);
+ const themeButtons = document.querySelectorAll('[data-theme-set]');
+ themeButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.themeSet === currentTheme)));
+ renderColorFace();
+ return { theme: currentTheme, mode: currentMode };
+}
+function applySavedColor() {
+ currentTheme = readPref(THEME_KEY, DEFAULT_THEME, THEMES.map((t) => t.id));
+ currentMode = readPref(MODE_KEY, DEFAULT_MODE, ['light', 'dark']);
+ root.setAttribute('data-theme', currentTheme); root.setAttribute('data-mode', currentMode);
+ renderColorFace();
 }
 
-let savedTheme = null;
-try { savedTheme = localStorage.getItem(COLOR_SCHEME_KEY); } catch { /* private mode / unavailable storage */ }
-applyTheme(savedTheme);
-
-themeButtons.forEach((btn) => {
- btn.addEventListener('click', () => {
-  const theme = btn.dataset.themeSet;
-  try { localStorage.setItem(COLOR_SCHEME_KEY, theme); } catch { /* preference remains in-memory */ }
-  applyTheme(theme);
- });
+if (languageToggle) languageToggle.addEventListener('click', () => { showLangs = !showLangs; showColors = false; renderLangList(); syncPopovers(); });
+if (colorToggle) colorToggle.addEventListener('click', () => { showColors = !showColors; showLangs = false; syncPopovers(); });
+if (modeToggle) modeToggle.addEventListener('click', () => applyColorTheme(currentTheme, currentMode === 'dark' ? 'light' : 'dark'));
+document.addEventListener('click', (ev) => {
+ const target = ev.target;
+ const langBtn = target && target.closest ? target.closest('[data-lang-set]') : null;
+ if (langBtn) { currentLang = setLang(langBtn.dataset.langSet); showLangs = false; renderLangList(); syncPopovers(); return; }
+ const swatch = target && target.closest ? target.closest('[data-theme-set].swatch') : null;
+ if (swatch) { applyColorTheme(swatch.dataset.themeSet, currentMode); return; }
+ const inside = target && target.closest ? target.closest('.lang-color-btns') : null;
+ if (!inside) { showColors = false; showLangs = false; syncPopovers(); }
 });
+document.addEventListener('mousedown', (ev) => {
+ const target = ev.target; const inside = target && target.closest ? target.closest('.lang-color-btns') : null;
+ if (!inside && (showColors || showLangs)) { showColors = false; showLangs = false; syncPopovers(); }
+});
+applySavedColor(); currentLang = restoreLang(); renderLangList(); syncPopovers();
 
 function escapeHtml(v) {
  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -546,3 +646,13 @@ document.querySelector('#staffBackup')?.addEventListener('click', async () => {
 });
 
 // Canonical company logo remains visible; no hide-on-error fallback.
+
+// Re-apply safe UI translations after renderer re-renders; unknown/school/user data remains unchanged.
+let i18nApplying = false;
+const i18nObserver = new MutationObserver(() => {
+ if (i18nApplying || currentLang === 'en' && !document.documentElement.lang) return;
+ i18nApplying = true;
+ try { applyTranslations(); } finally { i18nApplying = false; }
+});
+i18nObserver.observe(document.body, { childList: true, subtree: true });
+applyTranslations();

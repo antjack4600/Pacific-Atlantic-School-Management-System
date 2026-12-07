@@ -1,9 +1,9 @@
 <!doctype html>
 <!--
 CHANGE-NOTE 2026-12-07
-CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; PASMS color-theme swatch grid (8 colors, 4x2, persisted data-theme); Dry-run/On error + backup/no-overwrite/no-secrets moved to Settings; responsive appbar.
-CURRENT-GOAL: Polish PASMS; make Analytics match Class Glasses visuals + add richer PASMS stats; staged integration with Class Glasses (analytics), Skorz (grading/scan), Pedalion (assignments/worksheets).
-OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. Theme key pasms-theme; data-theme values pink/yellow/red/navy/black/purple/lightblue/green; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
+CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; shared fixed top-right Language + Color buttons; 8 Class Glasses color themes + dark/light; Settings import-safety move; readable CHANGE-NOTE + PASMS-HANDOFF.
+CURRENT-GOAL: Polish PASMS; make Analytics match Class Glasses visuals + add richer PASMS stats; staged integration with Class Glasses (analytics), Skorz (grading/scan), Pedalion (assignments/worksheets); match shared Language + Color Buttons spec.
+OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
 PEDALION-ATTENTION: Analytics/Pedalion worksheet integration not built; if Pedalion output changes, preserve shared worksheet_id, answer_key, question_results, no secrets, PASMS gradeFromPercent authority. Do not reuse Pedalion palette as required PASMS branding without approval.
 VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop launcher smoke.
 -->
@@ -27,17 +27,42 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
   <button type="button" id="attendanceModeToggle" class="attendance-mode-toggle" aria-pressed="false">Attendance</button>
   <span id="attendanceModeState" class="attendance-mode-state">Not present</span>
  </div>
- <div class="theme-swatches" role="group" aria-label="Choose a colour theme">
-  <button type="button" class="swatch" data-theme-set="pink" title="Pink" aria-label="Pink theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="yellow" title="Yellow" aria-label="Yellow theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="red" title="Red" aria-label="Red theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="navy" title="Dark blue" aria-label="Dark blue theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="black" title="Black" aria-label="Black theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="purple" title="Purple" aria-label="Purple theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="lightblue" title="Light blue" aria-label="Light blue theme" aria-pressed="false"></button>
-  <button type="button" class="swatch" data-theme-set="green" title="Green" aria-label="Green theme" aria-pressed="false"></button>
- </div>
+
 </header>
+
+<div class="lang-color-btns">
+ <div class="color-btn-wrap">
+  <button type="button" class="lang-btn" id="languageToggle" aria-label="Change language" aria-expanded="false" title="Language">
+   <span class="lang-btn-flag" aria-hidden="true">🇺🇸</span>
+   <span class="lang-btn-code">EN</span>
+  </button>
+  <div class="color-popover lang-popover" id="langPopover" hidden>
+   <div class="color-popover-title" id="languagePopoverTitle">Language</div>
+   <div class="lang-list" id="langList"></div>
+  </div>
+ </div>
+ <div class="color-btn-wrap">
+  <button type="button" class="color-btn" id="colorToggle" aria-label="Change colors" aria-expanded="false" title="Colors">
+   <span class="color-btn-icon" aria-hidden="true">◐</span>
+  </button>
+  <div class="color-popover" id="colorPopover" hidden>
+   <div class="color-popover-title" id="colorsPopoverTitle">Colors</div>
+   <div class="theme-swatches">
+    <button type="button" class="swatch" data-theme-set="blue" title="Blue" aria-label="Blue theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="purple" title="Purple" aria-label="Purple theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="navy" title="Navy" aria-label="Navy theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="green" title="Green" aria-label="Green theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="orange" title="Orange" aria-label="Orange theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="pink" title="Pink" aria-label="Pink theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="teal" title="Teal" aria-label="Teal theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="red" title="Red" aria-label="Red theme" aria-pressed="false"></button>
+    <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+
 
 <nav class="tabs" aria-label="Sections">
  <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
@@ -361,6 +386,6 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
 
 <footer class="appfoot"><span>Pacific Atlantic School Management System</span> <span class="muted">local · offline · no secrets </span></footer>
 
-<script src="renderer.js"></script>
+<script type="module" src="renderer.js"></script>
 </body>
 </html>
