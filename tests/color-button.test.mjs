@@ -21,9 +21,10 @@ test('top-right color control is a row of color swatch buttons', () => {
   for (const theme of themes) {
     assert.ok(html.includes(`data-theme-set="${theme}"`), `${theme} swatch`);
     assert.ok(css.includes(`[data-theme="${theme}"]`), `${theme} palette`);
+    assert.ok(css.includes(`[data-theme-set="${theme}"]`), `${theme} swatch color`);
   }
   assert.equal((html.match(/class=["'][^"']*\bswatch\b[^"']*["'][^>]*type=["']button["']|type=["']button["'][^>]*class=["'][^"']*\bswatch\b[^"']*["']/g) || []).length, themes.length, 'one native button per swatch');
-  assert.ok(html.includes('--swatch-color:'), 'swatch display color');
+  assert.ok(!html.includes('style="--swatch-color:'), 'CSP-safe stylesheet swatch display color');
   assert.ok(html.includes('aria-pressed="false"'), 'initial pressed states');
   assert.ok(html.includes('aria-label="Pink theme"'), 'accessible swatch names');
 
@@ -38,9 +39,10 @@ test('top-right color control is a row of color swatch buttons', () => {
   assert.ok(js.includes("btn.addEventListener('click'"), 'click handlers attached');
   assert.ok(!js.includes("colorScheme === 'dark' ? 'light' : 'dark'"), 'not a single light/dark toggle');
 
-  assert.match(css, /\.theme-swatches\s*\{[^}]*display:\s*flex/s, 'swatch row layout');
+  assert.match(css, /\.theme-swatches\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(4,\s*44px\)/s, 'shorter two-row swatch grid');
   assert.match(css, /\.swatch\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s, 'swatch target size');
-  assert.match(css, /\.swatch::before\s*\{[^}]*background:\s*var\(--swatch-color\)/s, 'different color per button');
+  assert.match(css, /\.swatch::before\s*\{[^}]*width:\s*24px[^}]*height:\s*24px/s, 'clearly visible color circles');
+ assert.match(css, /\.swatch::before\s*\{[^}]*background:\s*var\(--swatch-color\)/s, 'different color per button');
   assert.ok(css.includes('margin-left') || css.includes('margin-inline-start'), 'appbar spacing');
   assert.ok(css.includes(':focus-visible'), 'focus visible');
   assert.ok(css.includes('forced-colors'), 'forced colors support');
