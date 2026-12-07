@@ -6,35 +6,28 @@
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-const COLOR_SCHEME_KEY = 'pasms-color-scheme';
-const colorToggle = $('#colorToggle');
-let colorScheme = 'light';
+const COLOR_SCHEME_KEY = 'pasms-theme';
+const themeButtons = document.querySelectorAll('[data-theme-set]');
 
-function applyColorScheme(scheme) {
- colorScheme = scheme === 'dark' ? 'dark' : 'light';
- document.documentElement.dataset.colorScheme = colorScheme;
- document.documentElement.style.colorScheme = colorScheme;
- if (!colorToggle) return;
- const dark = colorScheme === 'dark';
- colorToggle.setAttribute('aria-pressed', String(dark));
- colorToggle.setAttribute('aria-label', dark ? 'Use light colors' : 'Use dark colors');
- colorToggle.title = dark ? 'Use light colors' : 'Use dark colors';
-}
-
-function restoreColorScheme() {
- let stored = null;
- try { stored = localStorage.getItem(COLOR_SCHEME_KEY); } catch { /* private mode / unavailable storage */ }
- const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
- applyColorScheme(stored === 'dark' || stored === 'light' ? stored : (prefersDark ? 'dark' : 'light'));
-}
-
-if (colorToggle) {
- colorToggle.addEventListener('click', () => {
-  applyColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
-  try { localStorage.setItem(COLOR_SCHEME_KEY, colorScheme); } catch { /* preference remains in-memory */ }
+function applyTheme(theme) {
+ if (theme) document.documentElement.setAttribute('data-theme', theme);
+ else document.documentElement.removeAttribute('data-theme');
+ themeButtons.forEach((btn) => {
+  btn.setAttribute('aria-pressed', String(btn.dataset.themeSet === theme));
  });
 }
-restoreColorScheme();
+
+let savedTheme = null;
+try { savedTheme = localStorage.getItem(COLOR_SCHEME_KEY); } catch { /* private mode / unavailable storage */ }
+applyTheme(savedTheme);
+
+themeButtons.forEach((btn) => {
+ btn.addEventListener('click', () => {
+  const theme = btn.dataset.themeSet;
+  try { localStorage.setItem(COLOR_SCHEME_KEY, theme); } catch { /* preference remains in-memory */ }
+  applyTheme(theme);
+ });
+});
 
 function escapeHtml(v) {
  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
