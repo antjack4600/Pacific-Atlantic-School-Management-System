@@ -52,6 +52,12 @@ service cloud.firestore {
  match /staff_attendance/{id} { allow read, write: if false; }
  match /audit/{id} { allow read, write: if false; }
  match /organizations/{id} { allow read, write: if false; }
+ match /worksheet_keys/{id} { allow read, write: if false; } // trusted only; canonical key reads server-side
+ match /sync_outbox/{id} { allow read, write: if false; } // durable event + retry + no key + no secrets
+ match /id_sequences/{id} { allow read, write: if false; } // numeric worksheet_id + no reuse
+ match /worksheets/{id} { allow read, write: if false; } // server-only profile; use firestore.rules for scoped reads + trusted writes
+ match /question_results/{id} { allow read, write: if false; } // server-only profile
+ match /assessment_results/{id} { allow read, write: if false; } // server-only profile
 match /periods/{periodId} { allow read, write: if false; } // persisted closed-period store; trusted server only
 
  match /{document=**} { allow read, write: if false; }

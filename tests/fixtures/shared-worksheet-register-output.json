@@ -1,0 +1,15 @@
+{
+  "status": "created",
+  "written": 1,
+  "duplicate": false,
+  "skippedDuplicates": 0,
+  "worksheet_id": "100001",
+  "printed_id": "100001",
+  "printed_qr_payload": "100001",
+  "external_ref_id": "pedalion-worksheet-source-1",
+  "source_app": "pedalion",
+  "version": 1,
+  "key_version": 1,
+  "sync_pending": false,
+  "error_code": null
+}

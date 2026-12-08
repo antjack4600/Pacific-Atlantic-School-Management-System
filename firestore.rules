@@ -7,12 +7,64 @@ service cloud.firestore {
  }
 
  function isAdmin() {
- return isSignedIn() &&
- exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+ return isSignedIn() && (
+   exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+   || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+       && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+ );
  }
 
  function isOwner(userId) {
  return isSignedIn() && request.auth.uid == userId;
+ }
+
+ function hasSmsRole(role) {
+ return isSignedIn() && (
+   isAdmin() ||
+   (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+     && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role)
+ );
+ }
+
+ function userSchoolId() {
+ return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+   && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.school_id != null
+   ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.school_id
+   : '';
+ }
+
+ function schoolValueMatches(schoolId) { return schoolId == null || schoolId == '' || schoolId == userSchoolId(); }
+ function schoolMatches(worksheet) { return worksheet.school_id == null || worksheet.school_id == '' || worksheet.school_id == userSchoolId(); }
+ function teacherMatches(worksheet) {
+ return worksheet.teacher_id == request.auth.uid
+   || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+       && worksheet.teacher_id == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teacher_id)
+   || worksheet.created_by == request.auth.uid
+   || worksheet.pasms_user_id == request.auth.uid;
+ }
+ function resultScope(resource) {
+ return isAdmin()
+   || (hasSmsRole('teacher') && schoolValueMatches(resource.school_id) && (
+      resource.teacher_id == request.auth.uid
+      || resource.graded_by == request.auth.uid
+      || resource.created_by == request.auth.uid
+   ))
+   || (isSignedIn() && resource.student_id == request.auth.uid)
+   || (isSignedIn() && resource.pasms_user_id == request.auth.uid)
+   || (isSignedIn() && resource.to == request.auth.uid)
+   || (isSignedIn() && resource.from == request.auth.uid)
+   || (isSignedIn() && resource.to_student_id == request.auth.uid)
+   || (isSignedIn() && resource.student_id == request.auth.uid);
+ }
+ function isParentOf(studentId) {
+ return studentId != null
+   && isSignedIn()
+   && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
+   && (
+     get(/databases/$(database)/documents/parents/$(request.auth.uid)).data.student_id == studentId
+     || (get(/databases/$(database)/documents/parents/$(request.auth.uid)).data.student_ids != null
+        && studentId in get(/databases/$(database)/documents/parents/$(request.auth.uid)).data.student_ids)
+   );
  }
 
  // Admin list for isAdmin().
@@ -63,6 +115,28 @@ service cloud.firestore {
  allow read: if true;
  allow create, update, delete: if isAdmin();
  }
+
+ // Shared Pedalion / PASMS / Skorz / Class Glasses worksheets + per-question + results.
+ // Server-only writes (trusted API); no answer key + answer sheet + correct + private rendered output in student reads.
+ match /worksheets/{worksheetId} {
+   allow read: if isAdmin() || (hasSmsRole('teacher') && schoolMatches(resource.data) && teacherMatches(resource.data));
+   allow create, update, delete: if false; // trusted server-only; no silently overwriting + no duplicate + no secrets
+ }
+ match /worksheet_keys/{worksheetId} { allow read, write: if false; } // separate key scaffold; canonical key reads trusted API
+ match /question_results/{resultId} {
+   allow read: if resultScope(resource.data) || (isSignedIn() && isParentOf(resource.data.student_id));
+   allow create, update, delete: if false; // trusted server-only; no duplicate + no silently overwriting + no `__unreviewed__`
+ }
+ match /assessment_results/{resultId} {
+   allow read: if resultScope(resource.data) || (isSignedIn() && isParentOf(resource.data.student_id));
+   allow create, update, delete: if false; // trusted server-only; `sync_pending` + `external_ref_id`; no invented
+ }
+ match /messages/{messageId} {
+   allow read: if resultScope(resource.data) || (isSignedIn() && isParentOf(resource.data.student_id)); // permitted child + message participant
+   allow create, update, delete: if false; // trusted server-only student-visible feedback + no secrets
+ }
+ match /sync_outbox/{eventId} { allow read, write: if false; } // durable event + retry + `sync_pending` + `synced_at` + `sync_error` + no key
+ match /id_sequences/{sequenceId} { allow read, write: if false; } // monotonic numeric worksheet_id + no reuse
 
  // SMS attendance: teachers record for classes they teach; admins full.
  // Students read their own; parents read their own child's records.

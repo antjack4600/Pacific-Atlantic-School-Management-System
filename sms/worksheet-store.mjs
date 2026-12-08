@@ -61,7 +61,7 @@ function stableStringify(value) {
 
 function sha256(value) { return createHash('sha256').update(value).digest('hex'); }
 
-function worksheetContentHash(ws = {}) {
+export function worksheetContentHash(ws = {}) {
   const volatile = new Set([
     'created_at', 'updated_at', 'sync_pending', 'sync_status', 'synced_at', 'sync_error', 'sync_version', 'version', 'id',
     'worksheet_id', 'printed_id', 'printedId', 'shared_worksheet_id', 'sharedWorksheetId', 'printed_qr_payload', 'printed_id_verified',
@@ -145,8 +145,8 @@ export function normalizeWorksheet(raw = {}, { now = () => new Date().toISOStrin
   const normalized = {
     ...safeClonePreserving(raw),
     worksheet_id,
-    printed_id: raw.printed_id ?? raw.printedId ?? (printed ? worksheet_id : ''),
-    printedId: raw.printedId ?? raw.printed_id ?? (printed ? worksheet_id : ''),
+    printed_id: worksheet_id,
+    printedId: worksheet_id,
     shared_worksheet_id: raw.shared_worksheet_id ?? worksheet_id,
     sharedWorksheetId: raw.sharedWorksheetId ?? worksheet_id,
     worksheetId: raw.worksheetId ?? raw.id ?? raw.assignment_id ?? worksheet_id,
@@ -421,8 +421,8 @@ async function registerPedalion(db, input = {}, actor = {}, kind = 'worksheet') 
   const normalized = {
     ...safeClonePreserving(source),
     worksheet_id,
-    printed_id: printed ? worksheet_id : printed_id,
-    printedId: printed ? worksheet_id : printed_id,
+    printed_id: worksheet_id,
+    printedId: worksheet_id,
     shared_worksheet_id: worksheet_id,
     sharedWorksheetId: worksheet_id,
     worksheetId: source.worksheetId ?? source_id,
@@ -451,6 +451,8 @@ async function registerPedalion(db, input = {}, actor = {}, kind = 'worksheet') 
     answer_sheet_url: source.answer_sheet_url ?? '',
     printed_pdf_url: source.printed_pdf_url ?? '',
     printed_qr_payload,
+    printed_id: worksheet_id,
+    printedId: worksheet_id,
     printed,
     printed_id_verified: printed,
     scannable: source.scannable === true || printed,

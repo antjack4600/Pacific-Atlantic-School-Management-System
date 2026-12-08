@@ -1,0 +1,11 @@
+{
+  "worksheet_id": "100001",
+  "key_version": 1,
+  "answer_key": { "q1": { "answer": "A", "bubble": "A", "points": 1 } },
+  "answer_sheet": "test-only-printed-blank-answer-sheet",
+  "question_ids": ["q1"],
+  "points_per_question": { "q1": 1 },
+  "total_points": 1,
+  "source_app": "pedalion",
+  "external_ref_id": "pedalion-worksheet-source-1"
+}
