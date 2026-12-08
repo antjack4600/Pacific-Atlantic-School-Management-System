@@ -60,9 +60,10 @@ test('versioned routes: register + read + list + key + per-question + printed + 
   assert.equal(perQuestionRead.body.question_results.length, 1);
 
   const printed = await handleSharedWorksheetsRequest(db, adminApp, request('POST', `/v1/worksheets/${worksheet_id}/printed`, {}));
-  assert.equal(printed.body.printed_qr_payload, worksheet_id);
-  assert.equal(printed.body.no_correct_answers, true);
-  assert.equal(JSON.stringify(printed).includes('answer_key'), false);
+  assert.equal(printed.status, 409);
+  assert.equal(printed.body.status, 'needs_review'); assert.equal(printed.body.sync_pending, true); assert.equal(printed.body.needs_review, true); assert.equal(printed.body.printed_qr_payload, '');
+  assert.equal(printed.body.no_correct_answers, undefined); // only verified printed output claims no-correct + QR readiness.
+  assert.equal(JSON.stringify(printed).includes('"answer_key":'), false);
   const publish = await handleSharedWorksheetsRequest(db, adminApp, request('POST', `/v1/worksheets/${worksheet_id}/publish`, {}));
   assert.equal(publish.status, 200);
   const sync = await handleSharedWorksheetsRequest(db, adminApp, request('POST', '/v1/sync', {}, {}));
@@ -103,4 +104,18 @@ test('auth required + verified + permission denied + invalid + secrets + proto +
   const proto = await handleSharedWorksheetsRequest(db, adminApp, request('POST', '/v1/worksheets', JSON.parse('{"__proto__":{"x":1}}')));
   assert.equal(proto.status, 400);
   assert.equal(JSON.stringify(proto).includes('"x":1'), false);
+});
+
+
+test('POST /printed verified printed key + answer_sheet + rendered + QR per page + per-question + points + `worksheet_id` + `key_version` + `version`; concurrent + retry `duplicate` + `conflict`, no key + correct + rendered output', async () => {
+ const db=await seededDb(); const printedInput=validWorksheet({
+   id:'printed-source',source_id:'printed-source',printed:true,scannable:true,every_page:true,key_version:1,version:1,
+   rendered:{question_ids:['q1'],printed:true,no_correct_answers:true},rendered_printed_content:'rendered printed student-safe content',printed_content:'rendered printed student-safe content',
+   answer_sheet:'printed-blank',answer_key:{q1:{answer:'a',bubble:'A',points:1}},points_per_question:{q1:1},total_points:1,
+ });
+ const created=await handleSharedWorksheetsRequest(db,adminApp,request('POST','/v1/worksheets',printedInput)); assert.equal(created.status,201,JSON.stringify(created.body)); const worksheet_id=created.body.worksheet_id;
+ const call=()=>handleSharedWorksheetsRequest(db,adminApp,request('POST',`/v1/worksheets/${worksheet_id}/printed`,{}));
+ const concurrent=await Promise.all([call(),call()]); assert.ok(concurrent.some((r)=>r.body.status==='printed')); assert.ok(concurrent.some((r)=>r.body.status==='duplicate'||r.body.status==='printed'));
+ const retry=await call(); assert.equal(retry.body.status,'duplicate',JSON.stringify(retry.body)); assert.equal(retry.body.duplicate,true); assert.equal(retry.body.printed_qr_payload,worksheet_id); assert.equal(retry.body.no_correct_answers,true); assert.equal(retry.body.printed_render.questions.q1.correct,undefined); assert.equal(retry.body.printed_render.answer_key,undefined); assert.equal(retry.body.printed_render.answer_sheet,undefined); assert.equal(retry.body.printed_render.rendered,undefined); assert.equal(JSON.stringify(retry.body).includes('rendered printed student-safe content'),false);
+ const outbox=(await db.collection('sync_outbox').get()).docs.map((d)=>d.data()); const printedEvents=outbox.filter((e)=>e.event_type==='worksheet.printed'&&e.worksheet_id===worksheet_id); assert.equal(printedEvents.length,1); const printedReady=outbox.filter((e)=>e.event_type==='printed.ready'&&e.worksheet_id===worksheet_id); assert.equal(printedReady.length,1); assert.ok(outbox.some((e)=>e.event_type==='answer_key.ready'&&e.worksheet_id===worksheet_id)); // verified key ready at printed registration; no key contents.
 });

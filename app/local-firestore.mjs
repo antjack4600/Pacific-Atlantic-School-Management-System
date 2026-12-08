@@ -107,6 +107,12 @@ export class LocalFirestore {
  self.data[name][docId] = clone(data)
  await self.persist()
  },
+ async create(data) {
+ if (bucket()[docId] !== undefined) throw new Error(`already exists: ${name}/${docId}`)
+ if (!self.data[name]) self.data[name] = {}
+ self.data[name][docId] = clone(data)
+ await self.persist()
+ },
  }
  }
 

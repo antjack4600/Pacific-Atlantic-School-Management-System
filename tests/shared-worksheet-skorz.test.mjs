@@ -15,7 +15,7 @@ async function printedDb() {
  const {worksheet_id}=await registerPedalionWorksheet(db,{
   id:'source-1',source_id:'source-1',title:'Nouns',name:'Nouns',assessment_name:'Nouns',subject:'English',subject_id:'english',grade_level:'Grade 4',kind:'quiz',assessment_type:'quiz',term:'Term 1',topic:'Nouns',
   question_ids:['q1'],questions:{q1:{question_id:'q1',type:'multiple_choice',text:'Pick',options:['a','b'],correct:0}},answer_key:{q1:{answer:'a',bubble:'A',points:1}},answer_sheet:'printed-blank',points_per_question:{q1:1},total_points:1,
-  printed:true,scannable:true,rendered:{question_ids:['q1'],no_correct_answers:true,printed:true},rendered_printed_content:'rendered',printed_pdf_url:'printed.pdf',answer_sheet_url:'answer-sheet.pdf',key_version:1,
+  printed:true,scannable:true,every_page:true,rendered:{question_ids:['q1'],no_correct_answers:true,printed:true},rendered_printed_content:'rendered',printed_pdf_url:'printed.pdf',answer_sheet_url:'answer-sheet.pdf',key_version:1,version:1,
  },{uid:'local-admin',role:'admin',school_id:'school-1',teacher_id:'local-admin'});
  return {db,worksheet_id};
 }

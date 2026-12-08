@@ -69,6 +69,8 @@ test('verified rendered printed output + verified answer key + answer sheet + pe
     points_per_question: { q1: 1 },
     total_points: 1,
     key_version: 1,
+    version: 1,
+    every_page: true,
   }];
   const first = await migratePedalionWorksheets(db, { assignments: [actualAssignment], answerKeys: actualAnswerKeys, printedOutputs, created_by: 'teacher-1', school_id: 'school-1' });
   assert.equal(first.written, 1, JSON.stringify(first.errors));

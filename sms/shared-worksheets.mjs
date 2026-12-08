@@ -26,7 +26,7 @@ export const WORKSHEET_KINDS = Object.freeze(['assignment', 'quiz', 'worksheet',
 export const ASSESSMENT_TYPES = Object.freeze(['assignment', 'quiz', 'test', 'exam', 'benchmark', 'worksheet', 'scan', 'project', 'other']);
 export const UNSUPPORTED_SCAN_QUESTION_TYPES = Object.freeze(['short_answer', 'matching', 'ordering', 'fill_in_blank']);
 
-const FORBIDDEN_KEY_RE = /password|passwd|secret|token|api[-_]?key|apikey|private[-_]?key|access[-_]?key|secret[-_]?key|credential|service[-_]?account|client[-_]?secret|bearer|session|cookie|authorization/i;
+const FORBIDDEN_KEY_RE = /password|passwd|secret|token|api[-_ ]?key|apikey|private[-_ ]?key|privatekey|access[-_ ]?key|accesskey|secret[-_ ]?key|secretkey|credential|credentials|service[-_ ]?account|serviceaccount|client[-_ ]?secret|clientsecret|bearer|session|cookie|authorization|auth|cert|renderer/i; const SECRET_VALUE_RE = /-----BEGIN(?: [A-Z]+)? PRIVATE KEY-----|Bearer\s+[A-Za-z0-9._~+\\/=-]{12,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}/i;
 const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const PEDALION_LEGACY_ID_FIELDS = ['id', 'assignment_id', 'worksheetId', 'printed_id', 'printedId', 'shared_worksheet_id', 'sharedWorksheetId', 'printedId', 'worksheet_id'];
 
@@ -46,8 +46,9 @@ export function rejectSharedWorksheetSecrets(input, _seen = new WeakSet()) {
   if (_seen.has(input)) return true;
   _seen.add(input);
   for (const [key, value] of Object.entries(input)) {
-    if (key === '__proto__') throw new Error(`secret field rejected: ${key}`);
+    if (FORBIDDEN_PROTO_KEYS.has(key)) throw new Error(`secret field rejected: ${key}`);
     if (FORBIDDEN_KEY_RE.test(key)) throw new Error(`secret field rejected: ${key}`);
+    if (typeof value === 'string' && SECRET_VALUE_RE.test(value)) throw new Error('secret field rejected: secret value');
     rejectSharedWorksheetSecrets(value, _seen);
   }
   return true;
@@ -183,8 +184,8 @@ export function verifyPrintedMultipleChoice(question, key, points, rendered) {
 }
 
 export function normalizeSharedWorksheet(input = {}, opts = {}) {
-  rejectSharedWorksheetSecrets(input);
-  rejectSharedWorksheetSecrets(opts);
+  rejectSharedWorksheetSecrets(safeCloneSkippingSecrets(isPlainObject(input) ? input : {}));
+  rejectSharedWorksheetSecrets(safeCloneSkippingSecrets(isPlainObject(opts) ? opts : {}));
   const src = isPlainObject(input) ? input : {};
   const options = isPlainObject(opts) ? opts : {};
   const worksheet_id = assertWorksheetId(options.worksheet_id ?? src.worksheet_id ?? options.id ?? src.id ?? '');

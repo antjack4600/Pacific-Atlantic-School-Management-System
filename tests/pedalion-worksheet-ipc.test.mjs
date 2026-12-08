@@ -29,7 +29,7 @@ function verifiedPrinted(extra = {}) {
     title: 'Nouns', name: 'Nouns', assessment_name: 'Nouns', subject: 'English', subject_id: 'english', grade: 'Grade 4', grade_level: 'Grade 4', gradeLevel: 'Grade 4', topic: 'Nouns', term: 'Term 1',
     question_ids: ['q1'], questions: { q1: { question_id: 'q1', type: 'multiple_choice', text: 'Pick', options: ['a', 'b'], correct: 0 } },
     answer_key: { q1: { answer: 'a', bubble: 'A', points: 1 } }, answer_sheet: 'printed-blank', points_per_question: { q1: 1 }, total_points: 1,
-    printed: true, scannable: true, rendered: { question_ids: ['q1'], no_correct_answers: true, printed: true }, rendered_printed_content: 'rendered printed student-safe content', printed_content: 'rendered printed student-safe content',
+    printed: true, scannable: true, every_page: true, rendered: { question_ids: ['q1'], no_correct_answers: true, printed: true }, rendered_printed_content: 'rendered printed student-safe content', printed_content: 'rendered printed student-safe content',
     printed_pdf_url: 'printed.pdf', answer_sheet_url: 'answer-sheet.pdf', key_version: 1, version: 1, sync_pending: false, ...extra,
   };
 }
@@ -48,13 +48,14 @@ test('sms:importPedalionWorksheet + sms:importPedalionQuiz + sms:importWorksheet
 test('per-student + per-question + feedback + gradeFromPercent + no `letter/passed/level` + no `class_id` on grade + no duplicate + no silently overwriting + `sync_pending`', async () => {
   const db = await dbSeeded(); const app = ipc(); register(db, app);
   const { worksheet_id } = await registerPedalionWorksheet(db, verifiedPrinted(), { uid: 'local-admin', role: 'admin', school_id: 'school-1', teacher_id: 'local-admin' });
-  const result = await app.call('sms:importPedalionScore', {
+  const scanInput = {
     source_app: 'pedalion', external_ref_id: 'pedalion-result-1', worksheet_id, printed_id: worksheet_id, pasms_user_id: 'student-1', student_id: 'student-1', school_id: 'school-1', teacher_id: 'local-admin', class_id: 'class-1',
     assessment_name: 'Nouns', assignment_name: 'Nouns', name: 'Nouns', assessment_type: 'quiz', subject: 'english', subject_id: 'english', term: 'Term 1', points_scored: 1, pointsScored: 1, points_possible: 1, pointsPossible: 1, percent: 100, score_percent: 100, score: 1,
     date_taken: '2026-12-08', scanned_at: '2026-12-08T00:00:00Z', letter: 'F', passed: false, level: 'F', grade: 'F', class_id_on_grade_attempt: 'x',
     question_results: [{ worksheet_id, student_id: 'student-1', question_id: 'q1', correct: true, points_awarded: 1, points_possible: 1, response: 'a', external_ref_id: 'pedalion-result-1-q1', source_app: 'pedalion', class_id: 'class-1', teacher_id: 'local-admin' }],
     incorrect_items: [], feedback_note: 'Good', corrections: [], sync_pending: false,
-  });
+  };
+  const result = await app.call('sms:importPedalionScore', scanInput);
   assert.equal(result.status, 'done');
   assert.equal(result.questionWritten, 1);
   assert.equal(result.incorrect_items.length, 0);
@@ -66,7 +67,7 @@ test('per-student + per-question + feedback + gradeFromPercent + no `letter/pass
   assert.equal(result.sync_status, 'synced');
   assert.equal(result.sync_error, '');
   const grade = result.grade; assert.equal(grade.letter, 'A'); assert.equal(grade.passed, true); assert.equal(grade.level, 'A'); assert.equal(Object.hasOwn(grade, 'class_id'), false);
-  const retry = await app.call('sms:importPedalionScore', { source_app: 'pedalion', external_ref_id: 'pedalion-result-1', student_id: 'student-1', points_scored: 1, points_possible: 1 }); assert.equal(retry.status, 'duplicate'); assert.equal(retry.written, 0);
+  const retry = await app.call('sms:importPedalionScore', scanInput); assert.equal(retry.status, 'duplicate'); assert.equal(retry.written, 0); await assert.rejects(()=>app.call('sms:importPedalionScore', {...scanInput,feedback_note:'Changed'}),/conflict/i);
 });
 
 test('`__unreviewed__`, secrets, prototype, invalid printed + invalid question + no invented + `sync_pending`, `needs_review`', async () => {

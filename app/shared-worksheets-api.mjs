@@ -19,7 +19,7 @@
 // author: OpenCode
 
 import {
-  getSharedWorksheet, getWorksheetAnswerKey, listSharedWorksheets, processSharedWorksheetOutbox, publishSharedWorksheetEvent,
+  getSharedWorksheet, getWorksheetAnswerKey, listSharedWorksheets, markSharedWorksheetPrinted, processSharedWorksheetOutbox, publishSharedWorksheetEvent,
   recordSharedQuestionResults, registerPedalionSharedQuiz, registerPedalionSharedWorksheet, safeRenderWorksheet, scrubSharedWorksheetSecrets,
   updateSharedWorksheet,
 } from './shared-worksheets-trusted.mjs';
@@ -116,9 +116,8 @@ export async function handleSharedWorksheetsRequest(db, adminApp, request = {}, 
 
     const printed = matchWorksheetRoute(path, 'printed');
     if (method === 'POST' && printed) {
-      const worksheet = await getSharedWorksheet(db, adminApp, idToken, { worksheet_id: printed.worksheet_id }); // verify access + rendered id.
-      const event = await publishSharedWorksheetEvent(db, { event_id: `event-${printed.worksheet_id}-printed-ready`, event_type: 'worksheet.printed', worksheet_id: printed.worksheet_id, source_app: 'pedalion', sync_pending: true, sync_status: 'pending' });
-      return response(200, { status: 'printed', worksheet_id: printed.worksheet_id, printed_id: printed.worksheet_id, printed_qr_payload: printed.worksheet_id, printed_render: worksheet, event, no_correct_answers: true });
+      const result = await markSharedWorksheetPrinted(db, adminApp, idToken, printed.worksheet_id, body); // strict verified printed + rendered + key + sheet + QR + per-page + matching; no invented.
+      return response(result.status === 'needs_review' ? 409 : 200, result);
     }
 
     const publish = matchWorksheetRoute(path, 'publish');

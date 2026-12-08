@@ -33,8 +33,8 @@ service cloud.firestore {
    : '';
  }
 
- function schoolValueMatches(schoolId) { return schoolId == null || schoolId == '' || schoolId == userSchoolId(); }
- function schoolMatches(worksheet) { return worksheet.school_id == null || worksheet.school_id == '' || worksheet.school_id == userSchoolId(); }
+ function schoolValueMatches(schoolId) { return schoolId != null && schoolId != '' && userSchoolId() != '' && schoolId == userSchoolId(); }
+ function schoolMatches(worksheet) { return worksheet.school_id != null && worksheet.school_id != '' && userSchoolId() != '' && worksheet.school_id == userSchoolId(); }
  function teacherMatches(worksheet) {
  return worksheet.teacher_id == request.auth.uid
    || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -173,9 +173,8 @@ service cloud.firestore {
  // (teacher must teach the class containing the graded student) lands with Task
  // 3's grade-entry store once class linkage exists; shapes stay unchanged.
  match /grades/{gradeId} {
- allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
- allow update: if isAdmin() || (isSignedIn() && resource.data.teacher_id == request.auth.uid);
- allow delete: if isAdmin();
+ // `/grades` server-only; trusted `gradeFromPercent`; no client write + no overwriting + no duplicate + no invented + no `class_id`.
+ allow create, update, delete: if false;
  allow read: if isAdmin()
  || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
  || (isSignedIn() && resource.data.student_id == request.auth.uid)

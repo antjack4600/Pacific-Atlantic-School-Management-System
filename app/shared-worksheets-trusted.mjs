@@ -19,11 +19,12 @@
 // author: OpenCode
 
 import { getFirestore } from 'firebase-admin/firestore';
+import { createHash } from 'node:crypto';
 import { safeDocId } from './referential-integrity.mjs';
 import { can } from './roles.mjs';
 import { initFirebaseAdmin, resolveTrustedActor } from './firebase-trusted.mjs';
 import { rejectSharedWorksheetSecrets, isValidWorksheetId } from '../sms/shared-worksheets.mjs';
-import { registerPedalionWorksheet, registerPedalionQuiz, getWorksheet, recordQuestionResults, worksheetContentHash } from '../sms/worksheet-store.mjs';
+import { registerPedalionWorksheet, registerPedalionQuiz, getWorksheet, recordQuestionResults, worksheetContentHash, verifyPrintedMultipleChoiceRegistration } from '../sms/worksheet-store.mjs';
 
 export const SHARED_FIREBASE_PROJECT_ID = 'pacific-atlantic-sms';
 export const SHARED_WORKSHEETS_COLLECTION = 'worksheets';
@@ -34,15 +35,15 @@ export const SHARED_WORKSHEET_EVENT_TYPES = Object.freeze([
   'worksheet.created', 'worksheet.updated', 'worksheet.published', 'worksheet.printed', 'quiz.created', 'answer_key.ready', 'printed.ready', 'sync_failed', 'synced',
 ]);
 const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
-const SCRUB_KEY_RE = /password|passwd|secret|token|api[-_]?key|apikey|private[-_]?key|access[-_]?key|secret[-_]?key|credential|service[-_]?account|client[-_]?secret|bearer|session|cookie|authorization/i;
+const SCRUB_KEY_RE = /password|passwd|secret|token|api[-_ ]?key|apikey|private[-_ ]?key|privatekey|access[-_ ]?key|accesskey|secret[-_ ]?key|secretkey|credential|credentials|service[-_ ]?account|serviceaccount|client[-_ ]?secret|clientsecret|bearer|session|cookie|authorization|auth|cert|renderer/i; const SECRET_VALUE_RE = /-----BEGIN(?: [A-Z]+)? PRIVATE KEY-----|Bearer\s+[A-Za-z0-9._~+\\/=-]{12,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}/i;
 const STRIP_OUTPUT_KEYS = new Set([
   'answer_key', 'answerKey', 'answerKeyBubbles', 'answer_keys', 'answer_sheets', 'answerSheet', 'answerSheetBubbles', 'answer_sheet',
   'answer', 'answer_sheet_key', 'printed_key', 'correct', 'printed_correct', 'rendered_printed_content', 'printed_content', 'rendered_content', 'rendered',
-  'sync_error', 'answer_key_source', 'answer_sheet_source', 'password', 'secret', 'token', 'api_key', 'private_key', 'credential', 'service_account', '__proto__', 'prototype', 'constructor',
+  'sync_error', 'answer_key_source', 'answer_sheet_source', 'password', 'secret', 'token', 'api_key', 'private_key', 'credential', 'service_account', '__proto__', 'prototype', 'constructor', 'renderer',
 ]);
 const SERVER_OWNED_INPUT_KEYS = [
   'role', 'teacher_id', 'school_id', 'student_id', 'pasms_user_id', 'class_id', 'worksheet_id', 'created_by', 'source_app', 'source', 'printed_id', 'printedId',
-  'shared_worksheet_id', 'sharedWorksheetId', 'printed_qr_payload', 'printed_id_verified', 'version', 'key_version', 'sync_pending', 'sync_status', 'synced_at', 'sync_error', 'sync_version',
+  'shared_worksheet_id', 'sharedWorksheetId', 'printed_qr_payload', 'printed_id_verified', 'version', 'key_version', 'sync_pending', 'sync_status', 'synced_at', 'sync_error', 'sync_version', 'renderer',
 ];
 
 function text(value, fallback = '') { return typeof value === 'string' && value.trim() ? value.trim() : fallback; }
@@ -52,7 +53,7 @@ function isPlainObject(value) { return value !== null && typeof value === 'objec
 
 /** Recursively remove secret + prototype-polluting keys; never retain key material in scrubbed output. */
 export function scrubSharedWorksheetSecrets(value, _seen = new WeakSet()) {
-  if (value === null || typeof value !== 'object') return value;
+  if (value === null || typeof value !== 'object') { if (typeof value === 'string' && SECRET_VALUE_RE.test(value)) return null; return value; }
   if (_seen.has(value)) return null;
   _seen.add(value);
   if (Array.isArray(value)) return value.map((v) => scrubSharedWorksheetSecrets(v, _seen));
@@ -154,9 +155,10 @@ function requireTeacherAdmin(actor) {
 }
 
 function schoolMatches(actor, worksheet = {}) {
-  if (actor.role === 'admin') return true;
-  if (!worksheet.school_id) return true;
-  return typeof actor.school_id === 'string' && worksheet.school_id === actor.school_id;
+  const worksheet_school_id = typeof worksheet.school_id === 'string' ? worksheet.school_id.trim() : '';
+  const actor_school_id = typeof actor.school_id === 'string' ? actor.school_id.trim() : '';
+  if (!worksheet_school_id || !actor_school_id) return false; // no empty school_id match + no invented school.
+  return worksheet_school_id === actor_school_id;
 }
 
 function teacherMatches(actor, worksheet = {}) {
@@ -277,7 +279,7 @@ const UPDATE_PROTECTED_FIELDS = new Set([
   'answer_key', 'answerKey', 'answerKeyBubbles', 'answer_sheet', 'answerSheet', 'answer_sheets', 'answer_keys', 'answerSheetBubbles', 'answer_sheet_key', 'printed_key',
   'question_ids', 'questionIds', 'questions', 'points_per_question', 'pointsPerQuestion', 'total_points', 'totalPoints', 'question_count', 'correct', 'options',
   'printed', 'scannable', 'format', 'every_page', 'printed_qr_payload', 'printed_id', 'printedId', 'key_version', 'version', 'schema_version', 'rendered', 'rendered_printed_content',
-  'printed_content', 'rendered_content', 'no_correct_answers', 'rendered_printed', 'rendered_content', 'rendered_printed_content', 'sync_pending', 'sync_status', 'synced_at', 'sync_error', 'sync_version',
+  'printed_content', 'rendered_content', 'no_correct_answers', 'rendered_printed', 'rendered_content', 'rendered_printed_content', 'sync_pending', 'sync_status', 'synced_at', 'sync_error', 'sync_version', 'renderer',
 ]);
 const updateQueues = new WeakMap();
 
@@ -323,6 +325,26 @@ export async function updateSharedWorksheet(db, adminApp, idToken, worksheet_id,
   return atomicUpdate(null, (r) => r.get(), (r, data) => r.set(data));
 }
 
+export async function markSharedWorksheetPrinted(db, adminApp, idToken, worksheet_id, input = {}) {
+  rejectSharedWorksheetSecrets(input);
+  const actor = requireTeacherAdmin(await verifiedActor(db, adminApp, idToken, 'grade.submit', { type: 'worksheet' }));
+  if (!isValidWorksheetId(String(worksheet_id || ''))) invalid('worksheet_id must be 6-digit numeric string');
+  if (Object.prototype.hasOwnProperty.call(input, 'worksheet_id') && String(input.worksheet_id) !== String(worksheet_id)) invalid('worksheet_id conflict');
+  const worksheet = await getWorksheet(db, String(worksheet_id));
+  if (!worksheet) throw new Error('not-found: worksheet not found');
+  assertWorksheetScope(actor, worksheet);
+  const verified = verifyPrintedMultipleChoiceRegistration(worksheet); // actual rendered + printed key + answer sheet + QR + per-page + per-question + `worksheet_id` + `key_version` + `version` verified; no invented.
+  if (!verified) return { status: 'needs_review', needs_review: true, sync_pending: true, sync_status: 'needs_review', sync_error: 'verified printed key + answer_sheet + QR + rendered + per-page + per-question + points + match required', worksheet_id, printed_id: worksheet_id, printed_qr_payload: '', sync_version: worksheet.sync_version || 0 };
+  const event = await publishSharedWorksheetEvent(db, {
+    event_id: safeDocId(`event-${worksheet_id}-printed`), event_type: 'worksheet.printed', worksheet_id, source_app: 'pedalion',
+    source_id: worksheet.source_id || '', external_ref_id: worksheet.external_ref_id || '', pasms_user_id: worksheet.pasms_user_id || actor.pasms_user_id || actor.uid,
+    teacher_id: worksheet.teacher_id || actor.teacher_id || actor.uid, school_id: worksheet.school_id || actor.school_id || '', class_id: worksheet.class_id || '',
+    kind: worksheet.kind || 'worksheet', assessment_type: worksheet.assessment_type || worksheet.kind || 'worksheet', version: worksheet.version || 1, key_version: worksheet.key_version || 1,
+    created_at: new Date().toISOString(), sync_pending: true, sync_status: 'pending', sync_version: worksheet.sync_version || 0,
+  });
+  return { status: event.status === 'duplicate' ? 'duplicate' : 'printed', duplicate: event.status === 'duplicate', worksheet_id, printed_id: worksheet_id, printedId: worksheet_id, shared_worksheet_id: worksheet_id, sharedWorksheetId: worksheet_id, printed_qr_payload: worksheet_id, printed_render: safeRenderWorksheet(worksheet), no_correct_answers: true, key_version: worksheet.key_version, version: worksheet.version, sync_pending: true, sync_status: 'pending', sync_error: '', sync_version: worksheet.sync_version || 0, event };
+}
+
 export async function recordSharedQuestionResults(db, adminApp, idToken, input = {}) {
   rejectSharedWorksheetSecrets(input);
   const actor = requireTeacherAdmin(await verifiedActor(db, adminApp, idToken, 'grade.submit', { type: 'question_result' }));
@@ -335,7 +357,7 @@ export async function recordSharedQuestionResults(db, adminApp, idToken, input =
   if (!student_id) invalid('student_id required');
   const class_id = text(input.class_id ?? input.classId, '');
   if (class_id) await assertClassScopeAndRoster(db, actor, class_id, student_id);
-  const scan_ref = text(input.external_ref_id ?? input.scan_id ?? input.result_id, `scan-${worksheet_id}-${student_id}`);
+  const scan_ref_input = input.external_ref_id ?? input.scan_id ?? input.result_id; if (typeof scan_ref_input !== 'string' || !scan_ref_input.trim()) invalid('external_ref_id required; no invented'); const scan_ref = scan_ref_input.trim();
   const rawResults = Array.isArray(input.results) ? input.results : (Array.isArray(input.question_results) ? input.question_results : (Array.isArray(input.detections) ? input.detections : (Array.isArray(input.answers) ? input.answers : [])));
   if (!rawResults.length) invalid('results required');
   const allowed_qids = Array.isArray(worksheet.question_ids) ? worksheet.question_ids.map(String) : Object.keys(worksheet.questions || {});
@@ -344,11 +366,11 @@ export async function recordSharedQuestionResults(db, adminApp, idToken, input =
     if (JSON.stringify(r).includes('__unreviewed__')) invalid('__unreviewed__ blocks confirm');
     const question_id = text(r.question_id ?? r.id);
     if (!allowed_qids.includes(question_id)) invalid(`question_id ${question_id} not in worksheet`);
-    const external_ref_id = text(r.external_ref_id, `${scan_ref}-${question_id}`);
+    const external_ref_id = typeof r.external_ref_id==='string' && r.external_ref_id.trim() ? r.external_ref_id.trim() : ''; if (!external_ref_id) invalid(`question_results external_ref_id required for ${question_id}; no invented`); // no scan-derived invented per-question id.
     return {
       worksheet_id, student_id, question_id, correct: r.correct === true, points_awarded: r.points_awarded ?? r.pointsAwarded ?? 0, points_possible: r.points_possible ?? r.pointsPossible ?? worksheet.points_per_question?.[question_id] ?? 0,
       response: r.response == null ? '' : String(r.response), subject_id: text(r.subject_id ?? r.subject, worksheet.subject_id || 'general'), term: text(r.term, worksheet.term || ''),
-      graded_by: actor.uid, graded_at: text(r.graded_at, new Date().toISOString()), source_app: input.source_app === 'pedalion' ? 'pedalion' : 'skorz', external_ref_id,
+      graded_by: actor.uid, graded_at: text(r.graded_at, ''), source_app: input.source_app === 'pedalion' ? 'pedalion' : 'skorz', external_ref_id,
       class_id, teacher_id: actor.teacher_id || actor.uid, school_id: actor.school_id || '', pasms_user_id: actor.pasms_user_id || actor.uid,
     };
   });
@@ -358,13 +380,7 @@ export async function recordSharedQuestionResults(db, adminApp, idToken, input =
 async function assertClassScopeAndRoster(db, actor, class_id, student_id) {
   const snap = await db.collection('classes').doc(class_id).get();
   if (!snap.exists) throw new Error('not-found: class not found');
-  const cls = snap.data() || {};
-  if (cls.school_id && actor.role !== 'admin' && cls.school_id !== actor.school_id) denied('permission-denied: school scope');
-  if (actor.role !== 'admin') {
-    if (cls.teacher_id !== actor.uid && cls.teacher_id !== actor.teacher_id) denied('permission-denied: teacher scope');
-  }
-  if (Array.isArray(cls.student_ids) && cls.student_ids.length && !cls.student_ids.map(String).includes(student_id)) denied('permission-denied: student not on class roster');
-  return true;
+  const cls = snap.data() || {}; const cls_school_id=typeof cls.school_id==='string'?cls.school_id.trim():''; const actor_school_id=typeof actor.school_id==='string'?actor.school_id.trim():''; if(!cls_school_id) denied('permission-denied: class school_id required'); if(!actor_school_id||cls_school_id!==actor_school_id) denied('permission-denied: school scope'); if(!cls.teacher_id) denied('permission-denied: class teacher_id required'); if(actor.role !== 'admin'){ if(cls.teacher_id!==actor.uid&&cls.teacher_id!==actor.teacher_id) denied('permission-denied: teacher scope'); } if(!Array.isArray(cls.student_ids)||!cls.student_ids.length||!cls.student_ids.map(String).includes(student_id)) denied('permission-denied: student not on class roster; verified `classes.student_ids` required'); return true;
 }
 
 function safeSyncError(error) {
@@ -374,6 +390,30 @@ function safeSyncError(error) {
 }
 
 function eventId(value) { return safeDocId(value); }
+
+
+const eventQueues = new WeakMap();
+
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  return `{${Object.keys(value).filter((k) => value[k] !== undefined && !FORBIDDEN_PROTO_KEYS.has(k)).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
+}
+
+function eventContentHash(event = {}) {
+  const volatile = new Set(['sync_pending','sync_status','synced_at','sync_error','sync_version','retry_count','next_retry_at','created_at']);
+  const immutable = Object.fromEntries(Object.entries(event).filter(([k]) => !volatile.has(k) && k !== 'content_hash'));
+  return createHash('sha256').update(stableStringify(immutable)).digest('hex');
+}
+
+async function withEventLock(db, event_id, fn) {
+  let perDb = eventQueues.get(db); if (!perDb) { perDb = new Map(); eventQueues.set(db, perDb); }
+  const prior = perDb.get(event_id) || Promise.resolve(); const run = prior.catch(() => {}).then(fn); perDb.set(event_id, run);
+  try { return await run; } finally { if (perDb.get(event_id) === run) perDb.delete(event_id); }
+}
+
+function eventDuplicate(event_id) { return { status: 'duplicate', duplicate: true, skippedDuplicates: 1, written: 0, event_id, error_code: 'duplicate' }; }
+function eventConflict(event_id) { return { status: 'conflict', duplicate: false, skippedDuplicates: 0, written: 0, event_id, error_code: 'conflict' }; }
 
 export async function publishSharedWorksheetEvent(db, input = {}) {
   rejectSharedWorksheetSecrets(input);
@@ -394,11 +434,16 @@ export async function publishSharedWorksheetEvent(db, input = {}) {
     client_request_id: text(input.client_request_id, ''), request_id: text(input.request_id, ''), retry_count: Number.isInteger(input.retry_count) ? input.retry_count : 0,
     next_retry_at: text(input.next_retry_at, ''), sync_version: Number.isInteger(input.sync_version) ? input.sync_version : 0,
   });
+  const content_hash = eventContentHash(event); const eventWithHash = { ...event, content_hash };
   const ref = db.collection(SYNC_OUTBOX_COLLECTION).doc(event_id);
-  const existing = await ref.get();
-  if (existing.exists) return { status: 'duplicate', duplicate: true, skippedDuplicates: 1, written: 0, event_id, error_code: 'duplicate' };
-  if (typeof ref.create === 'function') await ref.create(event); else await ref.set(event);
-  return { status: 'created', duplicate: false, skippedDuplicates: 0, written: 1, event_id, error_code: null };
+  return withEventLock(db, event_id, async () => {
+    const existing = await ref.get();
+    if (existing.exists) { const old = existing.data() || {}; return old.content_hash === content_hash ? eventDuplicate(event_id) : eventConflict(event_id); }
+    if (typeof ref.create !== 'function') invalid('atomic `.create` required');
+    try { await ref.create(eventWithHash); }
+    catch (e) { if (/already exists|ALREADY_EXISTS/i.test(String(e?.message || e))) { const snap = await ref.get(); const old = snap.data() || {}; return old.content_hash === content_hash ? eventDuplicate(event_id) : eventConflict(event_id); } throw e; }
+    return { status: 'created', duplicate: false, skippedDuplicates: 0, written: 1, event_id, error_code: null };
+  });
 }
 
 export async function processSharedWorksheetOutbox(db, { handler = async () => ({ ok: true }), limit = 50, now = () => new Date().toISOString() } = {}) {

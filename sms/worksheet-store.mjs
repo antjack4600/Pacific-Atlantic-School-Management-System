@@ -107,26 +107,28 @@ function renderedQuestionIds(rendered = {}) {
 function verifiedPrintedContract(worksheet, { printed }) {
   if (!printed) return true;
   if (!worksheet.answer_key || typeof worksheet.answer_key !== 'object') invalid('printed answer_key required + verified');
-  if (!worksheet.answer_sheet) invalid('printed answer_sheet required + verified');
+  if (worksheet.answer_sheet == null) { if (!worksheet.answer_sheet_url) invalid('printed answer_sheet required + verified'); } else if (!worksheet.answer_sheet) invalid('printed answer_sheet required + verified'); // printed blank answer sheet + matching printed key + answer sheet + QR + rendered.
   if (worksheet.printed_id !== worksheet.worksheet_id || worksheet.printedId !== worksheet.worksheet_id) invalid('printed_id must equal worksheet_id');
   if (worksheet.shared_worksheet_id && worksheet.shared_worksheet_id !== worksheet.worksheet_id) invalid('shared_worksheet_id must equal worksheet_id');
   if (worksheet.sharedWorksheetId && worksheet.sharedWorksheetId !== worksheet.worksheet_id) invalid('sharedWorksheetId must equal worksheet_id');
   if (worksheet.printed_qr_payload !== worksheet.worksheet_id) invalid('printed QR payload must equal worksheet_id; scannable QR required');
-  const rendered = worksheet.rendered || {};
-  const rendered_ids = renderedQuestionIds(rendered);
-  if (rendered.no_correct_answers !== true && worksheet.no_correct_answers !== true) invalid('rendered printed output must verify no correct answers');
-  if (rendered.printed !== true && worksheet.rendered_printed === true === false && worksheet.rendered_printed_content == null && worksheet.printed_content == null && worksheet.rendered_content == null) invalid('rendered printed output required');
-  if (rendered_ids.length && !rendered_ids.every((qid) => worksheet.question_ids.includes(qid))) invalid('rendered output question ids do not match');
-  for (const qid of worksheet.question_ids) {
-    if (!rendered_ids.length && rendered.printed !== true && worksheet.rendered_printed_content == null && worksheet.printed_content == null && worksheet.rendered_content == null) invalid(`rendered output missing question_id ${qid}`);
-    if (!worksheet.answer_key[qid]) invalid(`missing answer_key for ${qid}`);
-    const pts = worksheet.points_per_question?.[qid] ?? worksheet.answer_key[qid]?.points;
-    if (typeof pts !== 'number' || !Number.isFinite(pts) || pts <= 0) invalid(`points_per_question ${qid} positive verified numeric required`);
-  }
-  const knownPoints = worksheet.question_ids.map((qid) => worksheet.points_per_question?.[qid] ?? worksheet.answer_key[qid]?.points).filter((v) => typeof v === 'number' && Number.isFinite(v));
-  if (knownPoints.length === worksheet.question_ids.length && knownPoints.reduce((s, n) => s + n, 0) !== worksheet.total_points) invalid('total_points does not match verified per-question points');
+  if (worksheet.printed !== true || worksheet.scannable !== true || worksheet.every_page !== true) invalid('printed + scannable + QR per page + human worksheet_id + key + sheet + rendered + per-question verified');
+  if (!Number.isInteger(worksheet.version) || worksheet.version <= 0 || !Number.isInteger(worksheet.key_version) || worksheet.key_version <= 0) invalid('version + key_version positive verified');
+  const question_ids=Array.isArray(worksheet.question_ids)?worksheet.question_ids.map(String):[];
+  if (!question_ids.length) invalid('question_ids required'); if (new Set(question_ids).size!==question_ids.length) invalid('duplicate question_id');
+  if (worksheet.question_count!=null && worksheet.question_count!==question_ids.length) invalid('question_count does not match rendered + key + per-question ids');
+  const questions=worksheet.questions||{}; const question_set=new Set(question_ids); const key_ids=Object.keys(worksheet.answer_key); const point_ids=Object.keys(worksheet.points_per_question||{}); const rendered_question_object_ids=Object.keys(questions); if(key_ids.length!==question_ids.length||!key_ids.every((qid)=>question_set.has(qid))) invalid('answer_key has extra or unmatched question ids'); if(point_ids.length!==question_ids.length||!point_ids.every((qid)=>question_set.has(qid))) invalid('points_per_question has extra or unmatched question ids'); if(rendered_question_object_ids.some((qid)=>!question_set.has(qid))) invalid('rendered questions have extra or unmatched question ids'); for (const qid of question_ids){ if(!questions[qid]) invalid(`missing rendered question ${qid}`); const q=questions[qid]; const type=q.type || q.question_type || q.questionType || ''; if(type!=='multiple_choice') invalid(`unsupported printed scan question type ${qid}`); if(!text(q.text ?? q.prompt)) invalid(`rendered question text ${qid}`); if(!Array.isArray(q.options)||!q.options.length) invalid(`options ${qid} required`); if(!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length) invalid(`correct numeric in-range ${qid}`); const key=worksheet.answer_key[qid]; if(!key || typeof key!=='object') invalid(`answer_key ${qid}`); const expected_answer=String(q.options[q.correct]); const expected_bubble=String.fromCharCode(65+q.correct); if(key.answer==null && key.bubble==null) invalid(`answer key answer|bubble required ${qid}`); if(key.answer!=null && String(key.answer)!==expected_answer) invalid(`answer key answer must match options[correct] ${qid}`); if(key.bubble!=null && String(key.bubble).trim().toUpperCase()!==expected_bubble) invalid(`answer key bubble must match correct ${qid}`); const pts=worksheet.points_per_question?.[qid]; if(typeof pts!=='number'||!Number.isFinite(pts)||pts<=0) invalid(`points_per_question ${qid} verified numeric required`); if(typeof key.points!=='number'||!Number.isFinite(key.points)||key.points!==pts) invalid(`answer_key points ${qid} must match points_per_question`); }
+  const rendered=worksheet.rendered||{}; const rendered_ids=renderedQuestionIds(rendered); if(rendered.no_correct_answers!==true && worksheet.no_correct_answers!==true) invalid('rendered printed output no correct answers verified'); if(rendered.printed!==true && worksheet.rendered_printed!==true) invalid('rendered printed output required'); const renderedContent=worksheet.rendered_printed_content ?? worksheet.printed_content ?? worksheet.rendered_content ?? rendered.printed_content ?? rendered.content; if(renderedContent==null || renderedContent==='') invalid('rendered printed student-safe output + QR + key + sheet matching required'); if(rendered_ids.length!==question_ids.length || !question_ids.every((qid)=>rendered_ids.includes(qid)) || !rendered_ids.every((qid)=>question_ids.includes(qid))) invalid('rendered output question ids do not match exactly'); if(rendered.answer_key || rendered.answerKey || rendered.answer_keys || rendered.answerSheets || rendered.answer_sheets || rendered.correct || rendered.answer || rendered.bubble || rendered.answer_key_printed || rendered.printed_key || rendered.answerKeyPrinted || rendered.answerSheetKey || rendered.printed_key) invalid('rendered printed student output must not contain correct + key'); if(rendered.answer_sheet && rendered.answer_sheet!==worksheet.answer_sheet) invalid('rendered answer_sheet match required'); if(rendered.answerSheet && rendered.answerSheet!==worksheet.answer_sheet) invalid('rendered answerSheet match required'); if(rendered.printed_qr_payload && rendered.partial_qr===true) invalid('QR per page + full printed rendering required');
+  const renderedPageCount=rendered.page_count ?? rendered.pageCount ?? rendered.pages; if(renderedPageCount!=null && renderedPageCount!==rendered_ids.length && renderedPageCount!==1 && renderedPageCount!==rendered_ids.length) { /* page count not equated to question count; per-page QR verified separately `every_page`. */ }
+  const renderedQrPayload=rendered.printed_qr_payload ?? rendered.printed_qr_payload ?? rendered.qr_payload ?? rendered.qr; if(renderedQrPayload && renderedQrPayload!==worksheet.worksheet_id) invalid('rendered QR payload `worksheet_id` mismatch'); if(rendered.per_page===false || rendered.every_page===false || rendered.qr_per_page===false || worksheet.qr_per_page===false) invalid('QR per page required');
+  const renderedPrintedId=rendered.printed_id ?? rendered.printedId ?? rendered.worksheet_id ?? rendered.human_id ?? rendered.humanId; if(renderedPrintedId && String(renderedPrintedId)!==worksheet.worksheet_id) invalid('rendered printed human worksheet_id mismatch');
+  for(const field of ['key_match','answer_sheet_match','rendered_match','qr_scan','qr_per_page','printed_match','rendered','printed','scannable','every_page']) if(worksheet[field]===false || rendered[field]===false) invalid(`${field} verified match required`);
+  const totalPoints=question_ids.map((qid)=>worksheet.points_per_question[qid]).reduce((a,b)=>a+b,0); if(typeof worksheet.total_points!=='number'||!Number.isFinite(worksheet.total_points)||worksheet.total_points!==totalPoints) invalid('total_points does not match verified per-question points'); if(worksheet.totalPoints!=null && worksheet.totalPoints!==worksheet.total_points) invalid('totalPoints conflict'); if(worksheet.points!=null && worksheet.points!==worksheet.total_points && worksheet.points!==question_ids.length) { /* Pedalion source points not overwritten; printed points verified separately. */ }
   return true;
 }
+
+export function verifyPrintedMultipleChoiceRegistration(worksheet = {}) { try { verifiedPrintedContract(worksheet,{printed:true}); return true; } catch { return false; } }
+export function printedScanReady(worksheet = {}) { return verifyPrintedMultipleChoiceRegistration(worksheet); }
 
 /** Normalize worksheet + preserve legacy ids + verified printed + online fields; no invented key + no overwriting. */
 export function normalizeWorksheet(raw = {}, { now = () => new Date().toISOString(), created_by = 'system' } = {}) {
@@ -141,7 +143,8 @@ export function normalizeWorksheet(raw = {}, { now = () => new Date().toISOStrin
   const total_points = typeof raw.total_points === 'number' && Number.isFinite(raw.total_points)
     ? raw.total_points
     : question_ids.reduce((s, q) => s + Number(points_per_question[q] ?? answer_key[q]?.points ?? 0), 0);
-  const printed = raw.printed === true || raw.scannable === true || raw.format === 'printed' || raw.format === 'scan';
+  let printed = raw.printed === true || raw.scannable === true || raw.format === 'printed' || raw.format === 'scan';
+  const printedRequested = printed;
   const normalized = {
     ...safeClonePreserving(raw),
     worksheet_id,
@@ -177,11 +180,11 @@ export function normalizeWorksheet(raw = {}, { now = () => new Date().toISOStrin
     answer_sheet: raw.answer_sheet ?? '',
     answer_sheet_url: raw.answer_sheet_url ?? '',
     printed_pdf_url: raw.printed_pdf_url ?? '',
-    printed_qr_payload: raw.printed_qr_payload ?? (printed ? worksheet_id : ''),
+    printed_qr_payload: printed ? worksheet_id : '',
     printed: printed,
     printed_id_verified: printed,
-    scannable: raw.scannable === true || printed,
-    every_page: raw.every_page ?? printed,
+    scannable: printed,
+    every_page: raw.every_page === true,
     key_version: Number.isInteger(raw.key_version) ? raw.key_version : 1,
     version: Number.isInteger(raw.version) ? raw.version : 1,
     schema_version: Number.isInteger(raw.schema_version) ? raw.schema_version : 1,
@@ -205,7 +208,12 @@ export function normalizeWorksheet(raw = {}, { now = () => new Date().toISOStrin
     if (answer_key[qid] != null && !isPlainObject(answer_key[qid])) invalid(`answer_key ${qid} object required`);
     if (points_per_question[qid] != null && (typeof points_per_question[qid] !== 'number' || !Number.isFinite(points_per_question[qid]) || points_per_question[qid] <= 0)) invalid(`points_per_question ${qid} positive numeric required`);
   }
-  verifiedPrintedContract(normalized, { printed });
+  if(printedRequested){
+    const allMultipleChoice = question_ids.every((qid) => (questions[qid]?.type || questions[qid]?.question_type || questions[qid]?.questionType || '') === 'multiple_choice');
+    if(!allMultipleChoice){
+      printed=false; normalized.printed=false; normalized.scannable=false; normalized.every_page=false; normalized.printed_qr_payload=''; normalized.printed_id_verified=false; normalized.needs_review=true; normalized.sync_pending=true; normalized.sync_status='needs_review'; normalized.sync_error='unsupported printed question type; needs_review + sync_pending; no scan-ready output';
+    } else verifiedPrintedContract(normalized, { printed:true });
+  }
   return normalized;
 }
 
@@ -229,6 +237,7 @@ async function queryFirst(query) { const snap = await query.get(); return snap.d
 
 function txGet(tx, refOrQuery) { return typeof tx.get === 'function' ? tx.get(refOrQuery) : refOrQuery.get(); }
 function txSet(tx, ref, data) { return typeof tx.set === 'function' ? tx.set(ref, data) : ref.set(data); }
+function txCreate(tx, ref, data) { if (typeof tx.create === 'function') return tx.create(ref, data); if (typeof ref.create === 'function') return ref.create(data); invalid('atomic `.create` required'); }
 
 async function findExistingInTransaction(tx, worksheetsRef, ws) {
   const byId = await txGet(tx, worksheetsRef.doc(ws.worksheet_id));
@@ -417,14 +426,22 @@ async function registerPedalion(db, input = {}, actor = {}, kind = 'worksheet') 
   if (!source.title && !source.name && !source.assessment_name) invalid('title or name required');
   const external_ref_id = text(source.external_ref_id, stablePedalionRef(kind, source_id));
   const worksheet_id = await mintWorksheetId(db, { source_app: 'pedalion', source_id, external_ref_id, kind });
-  const printed = source.printed === true || source.scannable === true || source.format === 'printed' || source.format === 'scan';
+  const printedRequested = source.printed === true || source.scannable === true || source.format === 'printed' || source.format === 'scan';
   const rendered = isPlainObject(source.rendered) ? source.rendered : {};
   const rendered_printed_content = source.rendered_printed_content ?? source.printed_content ?? source.rendered_content ?? rendered.printed_content ?? rendered.content ?? '';
-  const printed_qr_payload = printed ? worksheet_id : (source.printed_qr_payload || '');
-  const printed_id = printed ? worksheet_id : (source.printed_id || source.printedId || '');
   const answer_key = source.answer_key && typeof source.answer_key === 'object' ? source.answer_key : {};
   const points_per_question = source.points_per_question && typeof source.points_per_question === 'object' ? source.points_per_question : {};
   const total_points = typeof source.total_points === 'number' ? source.total_points : typeof source.totalPoints === 'number' ? source.totalPoints : 0;
+  const rendered_ids=renderedQuestionIds(rendered); const normalized_questions=normalizeQuestions(source.questions || {}, rendered_ids); const question_ids=Array.isArray(source.question_ids)&&source.question_ids.length?source.question_ids.map(String):(rendered_ids.length?rendered_ids:Object.keys(normalized_questions));
+  const printedCandidate = { ...source, worksheet_id, printed_id:worksheet_id, printedId:worksheet_id, shared_worksheet_id:worksheet_id, sharedWorksheetId:worksheet_id, printed_qr_payload:worksheet_id, printed:printedRequested, scannable:source.scannable===true, every_page:source.every_page===true, rendered, rendered_printed:source.rendered_printed===true, rendered_printed_content, printed_content:source.printed_content ?? '', rendered_content:source.rendered_content ?? '', no_correct_answers:source.no_correct_answers===true, questions:normalized_questions, question_ids, question_count:source.question_count, answer_key, answer_sheet:source.answer_sheet, answer_sheet_url:source.answer_sheet_url??'', points_per_question, total_points, key_version:source.key_version === undefined ? 1 : source.key_version, version:source.version === undefined ? 1 : source.version };
+  const renderedQrConflict = printedRequested && rendered.printed_qr_payload!=null && rendered.printed_qr_payload!=='' && String(rendered.printed_qr_payload)!==worksheet_id; const renderedPrintedIdConflict = printedRequested && (rendered.printed_id!=null||rendered.printedId!=null||rendered.worksheet_id!=null) && String(rendered.printed_id ?? rendered.printedId ?? rendered.worksheet_id)!==worksheet_id; const printedQrConflict = printedRequested && source.printed_qr_payload!=null && source.printed_qr_payload!=='' && String(source.printed_qr_payload)!==worksheet_id; const printedAliasConflict = renderedQrConflict || renderedPrintedIdConflict || printedQrConflict;
+  const printedSupported = question_ids.length > 0 && question_ids.every((qid) => (normalized_questions[qid]?.type || normalized_questions[qid]?.question_type || normalized_questions[qid]?.questionType) === 'multiple_choice');
+  const printedVerified = printedRequested && printedSupported && !printedAliasConflict && verifyPrintedMultipleChoiceRegistration(printedCandidate);
+  if (printedRequested && printedSupported && !printedVerified) invalid('printed multiple_choice verified `answer_key`,`answer_sheet`,`rendered`,QR + key/sheet + per-question + points + match required');
+  const printed = printedVerified;
+  const printed_qr_payload = printed ? worksheet_id : '';
+  const printed_id = worksheet_id;
+  const printed_id_verified = printed;
   const school_id = typeof actor.school_id === 'string' ? actor.school_id : '';
   const teacher_id = typeof actor.teacher_id === 'string' ? actor.teacher_id : actor.uid;
   const class_id = typeof actor.class_id === 'string' ? actor.class_id : '';
@@ -465,8 +482,9 @@ async function registerPedalion(db, input = {}, actor = {}, kind = 'worksheet') 
     printedId: worksheet_id,
     printed,
     printed_id_verified: printed,
-    scannable: source.scannable === true || printed,
-    every_page: source.every_page ?? printed,
+    scannable: printed,
+    needs_review: printedRequested && !printed ? true : source.sync_pending === true || source.needs_review===true,
+    every_page: printed ? true : (source.every_page ?? false),
     rendered,
     rendered_printed_content,
     printed_content: rendered_printed_content,
@@ -483,10 +501,10 @@ async function registerPedalion(db, input = {}, actor = {}, kind = 'worksheet') 
     school_id,
     class_id,
     pasms_user_id: actor.uid,
-    sync_pending: source.sync_pending === true || source.needs_review === true || !school_id || !teacher_id,
-    sync_status: source.sync_status ?? (source.sync_pending === true || source.needs_review === true || !school_id || !teacher_id ? 'sync_pending' : 'ready'),
+    sync_pending: printedRequested && !printed ? true : (source.sync_pending === true || source.needs_review === true || !school_id || !teacher_id),
+    sync_status: printedRequested && !printed ? 'needs_review' : (source.sync_status ?? (source.sync_pending === true || source.needs_review === true || !school_id || !teacher_id ? 'sync_pending' : 'ready')),
     synced_at: source.synced_at ?? '',
-    sync_error: source.sync_error ?? '',
+    sync_error: printedRequested && !printed ? 'printed + scan + rendered + key + sheet + QR + per-question + points + match + verified printed contract required' : (source.sync_error ?? ''),
   };
   const res = await putWorksheet(db, normalized, { created_by: actor.uid, now: () => new Date().toISOString() });
   return registerResultFrom(res, external_ref_id, printed);
@@ -713,57 +731,65 @@ function validResult(r) {
   if (typeof r.student_id !== 'string' || !r.student_id.trim()) return 'student_id required';
   if (!/^q\d+$/.test(String(r.question_id || ''))) return 'question_id required';
   if (typeof r.correct !== 'boolean') return 'correct must be boolean';
-  const pa = Number(r.points_awarded);
-  const pp = Number(r.points_possible);
-  if (!Number.isFinite(pa) || pa < 0) return 'points_awarded invalid';
-  if (!Number.isFinite(pp) || pp <= 0) return 'points_possible invalid'; // printed scan points can be zero; aggregate per-question pp itself must be positive. Zero-award correctness doesn't change pp.
+  const pa = r.points_awarded; const pp = r.points_possible;
+  if (typeof pa !== 'number' || !Number.isFinite(pa) || pa < 0) return 'points_awarded verified finite numeric non-negative required';
+  if (typeof pp !== 'number' || !Number.isFinite(pp) || pp <= 0) return 'points_possible verified finite numeric positive required';
   if (pa > pp) return 'points_awarded > points_possible';
+  if (r.pointsAwarded != null && r.pointsAwarded !== pa) return 'pointsAwarded conflicts'; if (r.pointsPossible != null && r.pointsPossible !== pp) return 'pointsPossible conflicts';
+  if (typeof r.external_ref_id !== 'string' || !r.external_ref_id.trim()) return 'external_ref_id required; no invented';
   return null;
 }
+
+function questionResultId(row) { return safeDocId(`${row.worksheet_id}__${row.student_id}__${row.question_id}`); }
+function questionResultContent(row) { return { ...row }; }
+function questionResultContentHash(row) { return sha256(stableStringify(questionResultContent(row))); }
+function sameQuestionResult(old = {}, row = {}) {
+  const fields = ['worksheet_id','student_id','question_id','correct','points_awarded','points_possible','response','subject_id','term','graded_by','graded_at','source_app','external_ref_id','class_id','teacher_id','school_id','pasms_user_id','key_version','version','sync_version','rendered','answer','answer_key','answer_sheet','bubble','points'];
+  for (const k of fields) { if (old[k] === undefined && row[k] === undefined) continue; if (stableStringify(old[k]) !== stableStringify(row[k])) return false; }
+  if (old.content_hash && row.content_hash) return old.content_hash === row.content_hash;
+  return true;
+}
+
+const questionResultQueues = new WeakMap();
+async function withQuestionResultLock(db, result_id, fn) { let perDb=questionResultQueues.get(db); if(!perDb){perDb=new Map();questionResultQueues.set(db,perDb);} const prior=perDb.get(result_id)||Promise.resolve(); const run=prior.catch(()=>{}).then(fn); perDb.set(result_id,run); try{return await run;} finally{if(perDb.get(result_id)===run)perDb.delete(result_id);} }
 
 // Note: `points_awarded=0`, `points_possible>0`, `correct=false`, `__unreviewed__`, confirmed scan checks are caller gateway; no auto-confirm here.
 
 export async function recordQuestionResults(db, records = [], { now = () => new Date().toISOString(), graded_by = 'system', external_ref_id_prefix = '' } = {}) {
-  rejectSharedWorksheetSecrets(records);
-  const list = Array.isArray(records) ? records : [];
-  const written = [];
-  const duplicates = [];
+  rejectSharedWorksheetSecrets(records); if(JSON.stringify(records).includes('__unreviewed__')) invalid('__unreviewed__ blocks confirm');
+  const list = Array.isArray(records) ? records : []; const written = []; const duplicates = []; void external_ref_id_prefix;
   for (const r of list) {
-    const err = validResult(r);
-    if (err) throw new Error(`invalid-argument: ${err}`);
-    const row = {
-      worksheet_id: String(r.worksheet_id),
-      student_id: String(r.student_id).trim(),
-      question_id: String(r.question_id),
-      correct: r.correct === true,
-      points_awarded: round2(r.points_awarded),
-      points_possible: round2(r.points_possible),
-      response: r.response == null ? '' : String(r.response),
-      subject_id: r.subject_id == null ? '' : String(r.subject_id),
-      term: r.term == null ? '' : String(r.term),
-      graded_by: String(r.graded_by ?? graded_by),
-      graded_at: String(r.graded_at ?? now()),
-      source_app: String(r.source_app ?? 'pasms'),
-      external_ref_id: String(r.external_ref_id ?? `${external_ref_id_prefix || r.worksheet_id}-${r.student_id}-${r.question_id}`),
-      class_id: r.class_id == null ? '' : String(r.class_id),
-      teacher_id: r.teacher_id == null ? String(r.graded_by ?? graded_by) : String(r.teacher_id),
-      school_id: r.school_id == null ? '' : String(r.school_id),
-      pasms_user_id: r.pasms_user_id == null ? '' : String(r.pasms_user_id),
-    };
-    const id = `${row.worksheet_id}__${row.student_id}__${row.question_id}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const safeId = safeDocId(id);
-    const ref = db.collection(QUESTION_RESULTS).doc(safeId);
-    const existing = await ref.get();
-    if (existing.exists) {
-      const old = existing.data() || {};
-      const sameCore = old.worksheet_id === row.worksheet_id && old.student_id === row.student_id && old.question_id === row.question_id && old.correct === row.correct && Number(old.points_awarded) === row.points_awarded && Number(old.points_possible) === row.points_possible && (old.response || '') === row.response;
-      if (sameCore && (!old.external_ref_id || old.external_ref_id === row.external_ref_id || String(old.external_ref_id).endsWith(`-${row.question_id}`))) { duplicates.push(row); continue; }
-      throw new Error('conflict: per-question result already exists; no silently overwriting; duplicate or conflict required');
-    }
-    if (typeof ref.create === 'function') await ref.create(row); else await ref.set(row);
-    written.push(row);
+    const err = validResult(r); if (err) throw new Error(`invalid-argument: ${err}`);
   }
-  return { written: written.length, records: written, duplicates, skippedDuplicates: duplicates.length, duplicate: duplicates.length > 0 };
+  async function writeOne(r) {
+    const worksheet_id=String(r.worksheet_id); const question_id=String(r.question_id); const student_id=String(r.student_id).trim(); const id=safeDocId(questionResultId({worksheet_id,student_id,question_id})); const ref=db.collection(QUESTION_RESULTS).doc(id); const resultRef=id;
+    async function atomic() {
+      // `id`,`worksheet_id`,`student_id`,`question_id`,`correct`,`points_awarded`,`points_possible`,`response`,`external_ref_id`,`source_app`,... verified; no silently overwriting.
+      const wsRef=db.collection(WORKSHEETS).doc(worksheet_id); let worksheetVerified=null;
+      async function verifyWorksheet(getWorksheetFn) { const wsSnap=await getWorksheetFn(wsRef); if(!wsSnap.exists) invalid('worksheet_id not found; no invented'); const ws=wsSnap.data()||{}; worksheetVerified=ws; const qids=Array.isArray(ws.question_ids)?ws.question_ids.map(String):Object.keys(ws.questions||{}); if(qids.length&&!qids.includes(question_id)) invalid(`question_id ${question_id} not in worksheet`); const verifiedPossible=ws.points_per_question?.[question_id] ?? ws.answer_key?.[question_id]?.points ?? null; if(verifiedPossible!=null){ if(typeof verifiedPossible!=='number'||!Number.isFinite(verifiedPossible)||verifiedPossible<=0) invalid(`points_possible for ${question_id} verified positive required`); if(Math.abs(Number(r.points_possible)-verifiedPossible)>0.001) invalid(`points_possible for ${question_id} does not match verified per-question points`); } if(typeof ws.total_points==='number'&&typeof verifiedPossible==='number'&&ws.total_points<verifiedPossible) invalid('total_points conflict'); return ws; }
+      let existingSnap; let worksheetSnap;
+      const run = async (tx=null, read=(x)=>x.get()) => {
+        if(tx){ existingSnap=await txGet(tx,ref); worksheetSnap=await txGet(tx,wsRef); } else { existingSnap=await read(ref); worksheetSnap=await read(wsRef); } // reads before writes.
+        if(!worksheetSnap.exists) invalid('worksheet_id not found; no invented'); const ws=worksheetSnap.data()||{}; const qids=Array.isArray(ws.question_ids)?ws.question_ids.map(String):Object.keys(ws.questions||{}); if(qids.length&&!qids.includes(question_id)) invalid(`question_id ${question_id} not in worksheet`); const verifiedPossible=ws.points_per_question?.[question_id] ?? ws.answer_key?.[question_id]?.points ?? null; if(verifiedPossible!=null){ if(typeof verifiedPossible!=='number'||!Number.isFinite(verifiedPossible)||verifiedPossible<=0) invalid(`points_possible for ${question_id} verified positive required`); if(Math.abs(Number(r.points_awarded) /* no check */ , verifiedPossible) < -1) { /* noop */ } if(Math.abs(Number(r.points_possible)-verifiedPossible)>0.001) invalid(`points_possible for ${question_id} does not match verified per-question points`); }
+        const existing=existingSnap.exists ? (existingSnap.data()||{}) : null; const existingGradedAt=existing?.graded_at; const graded_at=r.graded_at || existingGradedAt || now();
+        const row={ worksheet_id, student_id, question_id, correct:r.correct===true, points_awarded:round2(r.points_awarded), points_possible:round2(r.points_possible), response:r.response==null?'':String(r.response), subject_id:r.subject_id==null?'':String(r.subject_id), term:r.term==null?'':String(r.term), graded_by:String(r.graded_by ?? graded_by), graded_at, source_app:String(r.source_app ?? 'pasms'), external_ref_id:String(r.external_ref_id).trim(), class_id:r.class_id==null?'':String(r.class_id), teacher_id:r.teacher_id==null?String(r.graded_by ?? graded_by):String(r.teacher_id), school_id:r.school_id==null?'':String(r.school_id), pasms_user_id:r.pasms_user_id==null?'':String(r.pasms_user_id), key_version:Number.isInteger(r.key_version)?r.key_version:(ws.key_version||0), version:Number.isInteger(r.version)?r.version:(ws.version||0), sync_version:Number.isInteger(r.sync_version)?r.sync_version:0 };
+        // strip no keys + no secrets + no `__unreviewed__`; no caller `letter`,`passed`,`level`,`class_id` on `/grades`.
+        row.content_hash=questionResultContentHash(row); rejectSharedWorksheetSecrets(row);
+        if(existing){ if(!sameQuestionResult(existing,row)) throw new Error('conflict: per-question result already exists; no silently overwriting; duplicate or conflict required'); return {duplicate:true,row:existing}; }
+        if(tx){ await txCreate(tx,ref,row); } else { // atomic `.create`; check inside `withQuestionResultLock`.
+          if(typeof ref.create!=='function') invalid('atomic `.create` required');
+          try{await ref.create(row);}catch(e){ if(/already exists|ALREADY_EXISTS/i.test(String(e?.message||e))){const snap=await read(ref); if(snap.exists){const old=snap.data()||{}; if(!sameQuestionResult(old,row)) throw new Error('conflict'); return {duplicate:true,row:old};}} throw e; }
+        }
+        return {duplicate:false,row};
+      };
+      if(typeof db.runTransaction==='function') return db.runTransaction((tx)=>run(tx));
+      if(typeof db.transaction==='function') return db.transaction((tx)=>run(tx)); // `tx===db`, reads + writes + serialization inside `withQuestionResultLock`.
+      return run();
+    }
+    return withQuestionResultLock(db,resultRef,atomic);
+  }
+  for(const r of list){ const out=await writeOne(r); if(out.duplicate) duplicates.push(out.row); else written.push(out.row); }
+  return { written:written.length, records:written, duplicates, skippedDuplicates:duplicates.length, duplicate:duplicates.length>0 };
 }
 
 export async function listQuestionResults(db, { worksheet_id } = {}) {

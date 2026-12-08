@@ -45,6 +45,10 @@ export function createFakeFirestore(seed = {}) {
  async set(data) {
  bucket(name).set(docId, clone(data));
  },
+ async create(data) {
+ if (bucket(name).has(docId)) throw new Error(`already exists: ${name}/${docId}`);
+ bucket(name).set(docId, clone(data));
+ },
  };
  }
 

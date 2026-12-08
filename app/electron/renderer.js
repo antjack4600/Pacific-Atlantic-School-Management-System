@@ -478,8 +478,7 @@ async function refreshAnalytics() {
    assessment_name:(document.querySelector('#analyticsAssessment')?.value || '').trim() || undefined,
    worksheet_id:(document.querySelector('#analyticsWorksheet')?.value || '').trim() || undefined,
   });
-  renderAnalytics(r);
-  if(msg) msg.textContent=r.emptyState ? 'No school/students enrolled yet. Analytics will appear when student data is available.' : 'Analytics loaded; computed from verified PASMS data; no names in rank views; no invented data.';
+  renderAnalytics(r); const emptyState=r?.emptyState || (!r?.hasSchools && !r?.hasStudents); if(msg) msg.textContent=emptyState ? 'No school/students enrolled yet. Analytics will appear when student data is available.' : 'Analytics loaded; computed from verified PASMS data; no names in rank views; no invented data.';
  } catch(e){ if(msg) msg.textContent='Error: ' + (e?.message || e); }
 }
 

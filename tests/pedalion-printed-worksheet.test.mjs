@@ -10,7 +10,7 @@ test('printed assignment reservation + rendered + printed QR `worksheet_id` + pr
     question_ids: ['q1'], questions: { q1: { question_id: 'q1', type: 'multiple_choice', text: 'Pick', options: ['a', 'b'], correct: 0 } },
     answer_key: { q1: { answer: 'a', bubble: 'A', points: 1 } }, answer_sheet: 'printed-blank', points_per_question: { q1: 1 }, total_points: 1,
     printed: true, scannable: true, rendered: { question_ids: ['q1'], no_correct_answers: true, printed: true }, rendered_printed_content: 'printed student-safe content', printed_content: 'printed student-safe content',
-    rendered_content: 'printed student-safe content', printed_pdf_url: 'printed.pdf', answer_sheet_url: 'answer-sheet.pdf', every_page: true,
+    rendered_content: 'printed student-safe content', printed_pdf_url: 'printed.pdf', answer_sheet_url: 'answer-sheet.pdf', every_page: true, key_version: 1, version: 1,
   }, { uid: 'teacher-1', role: 'teacher', school_id: 'school-1', teacher_id: 'teacher-1' });
   assert.equal(result.printed_id, result.worksheet_id);
   assert.equal(result.printed_qr_payload, result.worksheet_id);
