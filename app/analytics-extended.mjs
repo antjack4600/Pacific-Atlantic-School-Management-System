@@ -1,5 +1,13 @@
 // PASMS Analytics Phase A2 + A3 + A4 + A5 additive contracts.
 // No other apps modified. No grading authority added; score_percent must re-enter PASMS `gradeFromPercent`.
+// CHANGE-NOTE 2026-12-08
+// CHANGED: Class Glasses Term3 exclusion + safe per-question + `worksheet_id`,`external_ref_id` + `assessmentName`,`pointsScored`,`pointsPossible` + shared ids + no invented.
+// CURRENT-GOAL: Skorz + Pedalion + Class Glasses + PASMS shared printed + online + per-question + feedback + `gradeFromPercent`.
+// OTHER-APPS: Pedalion register + printed QR + answer key + answer sheet; Skorz `__unreviewed__` + `confirmed`; Class Glasses Term1 + Term2; PASMS no duplicate + no `class_id`.
+// PEDALION-ATTENTION: shared `worksheet_id`, `question_id`, `question_ids`, `answer_key`, `answer_sheet`, `points_per_question`, `total_points`, `sync_pending`; no secrets + no key output.
+// VERIFY: node --test tests/shared-worksheet-skorz.test.mjs tests/shared-worksheet-class-glasses.test.mjs tests/cross-app-e2e.test.mjs; full test + dist + SMOKE=1.
+//
+// PASMS-HANDOFF: shared `worksheet_id`, `external_ref_id`, `question_results`, `feedback`, `source_app`, `sync_pending`; no `class_id` on `/grades`; `gradeFromPercent`.
 import { gradeFromPercent } from '../sms/grading.mjs';
 import { calcPercent, validScore, recordPercent } from './analytics.mjs';
 
@@ -22,6 +30,7 @@ const scorePercentOf = (input) => {
 };
 function rejectSecrets(input) { for (const key of Object.keys(input || {})) if(FORBIDDEN_KEY.test(key)) throw new Error(`secret field rejected: ${key}`); }
 function sourceApp(v, fallback='pasms') { const s=text(v,fallback); if(!SOURCE_APPS.includes(s)) throw new Error(`unknown source_app: ${s}`); return s; }
+function isTerm3(term) { return /^term\s*3$/i.test(text(term)) || /^term3$/i.test(text(term)) || /^Term 3$/.test(text(term)); }
 
 /** Class Glasses / PASMS normalized per-assessment result; no derived grade fields accepted as authority. */
 export function createAssessmentResult(input = {}) {
@@ -71,8 +80,9 @@ export function createPedalionScoreAdapter(input = {}) {
 /** Class Glasses full workspace adapter. `summaries` retained; no Term 3 final inclusion. */
 export function classGlassesToAnalytics(input = {}) {
  const classes=Array.isArray(input.classes)?input.classes:[]; const students=Array.isArray(input.students)?input.students:[]; const records=Array.isArray(input.records)?input.records:[]; const summaries=input.summaries || {};
- const normalizedRecords=records.map((r)=> { const percent=scorePercentOf({pointsScored:r.pointsScored ?? r.points_scored,pointsPossible:r.pointsPossible ?? r.points_possible ?? r.pointsGiven ?? r.points_given,percent:r.percent,score_percent:r.score_percent}); const student_id=text(r.studentId ?? r.student_id); const class_id=text(r.classId ?? r.class_id); const assessment_name=text(r.assessmentName ?? r.assessment_name); const term=text(r.term); const pointsScored=num(r.pointsScored ?? r.points_scored); const pointsPossible=num(r.pointsPossible ?? r.points_possible ?? r.pointsGiven ?? r.points_given); return { ...r,student_id,class_id,subject_id:text(r.subject ?? r.subject_id ?? r.subjectId,'general'),assessment_name,term,points_scored:pointsScored,points_possible:pointsPossible,pointsScored,pointsPossible,percent,score_percent:percent, }; }).filter((r)=>r.student_id && recordPercent(r)!=null);
- return { classes,students,records:normalizedRecords,summaries,assessmentResults:normalizedRecords.map((r)=> { try{return createAssessmentResult({...r,source_app:'class-glasses',assessment_name:r.assessment_name || r.subject_id || 'Assessment'});}catch{return null;} }).filter(Boolean), finalGrade:classGlassesFinalGrade(summaries) };
+ const normalizedRecords=records.filter((r)=>!isTerm3(r?.term)).map((r)=> { const percent=scorePercentOf({pointsScored:r.pointsScored ?? r.points_scored,pointsPossible:r.pointsPossible ?? r.points_possible ?? r.pointsGiven ?? r.points_given,percent:r.percent,score_percent:r.score_percent}); const student_id=text(r.studentId ?? r.student_id); const class_id=text(r.classId ?? r.class_id); const assessment_name=text(r.assessmentName ?? r.assessment_name); const term=text(r.term); const pointsScored=num(r.pointsScored ?? r.points_scored); const pointsPossible=num(r.pointsPossible ?? r.points_possible ?? r.pointsGiven ?? r.points_given); return { ...r,student_id,class_id,subject_id:text(r.subject ?? r.subject_id ?? r.subjectId,'general'),assessment_name,term,points_scored:pointsScored,points_possible:pointsPossible,pointsScored,pointsPossible,percent,score_percent:percent, }; }).filter((r)=>r.student_id && recordPercent(r)!=null);
+ const perQuestionSource=[...(Array.isArray(input.question_results)?input.question_results:[]),...records.flatMap((r)=>Array.isArray(r?.question_results)?r.question_results:[])].filter((q)=>q && !isTerm3(q.term)); const question_results=perQuestionSource.map((q,i)=>{ try{return createQuestionResult({...q,source_app:'class-glasses',worksheet_id:q.worksheet_id || q.printed_id || q.printedId || q.shared_worksheet_id || '',external_ref_id:q.external_ref_id || '',question_id:q.question_id || q.id || ''});}catch{return null;} }).filter(Boolean); // no invented correct + points; valid verified rows only; no Term 3.
+ return { classes,students,records:normalizedRecords,summaries,assessmentResults:normalizedRecords.map((r)=> { try{return createAssessmentResult({...r,source_app:'class-glasses',assessment_name:r.assessment_name || r.subject_id || 'Assessment'});}catch{return null;} }).filter(Boolean), question_results,questionResults:question_results, finalGrade:classGlassesFinalGrade(summaries), term3Excluded:true };
 }
 
 export function classGlassesFinalGrade(summary = {}) {
