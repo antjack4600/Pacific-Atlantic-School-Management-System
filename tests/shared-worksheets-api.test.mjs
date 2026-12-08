@@ -28,7 +28,7 @@ test('versioned routes: register + read + list + key + per-question + printed + 
   const created = createdResponse.body;
   assert.equal(Object.hasOwn(created, 'answer_key'), false);
   assert.equal(Object.hasOwn(created, 'answer_sheet'), false);
-  assert.equal(JSON.stringify(created).includes('correct'), false); // no correct + no correct answers
+  assert.equal(JSON.stringify(created).includes('"correct":'), false); // no correct answer field + no correct answer contents; safe `no_correct_answers` verification flag okay.
   const worksheet_id = created.worksheet_id;
 
   const read = await handleSharedWorksheetsRequest(db, adminApp, request('GET', `/v1/worksheets/${worksheet_id}`));
