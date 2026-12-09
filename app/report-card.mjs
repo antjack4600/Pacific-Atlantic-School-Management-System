@@ -2,6 +2,7 @@
 // No attendance / integrity / "understanding" factors. Single American authority (letter/passed already on grades; re-derivable).
 // Modeled on a per-subject spreadsheet (Points Scored / Points Given; per-term; per-subject) — NOT copying any other scale.
 import { gradeFromPercent } from '../sms/grading.mjs';
+import { csvEscape } from './csv.mjs';
 
 // Build a report card for one student + optional term. Returns per-subject + overall accumulative scores.
 export function buildReportCard(grades, student_id, term = null) {
@@ -40,10 +41,9 @@ export function buildReportCard(grades, student_id, term = null) {
 // Report-card CSV (spreadsheet-compatible) — flat scalar rows per subject + overall row.
 export function reportCardToCsv(rc) {
   const cols = ['student_id', 'term', 'subject_id', 'count', 'accumulative_score_percent', 'letter', 'passed', 'level'];
-  const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const rows = [cols.join(',')];
-  for (const s of rc.subjects || []) rows.push([rc.student_id, rc.term, s.subject_id, s.count, s.accumulative_score_percent, s.letter, s.passed, s.level].map(esc).join(','));
-  rows.push([rc.student_id, rc.term, 'OVERALL', rc.overall.grades_counted, rc.overall.accumulative_score_percent, rc.overall.letter, rc.overall.passed, rc.overall.level].map(esc).join(','));
+  for (const s of rc.subjects || []) rows.push([rc.student_id, rc.term, s.subject_id, s.count, s.accumulative_score_percent, s.letter, s.passed, s.level].map(csvEscape).join(','));
+  rows.push([rc.student_id, rc.term, 'OVERALL', rc.overall.grades_counted, rc.overall.accumulative_score_percent, rc.overall.letter, rc.overall.passed, rc.overall.level].map(csvEscape).join(','));
   return rows.join('\r\n') + '\r\n';
 }
 
