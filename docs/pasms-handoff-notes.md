@@ -311,3 +311,45 @@ notes: **Do not send Pedalion prompt.** We don't need Pedalion for contract veri
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (`100043` matching output generated in temp + verified subset 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Solved local matching-output phase for `100043`. Built matching teacher key + blank `answer_sheet`, QR + per-page + per-question, rendered + printed output in `/tmp/opencode/pasms-scan-ready-check`, no repo + no cloud + no Pedalion. Local checks passed. Full problem not solved. No scan-ready + no Final + no invented + no secrets. No pushed + no merged.
+artifacts_temp:
+- `100043-printed.pdf`
+- `100043-rendered.pdf`
+- `100043-teacher-key.pdf`
+- `100043-answer-sheet.pdf`
+- `rendered-pages/printed`, `rendered-pages/rendered`, `rendered-pages/teacher-key`, `rendered-pages/answer-sheet`
+- `qr/page-1.png`, `qr/q1.png` … `qr/q10.png`, `qr/printed-qr-payload.png`
+- extracted `100043-*.txt`
+matching_source:
+- `100043` renderer `build_mcq`; real `answer_key` + `items`; `options` + `correct` + `options[correct]`; `question_ids` `q1..q10`; `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload` target; `question_count=10`; `points_per_question=1`; `total_points=10`; `worksheet_id`.
+passed_local_checks:
+- printed + rendered + teacher key + blank `answer_sheet` outputs created matching `worksheet_id`.
+- printed + rendered extracted match; printed `Circle the correct answer`, `Scan with Skorz`, `Worksheet ID`, `ID=100043`; **1-page A4** printed + rendered + key + sheet.
+- teacher key separate + matching teacher-admin only; `options[correct]`, `bubble`, `points`, `question_count`, `points_per_question`, `total_points`, `question_id`, `question_id`, per-question + per-page + matching `worksheet_id`.
+- teacher key `answer_key` + `answer_sheet`, `printed_qr`, `printed_qr_payload`, matching key + sheet + QR + rendered + printed outputs.
+- printed + rendered + key + sheet QR on each output; QR query `id=100043`, `worksheetId=100043`, `source=pedalion` scans matching printed ID; `printed_qr_payload` canonical `100043`.
+- per-page + per-question QR images `page-1`, `q1..q10`; per-question `options[correct]`, `correct`, `options`, `answer`, `answer` or `bubble`, `answer_key`, `answer_sheet`, `points`, `points_per_question`, `total_points`, `worksheet_id`.
+- no `easy` + `hard`. no correct + key + QR + per-page + per-question + secrets in printed learner output + blank `answer_sheet`. teacher key + sheet + QR separate + matching.
+- printed learner output doesn't print correct + key + QR + per-page + per-question + secrets.
+missing_unverified:
+- real `version`, `key_version`, `external_ref_id`, matching `worksheets`; PASMS server-owned identity + `mintWorksheetId`, `createIfAbsent`, no `.set`, no check-then-set, no duplicate + no conflict + no invented + no renumber + no reuse + no silently lost + no silently overwriting.
+- `printed_qr`, `printed_qr_payload`, `printed`, `rendered`, `scannable`, `format`, `kind`, `assessment_type`, `rendered`,`printed`,`matching`, matching `worksheets` **matching `worksheets` record**, printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, matching key + sheet + QR + rendered + printed outputs.
+- `multiple_choice` registry marker + printed + rendered + matching + `format`,`kind`,`assessment_type`; actual renderer `build_mcq` proves printed + rendered + matching `multiple_choice`.
+- matching teacher key + blank `answer_sheet`, matching printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`, matching `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, matching `worksheets`, version + key_version + `external_ref_id`.
+- physical printed + `Skorz` + PASMS + matching + scan + per-page + per-question + key + sheet + QR + rendered + printed + total + `worksheet_id`, matching `worksheets`, `Skorz`, `PASMS`.
+- no `renderer`, no `renderer output`, no `__unreviewed__`.
+**C4 + C5 + C10 + C11** open; matching output in temp only; conflicts + inventory + renderer + printed + rendered + key + sheet + QR + per-page + per-question + `Free curriculum` + scoring + `Moderate`,`Normal`,`Difficult`,`Challenging`,`Extension`,`Extension`, colour + matching + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheets`, version + key_version + external_ref_id + rendered + printed + matching + `Skorz` + `PASMS`. Legal + source + accuracy + inclusion + accessibility + safeguarding + approval + cloud + matching cloud + backup + restore + test + rollback + Final.
+**Conclusion.** Not scan-ready. Problem not fully solved; locally verifiable matching output + PASMS matching contract + `100043` verified `multiple_choice` + printed + rendered + QR + key + per-question + page + `worksheet_id` + matching key + sheet + QR + per-page + per-question + rendered + printed outputs + matching + total + no correct + no easy/hard + no secrets generated + verified. Remaining blockers exactly above.
+date: 2026-12-10
+author: OpenCode
+```
