@@ -255,3 +255,24 @@ notes: PASMS worktree had no pre-existing user changes at checkpoint; committed 
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (independent verification of Pedalion response 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Pedalion returned `pedalion_matching_verify_report`, backup `pedalion_phase0_backup`, session checkpoint addendum; claims read-only + no scan-ready + no Final + no cloud. Independently verified + correcting key inaccuracies.
+notes: **Repo edit state:** my checks did not find Pedalion repo edits by this session; pre-existing uncommitted user work remains + backed up. Not claim Pedalion did/didn't internally edit; verified my work.
+**Registry counts changing + not canonical:** verified `pedalion_worksheet_registry` at PASMS `983`; Pedalion response `1,099`; independent check now **1,114**; all snapshots; rescan. `All_Assignments` + `Pedalion_Answer_Sheets` counts changed.
+**Correction `100043`.** Pedalion response says `100043` **not** `multiple_choice`, short-answer text answers. Verified inside `make_kindergarten_worksheets.py` `100043` `Colors and Art`, `builder=build_mcq`, `Multiple-choice / circle-the-answer problems`. Printed `Circle correct answer`, **10 questions × 4 options**; printed + rendered + QR + `answer_key`, per-question + per-page + total + `worksheet_id`. Registry has `answer_key` `q1..q10`, `question_count=10`, `points_per_question=1`, `total_points=10`. Printed instruction output isn't `Circle correct answer` verification? verified. **It IS `multiple_choice`, NOT short-answer.** Still MISSING matching answer output + teacher key + blank `answer_sheet`; `printed_qr`,`printed_qr_payload`; `version`,`key_version`; matching `worksheets`; `external_ref_id`; matching printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`; `Skorz` + PASMS + physical printed + scan + matching output; full scan-ready. Not claim.
+**Correction `430660`.** Actual PDF `/home/anthony/Desktop/Edtech Products/All_Assignments/Worksheets/grade-1/math/Grade1_Math_Numbers_and_Counting.pdf`. Independently verified `pdfinfo` **1 A4 page**; printed `ID: 430660`; `Worksheet ID: 430660`; printed `Scan with Skorz`, `Name`, `Date`, title + `Grade 1 · Math`, `Numbers and Counting`. QR scans `/worksheet-scan.html`; query `id=430660`, `worksheetId=430660`, `source=pedalion`; QR matching printed ID. No `easy`,`hard`,`moderate`,`challenging`,`difficult`,`normal` printed. Registry `430660`; `question_count=9`, `answer_key` len9. **NOT independently verified `fill≥70%`, per-question content + printed correct + rendered + printed + matching + key + sheet + QR + per-page + per-question + version + key_version + matching `worksheets` + `Skorz` + PASMS**; cannot confirm Pedalion claimed `fill≥70%`. No scan-ready.
+**C4/C5/C10/C11** remain open; no matching `multiple_choice`; matching output + scheme + colour + `Moderate` + `Normal`, `Extension`, `Difficult`, `Challenging`, `Extension`, scoring + version + key_version + renderer + printed + rendered + QR + answer + matching + marketing + registry + `Free curriculum`.
+**PASMS contract** `mintWorksheetId`,`createIfAbsent`, `external_ref_id`, `version`, `key_version`, `renderer`, matching `worksheets`, `worksheets`, `answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`, `rendered`,`printed`,`scannable`, `format`,`kind`,`assessment_type`, `question_id`,`question_count`,`points`,`points_per_question`,`total_points`, `sync`,`sync_pending`,`needs_review`, `conflict`,`duplicate`, `synced`,`synced_at`,`sync_version`,`sync_error`, `messages`,`sync_outbox`,`audit`, `migration`,`renderer`. `mintWorksheetId`,`createIfAbsent`,`external_ref_id`,`key_version`, `version`, matching in **PASMS repo**, not verified inside Pedalion.
+**Route** unchanged scope-narrow + verify matching; `100043` partial `multiple_choice`, OR full Phase0+Phase1 `multiple_choice` approved branch; don't claim scan-ready. No pushed + no merged + no cloud + no Final. No invented + no secrets.
+date: 2026-12-10
+author: OpenCode
+```
