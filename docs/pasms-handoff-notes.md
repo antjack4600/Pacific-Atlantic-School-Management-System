@@ -135,3 +135,18 @@ notes: Conflicts unresolved: licence Option A open vs Option B reserved; no `LIC
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (Option B + conflict accuracy 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Owner chose **Option B — reserved rights**; no open licence; no `LICENSE`. V1.1 added §11.4a "Licensing decision — Option B" + reworded §11.5 + corrections row 11 + Appendix D; corrected V1.1-rendered PDF 21 pages. Counsel packet §1 + C2 updated; **C4/C5 rewritten with verified inventory**; source-and-rights manifest **C2 + C4/C5** updated. Conflicts C2 resolved as owner direction (wording/marketing still to remove); C4/C5 remain open; other conflicts still open.
+notes: **C4 accurate state (verified local):** V1.1 **983 registry** + grades K + 4,5,6,9,10,11,12. `All_Assignments` **1,311 PDFs** total. Breakdown (PDFs): root `kindergarten-*` **217**; `Worksheets/Kindergarten/` **54**; `grade-4` **400**; `grade-5` **320**; `grade-6` **320**; no PDFs in `grade-1/2/3/7/8/9/10/11/12` in this tree; HTML scaffolds in many grade dirs incl. lowercase `kindergarten` (651 HTML). Separate `english_assignments` + `multiple_choice` **70** + **350** + **350** + `answer_keys` **77** + 70 matched + 7 unmatched. Separate `Kindergarten` `100001`-`100048` IDs in registry (48 in range + 12 other numeric); no PDF files named `100001*.pdf` found in repo; separate printed-PDF claim not re-verified here. Registry `Grade4=200`, actual grade-4 PDFs **400**; registry `Kindergarten=60`, actual kindergarten PDFs ~**271** + HTML scaffolds; registry `Grade9+10+11+12=83`, no PDFs in `grade-9+` dirs. Marketing vs verified: **Pedalion-Curriculum-Guide.pdf** Edition 1 2026 **4,500 + 14 + 14 + Pre-K–12 + 12×3 + Easy/Moderate/Challenging**; **Pedalion-Handbook.pdf** Edition 1 2026 **3,960 + 10 + 14 + 3 + Easy/Moderate/Challenging**; `downloads/handbook.html` **4,500 + 14 + 14**; `index.html` **3,960** + **4,500**; `website-index.html` **4,500**; `assignments.html` **4,500 + 14 + 14**; `curriculum.html` **4,500**; `i18n.js` **4,500**; `Master Catalogue/MASTER-LIST.md` unapproved draft `Kite Education` **14 + 8 + ~11,660 + ~11,660** + easy/moderate/challenging; Pedalion `docs/superpowers/specs/2026-12-03-random-assignments-and-quizzes-design.md` **4,500** + **535 of 4,500 have no file**; `docs/superpowers/specs/2026-11-24-full-worksheet-library-design.md` **3,960 + 3,960 answer PDFs**; no `LICENSE`. **C5 accurate:** V1.1 no learner-facing `easy`/`hard`; registry `difficulty_level=normal`; legacy `difficulty` `Easy`192/`Challenging`192/`Extension`64/`Normal`192/`(missing)`343; actual PDFs `Easy`/`Normal`/`Challenging`/`Extension`, kindergarten `easy/normal/challenging`, grade-5/6 `Easy`96/`Normal`96/`Challenging`96 + `Extension`32 each, grade-4 no suffix; marketing `Easy`/`Moderate`/`Challenging`; `Moderate`≠`Normal`. No pushed + no merged; no Pedalion/Skorz/Class Glasses repo edits; no invented + no secrets.
+date: 2026-12-10
+author: OpenCode
+```

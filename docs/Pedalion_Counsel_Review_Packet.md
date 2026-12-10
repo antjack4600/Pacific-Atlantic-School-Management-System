@@ -7,14 +7,15 @@
 
 ---
 
-## 1. The decision the owner must make first
+## 1. Owner decision — recorded
 
-The document currently conflicts with itself. Before counsel can finish, Pedalion's owner must choose:
+**Option B (recorded 2026-12-10): reserved rights.** The owner has chosen **not** to grant an open licence. No `LICENSE` file is added. Remove/reword all "open" / "public viewing" claims. `terms.html` remains the operative grant; Pedalion owns curriculum materials; copying, reproduction, modification, derivatives, printing, sublicensing, distribution, commercial reuse, and sharing are restricted unless **expressly permitted in writing by Pedalion** or allowed by applicable law. V1.1 §11.4a + §11.5 record the choice.
 
-- **Option A — Genuinely open.** Pedalion grants an explicit licence in writing (for example CC BY 4.0, CC BY-SA 4.0, or a custom open licence); a `LICENSE` file is added; wording in V1.1 ("Prepared for public viewing," "Pedalion Open Curriculum Initiative," "open curriculum") is kept only once true. **Incoming source licences must permit the chosen output licence.**
-- **Option B — Reserved rights.** All rights are retained; the "open" / "public viewing" language in V1.0 history is removed; distribution, copying, derivatives, and printing are restricted; `terms.html` remains the operative grant.
+**Option A not chosen** (for record): Pedalion grants an explicit open licence in writing; `LICENSE` file added; incoming source licences must permit the output licence; wording about "open" only added once true.
 
-*Note:* the curriculum was called "prepared for public viewing," which is not the same as permission to copy, modify, share, or reuse. The current `terms.html` already reserves all rights not expressly granted.
+*Note:* the curriculum was called "prepared for public viewing," which is not the same as permission to copy, modify, share, print, or reuse. The current `terms.html` already reserves all rights not expressly granted.
+
+**Counsel still must:** confirm exact restrictions match `terms.html`; remove contradictory marketing claims (for example "free online library", "printable assignments", "make a complete engaging education available to any family", or any 4,500 / 3,960 claims that are not independently verified); verify jurisdiction; verify incoming source permissions for the specific excerpts/paraphrases retained.
 
 ---
 
@@ -97,10 +98,10 @@ The document currently conflicts with itself. Before counsel can finish, Pedalio
 | # | Conflict | Reference |
 |---|---|---|
 | C1 | Earlier V1.0 misattribution of Book 1 title/DOE role; **corrected** in V1.1 + manifest; public-domain statement itself verified | V1.1 Appendix B; manifest C1 |
-| C2 | "Prepared for public viewing" / "Open Curriculum Initiative" vs `terms.html` all-rights-reserved + limited revocable licence + no derivative/distribution without written permission or legal allowance | terms.html lines 46, 69; V1.1 §11.5; manifest C2 |
+| C2 | "Prepared for public viewing" / "Open Curriculum Initiative" vs `terms.html` all-rights-reserved + limited revocable licence + no derivative/distribution without written permission or legal allowance | terms.html lines 46, 69; V1.1 §11.4a + §11.5; manifest C2 | **Owner decision recorded 2026-12-10: Option B — reserved rights.** Conflict persists until contradictory wording + marketing is removed; counsel confirms. |
 | C3 | No repository `LICENSE` file | manifest C3 |
-| C4 | 983-record registry + 8 grade levels (V1.1) vs Pedalion 2026 guide claims 4,500 assignments + 14 grades + 14 subjects, handbook claims 3,960 + 10 subjects + 14 grades | manifest C4; Pedalion docs |
-| C5 | V1.1 forbids learner-facing `easy`/`hard` labels; Pedalion handbook uses Easy/Moderate/Challenging; guide says 3 difficulty levels | manifest C5 |
+| C4 | **Conflicting counts / grade span / subject counts across verified inventories vs Pedalion marketing.** Verified: V1.1 = **983-record registry**; grades Kindergarten + Grades 4,5,6,9,10,11,12; `All_Assignments` = **1,311 PDFs** (root `kindergarten-*` ~217 + `Kindergarten/` 54 + Grade4 400 + Grade5 320 + Grade6 320; HTML scaffolds in other grades; no PDFs found in grades 9-12 in this tree; `answer_sheet` 640 in registry) + separate **70 `multiple_choice`** records. `Pedalion-Curriculum-Guide.pdf` (2026): **Pre-K–12, 14 grades, 14 subjects, 4,500** + **12 topics × 3** + Easy/Moderate/Challenging. `Pedalion-Handbook.pdf` (2026): **3,960 + 10 subjects + 14 grades** + 3 + Easy/Moderate/Challenging. **Repo conflicts:** `downloads/handbook.html` says **4,500 + 14 + 14**; `index.html` says **3,960** and **4,500**; `website-index.html` says **4,500**; spec `2026-12-03…` says **4,500** catalogue + **535 of 4,500 have no file**; spec `2026-11-24…` says **3,960** student + **3,960** answer PDFs; `Master Catalogue/MASTER-LIST.md` (unapproved draft, "Kite Education") says **14 grades + 8 subjects + ~11,660 + 11,660**. **Resolution:** owner names canonical inventory; verify renderer + rendered output + deployed catalogue + answer PDFs + registry↔artifact overlap; reconcile counts per grade/subject/difficulty + **3,960→4,500 history** + `Master Catalogue`; keep V1.1 scoped to verified registry unless expanded; correct Pedalion marketing + guide/handbook + generated PDFs in Pedalion repo + handoff. | V1.1 §2.1; manifest C4; verified local inventory |
+| C5 | **Difficulty labels + tiers conflict.** Verified: V1.1 §3.1 forbids learner-facing `easy`/`hard`; `difficulty_level=normal` in all 983 registry records; legacy `difficulty` has `Easy`, `Challenging`, `Extension`, `Normal`, `(missing)`. But actual `All_Assignments` PDFs use `_Easy`, `_Normal`, `_Challenging`, `_Extension`, kindergarten `easy/normal/challenging`, grade-5/6 `Easy/Normal/Challenging/Extension`; grade-4 PDFs have no difficulty suffix. Pedalion-Curriculum-Guide + Pedalion-Handbook advertise **3 difficulty levels** + `Easy` / `Moderate` / `Challenging`; `Moderate` vs actual `Normal`. **Resolution:** owner picks (a) keep 3 tiers `Easy/Moderate/Challenging`, revise V1.1 + registry + product + marketing + `difficulty_level`, (b) keep 3 tiers but rename labels to avoid `easy`/`hard`, (c) keep `difficulty_level=normal`, remove tiers + rename generated files + regenerate, or (d) explicitly scope V1.1's no-`easy`/`hard` rule to this curriculum + new curriculum language while product retains tiers. Reconcile `Extension`. Check colour + accessibility per tier. | verified inventory; Pedalion repo + marketing |
 | C6 | Book 6 licence contradiction: CC BY-SA 4.0 + No Derivative Works | manifest C6 |
 | C7 | Book 4 unidentified; "all 7 books" | V1.1 §11.4; manifest C7 |
 | C8 | `terms.html` + `privacy-policy.html` self-labeled non-advice; attorney review required; K-12 / COPPA / GDPR note | terms.html lines 31, 49; privacy-policy.html line 31 |
