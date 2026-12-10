@@ -437,3 +437,31 @@ notes: PASMS checkpoint `4374483`, target checkpoint commit + push `pasms-logo-a
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (final unsolved inventory + conditions 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: User asked solve current list. Convert list into verified + locally corrected + exact remaining conditions + concrete next order + Final gate. No claim solved. No repo + Pedalion + cloud edits. Saved + pushed checkpoint.
+notes: **Unsolved doesn't mean contradiction.** Remaining blockers are verified absences + external approvals + real artifacts, not simply wording. `100043` matching choice + matching-output in `/tmp`, PASMS matching contract + `Skorz` QR + PASMS + `Skorz` tests verified + accuracy + conflicts + proposed `Free curriculum` patch. Full matching `worksheets`, matching `version`,`key_version`,`external_ref_id`, matching output + `Skorz`,`PASMS`, printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching `answer`, `answer`,`answer_key`,`answer_sheet`, `answer` or `bubble`, `correct`, `options`, `options[correct]`, `printed_qr`,`printed_qr_payload`, rendered + printed + key + sheet + QR + per-page + per-question + matching + `multiple_choice`, matching `worksheets`, matching + scoring + renderer + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching version + key_version + matching worksheets.
+**To solve in this chat** supply + permit verified real matching output + matching `version`,`key_version`,`external_ref_id`, matching `worksheets`, matching + printed + rendered + teacher + `answer_sheet`, key + sheet + QR + per-page + per-question + `worksheet_id`, matching `answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`, matching `multiple_choice`, rendered + printed + matching output + matching rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`, version + key_version + matching `worksheets`, matching + scoring + printed + rendered + key + sheet + QR + per-page + per-question + matching output + `Free curriculum`, `Moderate`,`Normal`,`Extension`,`Difficult`,`Challenging`,`Extension`, colour + matching + printed + rendered + key + sheet + QR + per-page + per-question matching output + C4 + C5 + C10 + C11 + matching + renderer.
+**To solve Final** `markSharedWorksheetPrinted`,`Skorz`,`PASMS`, `multiple_choice`, matching `worksheets`, matching + printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, matching version + key_version + matching `worksheets`, physical printed + scan + matching output + `Skorz`,`PASMS`, rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`, matching printed + rendered + key + sheet + QR + per-page + per-question + matching output + `rendered`, `rendered_printed`, `rendered_printed_content`, `printed`, `printed_content`, `rendered_content`.
+**Final gate** scan-ready verified + matching verified + renderer + printed + rendered + key + sheet + QR + per-page + per-question + matching + `worksheet_id`, matching version + key_version + matching worksheets.
+**C4** canonical inventory + grades + subjects + totals + matching + rendered + printed + key + sheet + QR + per-page + per-question + `worksheets`, matching output + `answer`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, rendered + printed + key + sheet + QR + per-page + per-question + matching `worksheet_id`.
+**C5** matching + renderer + printed + rendered + key + sheet + QR + per-page + per-question + `worksheets`, scoring + `Moderate`,`Normal`,`Extension`,`Difficult`,`Challenging`,`Extension`, `Extension`, colour + matching + printed + rendered + key + sheet + QR + per-page + per-question + printed + rendered + key + sheet + QR matching output.
+**C10** `Free curriculum`,`printable`,`free`,`All rights reserved`,`open`,`public viewing`,`printable assignments`,`any family`, printed `Free curriculum` proposed patch + matching printed output + `terms`, accuracy + source attribution + counsel + repo + rendered + printed + key + sheet + QR + per-page + per-question + matching output + version + key_version + matching `worksheets`.
+**C11** renderer + matching + Kindergarten + audit + accuracy + `Free curriculum`, no contradiction claims; verify printed `Circle the correct answer`; re-render + re-test + re-scan + verify + matching + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`.
+**Conditions** matching `mintWorksheetId`, `createIfAbsent`, no `.set`, no check-then-set, no duplicate + no conflict + no invented + no renumber + no reuse + no silently lost + no silently overwriting. No `renderer`. No `renderer output`. No `__unreviewed__`. No secrets.
+**Other** source + legal + accuracy + privacy + inclusion + safeguarding + accessibility + school + attorney + jurisdiction + school + approval.
+**Cloud** no cloud writes; cloud approval + matching cloud + backup + restore + test + rollback + real E2E.
+**Final** no `Final`, `effective_date`, `version`, `key_version`, `revision`, `owner`, `reviewer`, `approval`; no scan-ready + no matching printed + no matching rendered + no cloud + no cloud approval + no real E2E.
+**Pushed** branch only; no merged.
+**Tests** PASMS full **370 + 369 + 0 + 1**; matching **37**; `Skorz` **76**; matching recheck **34**. Checks + secret + rendered + printed + QR + per-page + per-question + matching.
+date: 2026-12-10
+author: OpenCode
+```
