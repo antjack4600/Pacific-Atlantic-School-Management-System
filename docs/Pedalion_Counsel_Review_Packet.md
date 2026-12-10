@@ -132,3 +132,8 @@
 ---
 
 **This packet is not legal advice.** It is an organised list of facts and questions for qualified legal and school/jurisdiction review.
+
+### Colour + scoring verification corrections
+
+- Colours verified source: renderer `ACCENT` `#3E9B6A`, `BLUE` `#1A5FD0`, `RED` `#C0392B`; spec `Normal` `#3E9B6A`; registry `#18C96B`; V1.1 `#18C96B`; website `--accent` `#1a5fd0`. Printed-pixel verification separate.
+- Scoring verified source + runtime checks: `curriculum-data` `Easy`1 `Normal`2 `Challenging`3; `pedalion-core` `Easy`1 `Moderate`2 `Challenging`3; `pointsForDifficulty` `Normal`→1, `Moderate`→2, `Difficult`→1, `Extension`→1, unknown→1; generated `Normal` + printed `Normal` + marketing `Moderate` + Kindergarten `Difficult`. No call sites for `pointsForDifficulty` in repo scan. Must choose + test.

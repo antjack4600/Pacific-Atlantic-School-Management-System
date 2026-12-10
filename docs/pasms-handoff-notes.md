@@ -195,3 +195,18 @@ notes: **Renderer `scripts/generate-worksheets.py` verified:** short-answer Q/A 
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (difficulty reconciliation research 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Inventoried full difficulty rename blast radius read-only. Conflict scope C5 + C11; recommendation pending owner. Accuracy corrected for renderer colour + scoring + `multiple_choice` + printed matching. No Pedalion edits.
+notes: **Repo-wide impact scan** `Easy`,`Normal`,`Difficult`,`Moderate`,`Challenging`,`Extension`,`#18C96B`,`#3E9B6A`, scoring. **Actual verified vocabularies:** accepted `Foundation`/`Core`/`Stretch`; actual printed `Easy`/`Normal`/`Challenging` + `_Easy` + `_Normal` + `_Challenging` + `_Extension`; registry `difficulty_level=normal`, legacy `Easy`,`Challenging`,`Extension`,`Normal`,`(missing)`, `difficulty_color=#18C96B`; generated `curriculum-data` `Easy`,`Normal`,`Challenging` points `1`,`2`,`3`; printed `MODERATE` absent; marketing + i18n `Easy`,`Moderate`,`Challenging`; Kindergarten printed `Easy`,`Normal`,`Difficult`,`normal`,`difficult`,`easy` + colour only; `Extension`. **Scoring two maps verified:** `curriculum-data.js` `DIFFICULTIES`,`POINTS_BY_DIFFICULTY`,`buildAssignments`,`pdfPath`, output `points`, title, id `Easy`→1 `Normal`→2 `Challenging`→3; `pedalion-core.js` `POINTS_BY_DIFFICULTY`,`pointsForDifficulty` `Easy`→1 + `Moderate`→2 + `Challenging`→3 + `Matching` + server `_challenge-scoring.mjs` sync comment; runtime check `Easy`1 + `Normal`1 + `Moderate`2 + `Challenging`3 + `Difficult`1 + `Extension`1 + unknown1. `pointsForDifficulty` no repo call sites in scan. **Renderer `scripts/generate-worksheets.py` + `worksheet_content.level_of` `Easy` + `Normal` + `Challenging`.** **Kindergarten renderer `make_kindergarten_worksheets.py` `_difficulty_border_color` + `RED`,`BLUE`,`ACCENT` `#C0392B`,`#1A5FD0`,`#3E9B6A`.** **Conflicts** `#18C96B`,`#3E9B6A`,`#1A5FD0`,`#C0392B`,`#1a5fd0`, printed `#18C96B` corrected `#3E9B6A`, no pixel verification. No matching outputs + version + key_version + rendered + printed + key + sheet + QR + per-page + per-question + `multiple_choice` + physical scan. No Pedalion repo edits. No pushed + no merged.
+date: 2026-12-10
+author: OpenCode
+```
