@@ -103,3 +103,19 @@ notes: **Corrections:** 982→983; grade scope Kindergarten + Grades 4,5,6,9,10,
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (source + rights manifest 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Added `docs/Pedalion_Curriculum_Source_Rights_Manifest.md` (179 lines) companion to curriculum V1.1. Local evidence only: `pdftotext -layout` + DOCX XML + `pdfinfo`; no visual PDF inspection, no web verification, no external rights confirmation, no legal advice. No Pedalion, Skorz or Class Glasses repo edits.
+data_contract: source manifest fields — V1.0 label, canonical title, author/body, year, local path, page, exact rights evidence, quote verification, status (`VERIFIED`/`INACCURATE`/`TO VERIFY`/`INTERNALLY CONTRADICTORY`), conflict register, counsel questions. No invented source, no invented rights, no secret, no licence grant.
+notes: **Findings:** (1) Book 1 public-domain statement VERIFIED at toolkit p3 — "This resource is in the public domain… funded by the U.S. Department of Education in 2023 under contract number GS00F115CA" — but V1.0 attribution is INACCURATE: local cover is Office of Indian Education / Native American Language Resource Center Summer Series, metadata author Kaci Morgan, 16 pages. (2) Book 2 identified as `Curriculum1.pdf` — Queen's University CTL `Curriculum Design Handbook`, prepared by Klodiana Kolomitro with Jenna Inglese and Maia Idzikowski, May 2017; no rights statement in extractable text. (3) Book 3 `Currculum2.pdf` = `Approaches to Curriculum Design`, 24 pages, no rights statement, author/year absent. (4) Book 4 never individually named — seven-source claim unsubstantiated. (5) Book 5 `Math.pdf` = HK `Mathematics Education Key Learning Area Curriculum Guide (Primary 1–Secondary 6)`, 2017, Curriculum Development Council / Education Bureau HKSARG, 292 pages, no rights statement. (6) Book 6 probable `TEACHING-OF-SCIENCE-EDUCATION-1.pdf` — Dr. R. Sakthivel + Ms. K. Malathi, Skyfox 2020, ISBN 978-81-939536-2-4, DOI 10.22573/spg.020.BK/S/006 — rights INTERNALLY CONTRADICTORY: p3 CC BY-SA 4.0 AND "No Derivative Works — you may not alter, transform, or build upon this work"; `TeachScience.pdf` is Osborne 2007, © Moment, not the cited source. (7) Book 7 `ElemPDF.docx` = "Understanding the Significance of Elementary Education", Dr. Radhika Kapur, core props 2022-05-27, no rights statement. **Quote checks:** "curriculum is not static" p4, First Nations/soft-spoken p23, Bradley 10 indicators p5-6, compensatory education p18, Taba p19, Saylor p21-22, diversified assessment/learning progression p7, mechanical drilling p122, scientific method p4, field trips p70 verified; "Cultural connections embedded throughout every unit" and "Scaffolding from highest grade down" NOT found verbatim — paraphrases. **Conflicts:** `terms.html` line 69 owns curriculum materials + all rights reserved, line 46 limited non-exclusive non-transferable revocable licence + no copy/distribute/derivative except written permission or law — conflicts with "Prepared for public viewing"/"Open Curriculum Initiative"; no `LICENSE` file; `Pedalion-Curriculum-Guide.pdf` (2026) claims Pre-K-Grade 12, 14 grades, 14 subjects, 4,500 assignments and `Pedalion-Handbook.pdf` claims 3,960 assignments, 10 subjects, 14 grades, Easy/Moderate/Challenging — conflict with V1.1's 983 registry, 8 grade levels and no easy/hard rule; terms/privacy self-labeled non-advice + attorney review. **Still blocked:** legal clearance, Book 4 identity, Book 6 licence contradiction, source rights for Books 2/3/5/7, count/grade/difficulty reconciliation, cloud writes, real E2E, final approval. No final/official/verified claim.
+date: 2026-12-10
+author: OpenCode
+```
