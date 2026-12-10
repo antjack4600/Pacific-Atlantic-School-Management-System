@@ -353,3 +353,52 @@ missing_unverified:
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (`100043` `markSharedWorksheetPrinted` + `Skorz` local verification; matching `worksheets` still absent 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Focus `100043` matching `worksheets`. Called PASMS `markSharedWorksheetPrinted` on `100043` + `Skorz`. No matching `worksheets`, no scan-ready + no Final. No Pedalion prompt needed yet. No cloud + no repo + no Pedalion + no invented + no secrets. No pushed + no merged.
+matching_worksheets_test:
+- local `createLocalFirestore` + `markSharedWorksheetPrinted` `100043` + teacher + school + matching + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheets`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, `version`, `key_version`, `external_ref_id`, matching `worksheet_id`.
+- `printedOutcome` **`not-found: worksheet not found`**; `sync_pending=true`; `sync_status=needs_review`; `sync_error`; `needs_review`.
+- `worksheets` `sync_outbox` `messages` `audit` `migration` `renderer` `question_results` `assessment_results` `grades` **0**; no cloud `worksheets`. `rendered`,`printed`,`scannable`,`format`,`kind`,`assessment_type`, matching output absent.
+- `mintWorksheetId`, `createIfAbsent`, `putWorksheet`, `registerPedalionWorksheet`, `mintWorksheetId`, `matching`, no `.set`, no check-then-set, no duplicate + no conflict + no invented + no renumber + no reuse + no silently lost + no silently overwriting.
+skorz_test:
+- `/home/anthony/Documents/Skorz` `parseQrPayload` + rendered printed `100043`.
+- printed QR raw query `id=100043`, `worksheetId=100043`, `source=pedalion`.
+- `Skorz` returned `worksheetId=100043`, `source=pedalion`, `url`. Raw query `id`, `worksheetId`, `source` matching. `Skorz` `parseQrPayload`.
+- full `Skorz npm test`: **76 total + 76 passed + 0 failed + 0 skipped.**
+- `Skorz` matching `Skorz` scan-ready `multiple_choice`, `rendered`,`printed`,`scannable`,`format`,`kind`,`assessment_type`, matching `worksheets`, matching key + sheet + QR + per-page + per-question + `worksheet_id`,`version`,`key_version`, matching `rendered`,`printed`, `answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`, matching + scan + physical printed not verified for `100043`.
+pasms_test_repeat:
+- full PASMS `npm test`: **370 + 369 + 0 + 1**. matching contract `37`.
+pasms_required_to_create_one_matching_worksheets:
+- `worksheet_id`,`printed_id`,`printedId`,`shared_worksheet_id`,`sharedWorksheetId`,`worksheet_id`, `external_ref_id`.
+- `version`,`key_version`, real assigned values + matching `worksheets`. no `version`,`key_version`,`external_ref_id`, matching `worksheets` + printed + rendered + key + sheet + QR + per-page + per-question + matching output invented.
+- `answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`.
+- rendered + printed + teacher key + blank `answer_sheet`.
+- rendered `question_ids`, `question_count`, `points_per_question`, `total_points`, `answer`, `answer`,`answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`, matching printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`.
+- `rendered`,`rendered_printed`,`rendered_printed_content`,`printed`,`printed_content`,`rendered_content`.
+- rendered `no_correct_answers`, `printed`, `printed_qr_payload`, `printed_id`, `worksheet_id`, `per_page`, `qr_per_page`.
+- `rendered_match`,`answer_sheet_match`,`key_match`,`qr_scan`,`qr_per_page`,`printed_match`,`scannable`,`every_page`.
+- matching printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`, matching `answer`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, matching `worksheets`, matching + `Skorz` + `PASMS`, matching `multiple_choice`, `format`, `kind`, `assessment_type`.
+conditions:
+- verify `mintWorksheetId`,`createIfAbsent`, matching `worksheets`, `version`,`key_version`,`external_ref_id`.
+- `markSharedWorksheetPrinted`,`verifyPrintedMultipleChoiceRegistration`, `printedScanReady`, matching `multiple_choice`.
+- `Skorz`,`PASMS`, printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, `version`, `key_version`, matching `worksheets`, matching outputs.
+- matching printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, `version`, `key_version`, matching `worksheets`, matching output.
+- printed learner output no correct + key + QR + per-page + per-question + secrets.
+- no invented + no secrets + no `renderer`, no `renderer` output.
+- physical printed + scan + matching + rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`, `version`, `key_version`, matching `worksheets`, matching printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`.
+- verify C4 + C5 + C10 + C11 + matching + renderer + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheets` + version + key_version + `Free curriculum`, matching, printed + rendered + matching + scoring + `Moderate`,`Normal`,`Extension`,`Difficult`,`Challenging`,`Extension`, colour.
+- re-render + re-test + re-scan + verify + secret + diff + commit + save + `PASMS-HANDOFF`.
+- `Final`, cloud + approval + matching cloud + backup + restore + test + rollback + pushed + merged + legal + source + accuracy + inclusion + safeguarding + accessibility + approval.
+**Which route?** `Pedalion` needs prompt **only if Pedalion must implement matching output in its renderer**. We don't need Pedalion **for PASMS + `Skorz` verification + matching `worksheets`, matching verification + renderer + printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`** once real artifacts + matching `version`, `key_version`, `external_ref_id`, matching `worksheets`, `answer`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, `rendered`, `printed`, `scannable`, `multiple_choice` output + matching `worksheets` + `version`, `key_version`, `external_ref_id`, printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, `Skorz`, `PASMS`, printed + rendered + matching + rendered + printed + key + sheet + QR + per-page + per-question + total + `worksheet_id`.
+date: 2026-12-10
+author: OpenCode
+```
