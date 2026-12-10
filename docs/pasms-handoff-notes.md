@@ -402,3 +402,23 @@ conditions:
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (solve sweep; partial progress; not solved 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: User asked fix listed problems now. Focus `100043`. Re-ran inventory + conflict verification. Added `docs/Pedalion_Conflict_Reconciliation_C4_C5_C10_C11.md` + `docs/Pedalion_Free_Curriculum_Wording_Patch.diff`. Generated corrected renderer sample + matching outputs in `/tmp`. `Free curriculum` printed wording patch created + tested in temp; not applied to Pedalion. No cloud + no matching + no scan-ready + no Final. No Pedalion repo edits. No pushed + no merged. No invented + no secrets.
+notes: **Counts changing + rescan** latest registry **1,114**; `All_Assignments` **1,434**; `Pedalion_Answer_Sheets` **4,933**; earlier **983** + **1,099** + **1,114** + `1,311` + `1,321` + `1,333` + `1,434` + `4,812` + `4,834` + `4,933`; marketing **4,500** + **3,960**; rescan + timestamp; no canonical.
+**C4 matching `worksheets`** not found for `100043`; no matching `version`,`key_version`,`external_ref_id`, matching output, printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`, matching `worksheets`, matching `answer`, `answer`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, `rendered`, `rendered_printed`, `rendered_printed_content`, `printed`, `printed_content`, `rendered_content`, `rendered.question_ids`, `rendered.no_correct_answers`, `rendered.printed`, `rendered.printed_qr_payload`, `rendered.printed_id`, `rendered.worksheet_id`, `rendered.per_page`, `rendered.qr_per_page`, `rendered_match`, `answer_sheet_match`, `key_match`, `qr_scan`, `qr_per_page`, `printed_match`, `scannable`, `every_page`.
+**C5 scoring + `Extension`,`Difficult`,`Challenging`,`Moderate`,`Normal`,`Extension`, colour + matching.** Actual verified schemes + scoring mismatches recorded; no product-wide rename; `Extension` separate; no `easy` + `hard`.
+**C10 `Free curriculum`.** Verified `Free curriculum` **17** + `All rights reserved` **16** + printed renderer + i18n + pages. Proposed patch removes `Free curriculum`. Sample patched renderer test passed + verify no `Free curriculum` + no key + correct + `easy`,`hard`, secrets. Full `Free`, `printable`, `free`, `Free curriculum`, `Free curriculum`, `free curriculum`, `free online`, `printable assignments`, `Free worksheets`, `Free worksheets ready to download`, `FreeEvery worksheet`, `FreeEvery`, `make any family`, `make complete engaging education available to any family`, `make a complete engaging education available to any family`, `download + print + share + copy + reuse`, `open`, `public viewing`, `All rights reserved`, `printable`, `Free`, matching + `terms`, `i18n`, rendered + printed + matching output + `worksheets`, `version`, `key_version`.
+**C11 `renderer`, matching, Kindergarten, audit, accuracy.** `100043` matching outputs in temp verified subset; no matching `worksheets`, version + key_version + `external_ref_id`, `Skorz`,`PASMS`, matching + physical printed + scan + Final.
+**Progress saved** + conditional **Route**.
+date: 2026-12-10
+author: OpenCode
+```
