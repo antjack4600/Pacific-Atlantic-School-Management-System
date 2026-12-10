@@ -136,7 +136,7 @@ The registry `pedalion_worksheet_registry.json` contains **983** worksheet recor
 | Grade 12 | 2 |
 | **Total** | **983** |
 
-**REQUIREMENT:** this document describes only these eight grade levels for the 983-record registry. A separate `All_Assignments` tree contains other material (including 1,311 PDFs and a Kindergarten `100001`–`100048` set) and is **not** part of this registry count or its claims. Do not merge the two.
+**REQUIREMENT:** this document describes only these eight grade levels for the 983-record registry. A separate `All_Assignments` tree contains other material (including 1,311 PDFs + HTML scaffolds) and is **not** part of this registry count or its claims. Do not merge the two. Registry `Kindergarten` IDs `100001`–`100048` are inside the 983, not a separate verified printed-PDF set; no PDFs named `100001*.pdf` were found.
 
 **BLOCKED / TO VERIFY:** Grades 1-3 and 7-8 are not represented in the 983-record registry. Any claim to a K-12 spanning curriculum must first either add verified records for those grades or explicitly scope the curriculum to the grades above.
 
@@ -202,6 +202,7 @@ The owner accepts this revision's recommendation. It records **direction, not a 
 - **`Extension`:** remains **separate optional enrichment**, not counted as a core tier. Choose later: rename `Extension→Stretch`, map `Extension→Stretch`, keep `Extension`, or promote a verified 4th tier.
 - **Verified current state (unchanged):** registry `difficulty_level=normal` in all 983; legacy `difficulty` = `Easy` 192 / `Challenging` 192 / `Extension` 64 / `Normal` 192 / `(missing)` 343; rendered + printed + marketing + i18n + scoring actually use `Easy` / `Moderate` / `Challenging`, `Easy` / `Normal` / `Challenging`, `Extension`, etc.
 - **Required to implement:** migrate registry values + legacy field policy + renderer + rendered + printed + teacher key + student sheet + QR + per-page + per-question + `worksheet_id` + `version` + `key_version` + matching + scoring + filters + marketing + `terms` + i18n + accessibility + tests; renderer + printed + rendered + matching output renamed + re-generated; verify matching `multiple_choice` first; confirm no `easy`/`hard` in learner-facing output. Status: **`needs_review` + `sync_pending`.**
+- **Implementation conflict found (2026-12-10):** repo `Pedalion_Kindergarten_Worksheet_Spec.md` requires **colour-only** difficulty for Kindergarten: `Easy`=blue, `Normal`=green, `Difficult`=red, `Normal` green `#3E9B6A`, never print `easy`/`hard`, while registry `difficulty_color=#18C96B`. A real rendered `100043` printed PDF uses `difficulty_color=#18C96B`. **Owner accepted `Foundation/Core/Stretch`, but cannot safely implement until reconciling this existing Pedalion spec + actual printed colour + product scoring + renderer + matching + verification.**
 - **Conditional:** uniform `difficulty_level=normal` only if the owner deliberately drops three tiers. `difficulty_level=normal` remains **verified current**, not proof `Foundation/Core/Stretch` exists. Choosing `Easy / Normal / Challenging` (least renderer rename) or `Easy / Moderate / Challenging` (marketing match) would instead amend §3.1 + conflict C5; **not selected.**
 
 ---
@@ -614,8 +615,8 @@ Inspected locally for this revision. These are facts about artifacts, not claims
 | Registry `answer_sheet` | nonempty in 640 |
 | Registry `printed_qr_payload` / `qr_payload` | nonempty in 983 |
 | Registry `printed`, `scannable`, `rendered`, `rendered_printed`, `format`, `version`, `key_version`, matching `worksheets` | absent / not verified |
-| `All_Assignments` (separate tree) | 1,311 PDFs; 70 `multiple_choice`; 350 questions; 350 valid `options[correct]`; 77 `answer_keys`; 70 matching `assignment_id→id`; 7 unmatched |
-| Separate Kindergarten `100001`–`100048` | present; answer key and QR payload present; no answer sheet; not printed scan-ready verified |
+| `All_Assignments` (separate tree) | 1,311 PDFs; 70 multiple-choice-shaped `english_assignments` (no explicit `multiple_choice` marker in file); 350 questions; 350 valid `options[correct]`; `answer_keys` 77; 70 matching `assignment_id→id`; 7 **malformed unmatched** |
+| Registry Kindergarten `100001`–`100048` | 48 records in range; **also 12 other Kindergarten numeric IDs** (60 total); `answer_key` 48; `qr_payload` 48; `printed_qr_payload` absent for these 48; `answer_sheet` absent; `rendered` + `printed` + `scannable` + `version` + `key_version` + matching absent; no PDFs named `100001*.pdf`. A real rendered `100043` Kindergarten printed + rendered + QR + per-question match + registry key was verified **without matching answer output + version + key_version + matching `worksheets` + external_ref_id + full scan-ready set**. |
 | PASMS tests (branch `pasms-logo-attendance`) | 370 total, 369 passed, 0 failed, 1 skipped |
 
 No matching `CLASS_GLASSES_EXPORT`, `SKORZ_SCAN`, `SKORZ_WORKSHEET`, `SKORZ_REVIEW`, `PEDALION_ASSESSMENT`, or `SHARED_WORKSHEET_ID` artifact was verified. Cloud state was read-only checked earlier; no writes were made.
