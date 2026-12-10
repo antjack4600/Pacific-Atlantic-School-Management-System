@@ -422,3 +422,18 @@ notes: **Counts changing + rescan** latest registry **1,114**; `All_Assignments`
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (commit + GitHub push checkpoint 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Save + commit all PASMS session changes + push PASMS repo branch `pasms-logo-attendance` to GitHub remote `origin`. PASMS repo `Pacific-Atlantic-School-Management-System`. No pushed + no merged lines in earlier checkpoints were earlier snapshots; current request asks GitHub push. No Pedalion repo + no cloud writes. No scan-ready + no Final. No invented + no secrets.
+notes: PASMS checkpoint `4374483`, target checkpoint commit + push `pasms-logo-attendance`. Remote `https://github.com/antjack4600/Pacific-Atlantic-School-Management-System.git`. Final verification before push `git diff --check`, `git diff --cached`, `git show --check`, secret scan, `npm test`. Blockers remain C4/C5/C10/C11 + matching + `version`,`key_version`, matching `worksheets`, rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`, matching output + `Skorz`,`PASMS`, physical printed + matching + printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, matching `worksheets`, matching rendered + printed + key + sheet + QR + per-page + per-question + total + `worksheet_id`, version + key_version + `external_ref_id`, matching `answer`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, matching + renderer + scoring + printed + rendered + matching + `Free curriculum`, `Moderate`,`Normal`,`Extension`,`Difficult`,`Challenging`,`Extension`, `Extension`, colour + matching + printed + rendered + key + sheet + QR + per-page + per-question + matching output. Legal + source + accuracy + inclusion + accessibility + safeguarding + privacy + approval + cloud + matching cloud + backup + restore + test + rollback + Final + merge not claimed.
+date: 2026-12-10
+author: OpenCode
+```
