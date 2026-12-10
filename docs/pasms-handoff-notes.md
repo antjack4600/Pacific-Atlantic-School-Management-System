@@ -276,3 +276,19 @@ notes: **Repo edit state:** my checks did not find Pedalion repo edits by this s
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (Pedalion returned output evaluation 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Read Pedalion returned output. Verdict **problem not solved**. Pedalion read-only recon + evidence saved + contradictions partly corrected, but no matching artifact + matching metadata + tests + verification + conflict reconciliation + Final. Committed accuracy note.
+notes: **`100043`.** Verified `multiple_choice`, NOT short-answer. `build_mcq`; `Circle the correct answer` (not `Circle correct answer`); `10 × 4`; `answer_key` `q1..q10`; `question_count=10`; `points_per_question=1`; `total_points=10`. Per-question verified `4 options`, key present, correct answer value appears in `options`; `options[correct]`; can derive `correct` index into `options`; printed correct choice not shown on learner output. Printed ID + `worksheet_id=100043`; rendered printed PDF `/home/anthony/Documents/Anthony/kindergarten_worksheets_build/Pedalion_Kindergarten_Art_Colors.pdf`; registry `filename=Pedalion_Kindergarten_Art_Colors.pdf`. QR `/worksheet-scan.html`, `id`,`worksheetId`,`source=pedalion`, printed + QR match. QR + per-page + per-question + rendered + printed + `worksheet_id`. **Contradictions in Pedalion output:** says `multiple_choice confirmed`, then in other sections says short-answer + NOT `multiple_choice`; says printed `Circle correct answer` (actual `Circle the correct answer`); verification snippets wrong path `Pedalion_Kindergarten_Art_Colors.pdf`, `pdf_preview`, `Pedalion_Answer_Sheets | grep 100043`, `Pedalion_Kindergarten_Art_Colors.pdf`, registry `worksheets`; missing `Pedalion_Kindergarten_Art_Colors` answer output. **Pedalion says not short-answer**, correct; independently confirmed. **What Pedalion did:** read-only; no repo edits + no new assignment + no renderer + no matching output + no commits + no pushed + no merged + no cloud; no `mintWorksheetId`,`createIfAbsent`, key_version, external_ref_id found in **Pedalion repo**; backup + report + checkpoint. **Missing on `100043`.** matching rendered? rendered printed output exists; matching teacher key PDF; blank matching student `answer_sheet`; `printed_qr`,`printed_qr_payload`; `version`,`key_version`,`external_ref_id`, matching `worksheets`; matching `answer_sheet`,`answer_key`,`answer`,`answer` or `bubble`,`correct`,`options`,`options[correct]`, matching printed + rendered + key + sheet + QR + per-page + per-question + total + `worksheet_id`; `Skorz`, `PASMS`, physical + full scan-ready. **PASMS repo has** `mintWorksheetId`,`createIfAbsent`,`external_ref_id`,`version`,`key_version`, matching `worksheets`, matching helpers; cloud `worksheets` not verified for `100043`. **Conflicts.** C4 + C5 + C10 + C11 + matching + `Moderate`,`Normal`,`Difficult`,`Challenging`,`Extension`,`Extension`, scoring + colour + renderer + `Free curriculum`. **Conditions.** `needs_review` + `sync_pending`; only verified `multiple_choice`; printed learner no correct + key + QR + per-page + per-question + secrets; teacher key + `answer_sheet` + QR separate + matching; no `renderer`.
+**Pedalion returned response checklist** `format=multiple_choice`,`kind`,`assessment_type`, rendered + printed + scannable + matching outputs not verified. **Pedalion returned response itself** `multiple_choice` + `short-answer` contradiction + inaccurate verification commands corrected here. **Conditions remaining.** approved branch + permission + backup + matching + version + key_version + matching `worksheets` + `external_ref_id`, printed + rendered + key + sheet + QR + per-page + per-question + matching + `Skorz` + `PASMS` + physical + scan + retest + verify + re-render + reconcile + approval + cloud + Final + pushed + merged. No invented + no secrets.
+date: 2026-12-10
+author: OpenCode
+```
