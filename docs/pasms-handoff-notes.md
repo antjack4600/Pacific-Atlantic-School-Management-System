@@ -165,3 +165,18 @@ notes: **Renderer:** `scripts/generate-worksheets.py` `CATALOGUE=/tmp/opencode/p
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (owner accepted recommendations 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Owner accepted all recommendations. Recorded accepted direction in V1.1 §3.5 + R1/R2 + status + corrections; conflict register C4 + C5 + C10 + C2 updates; Pedalion handoff. PDF re-rendered 22 pages. No implementation in Pedalion repo; no renderer + outputs + registry + marketing + terms rename; no cloud; no matching artifacts; not Final.
+notes: **Accepted canonical inventory:** renderer-emitted matching output reconciled to registry; V1.1 scoped to verified 983; no public totals; verify one matching `multiple_choice`; canonical inventory candidates considered (registry vs All_Assignments vs rendered vs deployed vs Master Catalogue vs future target); rendered + printed + matching answer + QR + per-page + per-question + `worksheet_id` + `external_ref_id` + `version` + `key_version` + matching `worksheets`. **Accepted grades:** Kindergarten + Grades 4,5,6,9,10,11,12; don't claim Pre-K–12 until per-grade rendered + printed + matching verified + registry + renderer + marketing expanded. **Accepted subjects:** derive final list from verified output + canonical list; correct registry + `migrate-catalogue` + marketing; don't claim 8/10/14; clean `Ap`, `Adverbs`, `Fractions`, `Kindergarten`, etc.; removed subjects conflict. **Accepted difficulty:** `Foundation` / `Core` / `Stretch`, 3 tiers; `Easy→Foundation`; `Moderate` / `Normal` / `normal→Core`; `Challenging→Stretch`; canonical middle `Core`; `Moderate` + `Normal` reconciled; no `easy`/`hard`; `Extension` separate optional enrichment not counted; `Extension→Stretch` / `Extension→Core` / `Extension→Extension` / promote 4th pending; conditional `Easy` + `Normal` + `Challenging`, `Easy` + `Moderate` + `Challenging`, uniform `normal`, scoped rule **not selected**. Rename renderer + registry + printed + rendered + key + sheet + QR + per-page + per-question + matching + scoring + filters + marketing + `terms` + i18n + accessibility + tests. Verified current unchanged `difficulty_level=normal`, legacy `Easy/Challenging/Extension/Normal/missing`, printed `Easy/Normal/Challenging/Extension`, marketing `Easy/Moderate/Challenging`, `Master Catalogue`, actual PDFs. **Printed matching:** only verified `multiple_choice` scan-ready; other outputs `needs_review` + `sync_pending`; learner-facing output no correct + no key + no QR + no per-page + per-question + no secrets; teacher key + sheet separate + matching. **Printed scan verified counts remain blocked.** **Wording Option B:** keep `All rights reserved`; `free` = no price not reuse permission; replace `free for every learner`, `free curriculum`, `FreeEvery worksheet`, `Free worksheets`, `free + printable`, `printable`, `printable assignments`, `free online library`, `make complete engaging education available to any family`, `Free worksheets ready to download`, `download + print + share + copy + reuse`, `open`, `public viewing`, `Open Curriculum Initiative`. Use `no-cost access`, `online curriculum library`, `Free`→`No-cost`, printed/copying/distribution restricted + written permission + matching printed output + counsel + accuracy disclaimer + source attribution. `Free` + `All rights reserved` ok; `Free` + unrestricted printable + any-family + `All rights reserved` not. `Free printing/copying/distribution` + `free + printable + reuse` conflicts. **Still open** C4/C5/C10 implementation; other conflicts; cloud; E2E; matching; legal; source; Final.
+date: 2026-12-10
+author: OpenCode
+```

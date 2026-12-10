@@ -167,7 +167,7 @@ Grades 1-3 and 7-8 are intentionally omitted here because no verified registry r
 
 ### 3.1 Learner-facing rule
 
-New curriculum language, learner-facing UI, and emitted documents must not use the words `easy` or `hard` as difficulty labels. Difficulty is conveyed by design and, where a visual cue is needed, by colour.
+New curriculum language, learner-facing UI, and emitted documents must not use the words `easy` or `hard` as difficulty labels. Difficulty is conveyed by design and, where a visual cue is needed, by colour. Accepted renaming target + mapping: §3.5.
 
 ### 3.2 Verified field values
 
@@ -177,11 +177,11 @@ New curriculum language, learner-facing UI, and emitted documents must not use t
 | `difficulty_color` | `#18C96B` (green, `--accent`) | VERIFIED in V1.0 design rule; re-verify in emitted artifacts |
 | legacy `difficulty` | `Easy` 192, `Challenging` 192, `Extension` 64, `Normal` 192, `(missing)` 343 | VERIFIED as legacy data, not authoritative |
 
-**REQUIREMENT:** `difficulty_level=normal` and `difficulty_color=#18C96B` are the authoritative difficulty fields. The legacy `difficulty` field is retained for provenance but is **not** used to label learners or to drive new assessments. The V1.0 claim that "no easy or hard appears anywhere" was false as written; the accurate rule is "no `easy`/`hard` in learner-facing or new curriculum material."
+**REQUIREMENT:** `difficulty_level=normal` and `difficulty_color=#18C96B` are the verified current difficulty fields. **Accepted renaming target (§3.5):** `Foundation / Core / Stretch`, canonical middle `Core`, separate `Extension`, `Easy→Foundation`, `Moderate`/`Normal`→`Core`, `Challenging→Stretch`; pending implementation + verification. The legacy `difficulty` field is retained for provenance but is **not** used to label learners or to drive new assessments. The V1.0 claim that "no easy or hard appears anywhere" was false as written; the accurate rule is "no `easy`/`hard` in learner-facing or new curriculum material."
 
 ### 3.3 Implementation rules
 
-- **R1:** `difficulty_level="normal"` for new assignments; no `easy`/`hard` values in new records.
+- **R1 (current verified policy):** `difficulty_level="normal"` for new assignments; no `easy`/`hard` values in new records. **Accepted target (§3.5):** `Foundation / Core / Stretch` would replace this value scheme for new records only after registry + renderer + printed + rendered + matching + marketing + tests are migrated + verified; until then R1 stands.
 - **R2:** `difficulty_color="#18C96B"` for normal assignments.
 - **R3:** green borders/trim only where a UI implementation exists and is separately verified; this curriculum does not assert a specific repository's current UI state.
 - **R4:** spreadsheet export grade colours (F red `#C62828`, others green `#2E7D32`) are a Skorz implementation detail, not a curriculum claim.
@@ -190,6 +190,19 @@ New curriculum language, learner-facing UI, and emitted documents must not use t
 ### 3.4 Colour accessibility
 
 **REQUIREMENT:** colour is never the sole carrier of meaning. Any colour-coded state must also have a text or shape equivalent so that learners and staff with colour-vision differences receive the same information. This extends the V1.0 colour rule into an accessibility requirement (§7.5).
+
+---
+
+### 3.5 Accepted renaming target (owner, 2026-12-10) — not yet verified
+
+The owner accepts this revision's recommendation. It records **direction, not a completed rename**.
+
+- **Keep three difficulty tiers, renamed neutrally:** `Foundation / Core / Stretch`. Satisfies no learner-facing `easy` / `hard`; removes `Moderate` vs `Normal` drift; preserves mixed-ability pedagogy + product's three-difficulty reality.
+- **Mapping:** `Easy → Foundation`; `Moderate → Core`; `Normal` / `normal → Core`; `Challenging → Stretch`. Canonical middle = **`Core`.**
+- **`Extension`:** remains **separate optional enrichment**, not counted as a core tier. Choose later: rename `Extension→Stretch`, map `Extension→Stretch`, keep `Extension`, or promote a verified 4th tier.
+- **Verified current state (unchanged):** registry `difficulty_level=normal` in all 983; legacy `difficulty` = `Easy` 192 / `Challenging` 192 / `Extension` 64 / `Normal` 192 / `(missing)` 343; rendered + printed + marketing + i18n + scoring actually use `Easy` / `Moderate` / `Challenging`, `Easy` / `Normal` / `Challenging`, `Extension`, etc.
+- **Required to implement:** migrate registry values + legacy field policy + renderer + rendered + printed + teacher key + student sheet + QR + per-page + per-question + `worksheet_id` + `version` + `key_version` + matching + scoring + filters + marketing + `terms` + i18n + accessibility + tests; renderer + printed + rendered + matching output renamed + re-generated; verify matching `multiple_choice` first; confirm no `easy`/`hard` in learner-facing output. Status: **`needs_review` + `sync_pending`.**
+- **Conditional:** uniform `difficulty_level=normal` only if the owner deliberately drops three tiers. `difficulty_level=normal` remains **verified current**, not proof `Foundation/Core/Stretch` exists. Choosing `Easy / Normal / Challenging` (least renderer rename) or `Easy / Moderate / Challenging` (marketing match) would instead amend §3.1 + conflict C5; **not selected.**
 
 ---
 
@@ -642,6 +655,8 @@ Generated keys, answer sheets, QR payloads, rendered pages, printed copies, and 
 | 2026-12-10 | Source count changed from "seven verified" to "six identified, Book 4 not identified" | Book 4 never named in V1.0 |
 | 2026-12-10 | Appendix B rewritten with local identifications and rights evidence | Source-and-rights manifest findings |
 | 2026-12-10 | Book 6 licence contradiction and non-matching `TeachScience.pdf` recorded | p3 of the science source; separate 2007 paper |
+| 2026-12-10 | **Option B reserved rights** recorded (§11.4a); open/public-viewing wording removed | Owner choice |
+| 2026-12-10 | **Accepted recommendations recorded**: scoped inventory, grades, no public totals, printed matching contract, `Foundation / Core / Stretch` + `Extension`, `Core`, renamed labels, `Moderate`/`Normal`, `Easy`, `Challenging`, `Extension`, Option B wording; conflicts C4/C5/C10 | Owner accepted advice; implementation + verification pending |
 
 ## Appendix D — Terminology and canonical names
 
