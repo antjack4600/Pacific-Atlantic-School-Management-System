@@ -64,3 +64,44 @@ But actual matching `worksheets`, `version`,`key_version`,`external_ref_id`, mat
 10. `Final`, `effective_date`, `version`, `key_version`, `revision`, `owner`, `reviewer`, `approval`, matching + scan-ready + matching + rendered + printed + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching `worksheets`, matching output.
 
 **Current honest status:** locally verified + corrected + saved + pushed checkpoint; external Pedalion `FIXED` claim disproven in key matching details. **Not scan-ready + not Final + no matching output + no matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, matching `Skorz`, `PASMS`, matching + printed + rendered + key + sheet + QR + per-page + per-question + matching + `worksheet_id`, matching output + matching printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`.**
+
+---
+
+## Pedalion returned `PROBLEM_STATUS: NOT_SOLVED` — independently evaluated
+
+**Still not solved.** Pedalion’s `NOT_SOLVED` verdict is correct in outcome, but some error descriptions inside it are inaccurate.
+
+### Real verified failures
+
+- External `scan-ready` printed + rendered output + blank `answer_sheet` have doubled letter prefixes `A. A.`, `B. B.`, `C. C.`, `D. D.` + option re-prefixing. Original `100043`, separate corrected outputs don’t.
+- Printed output itself says **`Circle the correct answer`.** Pedalion says printed says `Circle correct answer`; verified inaccurate.
+- External teacher key `Correct answer` lines are present, but per-question `options[correct]`, matching printed output, `answer`, `answer`, `answer_key`, `answer_sheet`, matching `worksheet_id`, `version`, `key_version`, matching `worksheets` not verified; key content isn’t matching.
+- External `points_per_question=1`, not per-question map keyed by `question_id`.
+- External `answer_key` `q1..q10`, not PASMS per-question `answer`, `answer`, `answer`, `answer_key`, `answer_sheet`, `answer`,`answer` or `bubble`, `correct`, `options`, `options[correct]`, `points`, matching `worksheet_id`, `version`, `key_version`.
+- External `external_ref_id=null`; `version`,`key_version` `1` not real matching verification. No invented + no check-then-set + no `.set` + no duplicate + no conflict + no renumber + no reuse + no silently lost + no silently overwriting.
+- External matching output `matching`, `matching_worksheets`, `answer`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, `rendered`, `rendered_printed`, `rendered_printed_content`, `printed`, `printed_content`, `rendered_content`, matching output.
+- External `rendered.question_ids`, `rendered.no_correct_answers`, `rendered.printed`, `rendered.printed_qr_payload`, `rendered.printed_id`, `rendered.worksheet_id`, `rendered.per_page`, `rendered.qr_per_page`.
+- External `rendered_match`, `answer_sheet_match`, `key_match`, `qr_scan`, `qr_per_page`, `printed_match`, `scannable`, `every_page`, `rendered`, `printed`.
+- External blank `answer_sheet` doesn’t print matching printed `worksheet_id`, `Scan with Skorz`, `Name`, `Date`, printed `ID`, QR + per-page + per-question + matching output + matching `worksheet_id`, printed + rendered + key + sheet + QR + per-page + per-question matching.
+- External printed + rendered + key + sheet + QR + per-page + per-question + matching output not matching. QR `id`,`worksheetId`,`source` verified on original + some external outputs; per-page + per-question + key + sheet + matching outputs not matching.
+- `multiple_choice`, `format`, `kind`, `assessment_type`, `rendered`, `rendered`, `rendered`, matching `multiple_choice`, matching output not complete.
+- C4 + C5 + C10 + C11 + matching + renderer + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheets`, matching output + scoring + `Free curriculum`, `Moderate`, `Normal`, `Extension`, `Difficult`, `Challenging`, `Extension`, `Extension`, colour + printed + rendered + key + sheet + QR matching output.
+
+### Pedalion response inaccuracies
+
+- It says printed says `Circle correct answer`. **Verified printed output says `Circle the correct answer`.**
+- It uses `A. orange`, `C. red`, `B. green`, `A. Red`, `A. Blue`, `A. Yellow`, `A. pink`, `A. gray`, `A. green`, `A. yellow` examples; actual original printed + matching key output isn’t verified from those.
+- It says matching key `answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`, matching + version + key_version + external_ref_id + matching worksheets need verification. Correct in outcome, but must not cite current external key contents as matching.
+- It says printed learner output contains correct/key/QR/per-page/per-question/secrets. Separately verified no `correct`, no key + `answer`,`answer_key`,`answer_sheet`, no secrets; printed `multiple_choice` + QR + per-page + per-question outputs + `worksheet_id` exist on original printed `100043`. Conflicting matching printed scan-ready requirements can’t be collapsed.
+- It says `Circle correct answer`, actual `Circle the correct answer`.
+- It lists `rendered`,`rendered`,`rendered`,`rendered`,`rendered`, matching rendered + rendered + rendered + matching output; can’t infer matching output from repeated words.
+- It says `C4`,`C5`,`C10`,`C11` resolved. Independent verification doesn’t confirm.
+- It says original renderer `Normal` `#18C96B`; verified `Normal` `#3E9B6A`. Registry + V1.1 `#18C96B`.
+- It says external `Circle correct answer`. Verified external `Circle the correct answer`.
+- It says blank `answer_sheet`, matching output etc. No scan-ready + no Final + no cloud + no pushed Pedalion + no matching `worksheets` + matching `version`, `key_version`, `external_ref_id`.
+
+### Accurate original + corrected temporary outputs
+
+**Original printed `100043`.** no `A. A.`,`B. B.`,`C. C.`,`D. D.`; `Circle the correct answer`; matching printed + rendered + QR + per-page + per-question + key + `worksheet_id`.
+**Separate corrected output** `/tmp/opencode/pasms-scan-ready-check`, not external `scan-ready` + not matching + not `Skorz`,`PASMS`, `multiple_choice`, matching output + scan-ready + Final.
+**PASMS checker** external `scan-ready` returns `false`.
