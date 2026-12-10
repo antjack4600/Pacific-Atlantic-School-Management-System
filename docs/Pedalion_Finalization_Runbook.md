@@ -14,8 +14,8 @@
 - V1.1 grades currently scoped to **Kindergarten + Grades 4,5,6,9,10,11,12**.
 - Registry `difficulty_level=normal`, `difficulty_color=#18C96B`, `assessment_type=summative`, `type=worksheet`, `answer_key` 983, `answer_sheet` 640, `qr_payload`/`printed_qr_payload`, matching not verified.
 - Registry **18 subjects**.
-- `All_Assignments` earlier verified **1,311 PDFs**; live check now sees **1,321 PDFs**; **Pedalion has pre-existing uncommitted user work**; rescan required. Not a canonical total.
-- `Pedalion_Answer_Sheets` **4,812 answer-only PDFs**; matching student output not verified.
+- `All_Assignments` **not a canonical total**. Successive read-only checks observed **1,311**, **1,321**, **1,333 PDFs**; concurrent user work + generation; rescan + timestamp required. **Pedalion has pre-existing uncommitted user work.**
+- `Pedalion_Answer_Sheets` **4,812 earlier + 4,834 current answer-only PDFs**; matching student output not verified; counts changing; rescan.
 - Pedalion **`curriculum-data.js`**: `GRADES` = Pre-K + Kindergarten + Grades 1-12; `buildAssignments` can generate; **disk output incomplete**.
 - Pedalion product catalogue verified **`Easy` / `Normal` / `Challenging`, points `Easy=1`, `Normal=2`, `Challenging=3`.**
 - Pedalion printed outputs include `_Easy`, `_Normal`, `_Challenging`, `_Extension`, Kindergarten `easy/normal/challenging`, **`_Difficult`** in grade-8, `_Easy`, `_Normal`; printed `_Moderate` not verified.

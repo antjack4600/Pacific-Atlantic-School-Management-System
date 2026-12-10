@@ -617,7 +617,7 @@ Inspected locally for this revision. These are facts about artifacts, not claims
 | Registry `answer_sheet` | nonempty in 640 |
 | Registry `printed_qr_payload` / `qr_payload` | nonempty in 983 |
 | Registry `printed`, `scannable`, `rendered`, `rendered_printed`, `format`, `version`, `key_version`, matching `worksheets` | absent / not verified |
-| `All_Assignments` (separate tree) | 1,311 PDFs; 70 multiple-choice-shaped `english_assignments` (no explicit `multiple_choice` marker in file); 350 questions; 350 valid `options[correct]`; `answer_keys` 77; 70 matching `assignment_id→id`; 7 **malformed unmatched** |
+| `All_Assignments` (separate tree) | **1,311 PDFs at earlier verified snapshot; counts changing; rescan; not canonical**; 70 multiple-choice-shaped `english_assignments` (no explicit `multiple_choice` marker in file); 350 questions; 350 valid `options[correct]`; `answer_keys` 77; 70 matching `assignment_id→id`; 7 **malformed unmatched** |
 | Registry Kindergarten `100001`–`100048` | 48 records in range; **also 12 other Kindergarten numeric IDs** (60 total); `answer_key` 48; `qr_payload` 48; `printed_qr_payload` absent for these 48; `answer_sheet` absent; `rendered` + `printed` + `scannable` + `version` + `key_version` + matching absent; no PDFs named `100001*.pdf`. A real rendered `100043` Kindergarten printed + rendered + QR + per-question match + registry key was verified **without matching answer output + version + key_version + matching `worksheets` + external_ref_id + full scan-ready set**. |
 | PASMS tests (branch `pasms-logo-attendance`) | 370 total, 369 passed, 0 failed, 1 skipped |
 

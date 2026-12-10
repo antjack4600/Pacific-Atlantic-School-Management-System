@@ -240,3 +240,18 @@ notes: **Pedalion repo pre-existing user work** on `main`, dirty; no branch + no
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (commit + checkpoint 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Save progress checkpoint. Commit all PASMS work. Correct live inventory accuracy: `All_Assignments` observed **1,311 earlier / 1,321 / 1,333**; `Pedalion_Answer_Sheets` observed **4,812 earlier / 4,834 current**; printed `_Difficult`, `_Extension`, `Grade1`, `Grade8`; `All_Assignments` + `Pedalion_Answer_Sheets` changing + matching not verified + not canonical. No Pedalion repo edits.
+notes: PASMS worktree had no pre-existing user changes at checkpoint; committed only session work. Pedalion repo on `main` dirty + unapproved + not committed + not stomped. Final not claimed. No cloud + no pushed + no merged + no secrets.
+date: 2026-12-10
+author: OpenCode
+```
