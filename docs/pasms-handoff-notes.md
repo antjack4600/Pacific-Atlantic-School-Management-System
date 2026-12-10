@@ -210,3 +210,18 @@ notes: **Repo-wide impact scan** `Easy`,`Normal`,`Difficult`,`Moderate`,`Challen
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (difficulty scope-narrow + matching chosen 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Owner chose **scope-narrow + verify matching**. Withdrew `Foundation/Core/Stretch`. V1.1 §3.5 + R1 + accepted wording replaced; C5 + C11 + matching conflict records updated; verified actual schemes; matching verification pending. No product rename. No Pedalion repo edits. PDF re-rendered. No cloud. Not Final.
+notes: Replace accepted rename `Foundation / Core / Stretch` + maps + scoring `Foundation1/Core2/Stretch3`. Keep verified registry + actual + printed + rendered + scoring + Kindergarten + marketing + matching conflicts. Separate `Moderate` + `Normal`, `Extension`, colour + scoring. `Extension` separate optional. Recommended actual if scheme change = `Easy` + `Normal` + `Challenging` + `Moderate→Normal` + `Extension`, not selected. Conditional `Easy` + `Moderate` + `Challenging`, `Foundation/Core/Stretch`, uniform `normal`, `Kindergarten Difficult`, etc. not selected. **Matching independently:** one real `multiple_choice`, rendered + printed + teacher key + blank student sheet + QR + per-page + per-question + `worksheet_id`,`external_ref_id`,`version`,`key_version`, matching `worksheets`,`answer_key`,`answer_sheet`,`printed_qr`,`printed_qr_payload`,`question_id`,`question_count`,`points`,`points_per_question`,`total_points`, matching + `Skorz` + PASMS + learner-facing output restrictions + printed matching + physical scan + scan-ready; currently `needs_review` + `sync_pending`. No invented + no secrets.
+date: 2026-12-10
+author: OpenCode
+```

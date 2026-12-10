@@ -167,7 +167,7 @@ Grades 1-3 and 7-8 are intentionally omitted here because no verified registry r
 
 ### 3.1 Learner-facing rule
 
-New curriculum language, learner-facing UI, and emitted documents must not use the words `easy` or `hard` as difficulty labels. Difficulty is conveyed by design and, where a visual cue is needed, by colour. Accepted renaming target + mapping: §3.5.
+New curriculum language, learner-facing UI, and emitted documents must not use the words `easy` or `hard` as difficulty labels. Difficulty is conveyed by design and, where a visual cue is needed, by colour. Difficulty-model reconciliation + verified schemes: §3.5.
 
 ### 3.2 Verified field values
 
@@ -177,11 +177,11 @@ New curriculum language, learner-facing UI, and emitted documents must not use t
 | `difficulty_color` | `#18C96B` (green, `--accent`) | VERIFIED in V1.0 design rule; re-verify in emitted artifacts |
 | legacy `difficulty` | `Easy` 192, `Challenging` 192, `Extension` 64, `Normal` 192, `(missing)` 343 | VERIFIED as legacy data, not authoritative |
 
-**REQUIREMENT:** `difficulty_level=normal` and `difficulty_color=#18C96B` are the verified current difficulty fields. **Accepted renaming target (§3.5):** `Foundation / Core / Stretch`, canonical middle `Core`, separate `Extension`, `Easy→Foundation`, `Moderate`/`Normal`→`Core`, `Challenging→Stretch`; pending implementation + verification. The legacy `difficulty` field is retained for provenance but is **not** used to label learners or to drive new assessments. The V1.0 claim that "no easy or hard appears anywhere" was false as written; the accurate rule is "no `easy`/`hard` in learner-facing or new curriculum material."
+**REQUIREMENT:** `difficulty_level=normal` and `difficulty_color=#18C96B` are the verified current difficulty fields. **Difficulty-model reconciliation (§3.5):** **scope-narrow + verify matching**; `Foundation/Core/Stretch` withdrawn; actual verified schemes recorded; `Moderate` + `Normal`, `Extension`, colour + scoring separate; matching verification pending. The legacy `difficulty` field is retained for provenance but is **not** used to label learners or to drive new assessments. The V1.0 claim that "no easy or hard appears anywhere" was false as written; the accurate rule is "no `easy`/`hard` in learner-facing or new curriculum material."
 
 ### 3.3 Implementation rules
 
-- **R1 (current verified policy):** `difficulty_level="normal"` for new assignments; no `easy`/`hard` values in new records. **Accepted target (§3.5):** `Foundation / Core / Stretch` would replace this value scheme for new records only after registry + renderer + printed + rendered + matching + marketing + tests are migrated + verified; until then R1 stands.
+- **R1 (current verified policy):** `difficulty_level="normal"` for new assignments; no `easy`/`hard` values in new records. **Reconciliation pending (§3.5):** scope-narrow + verify matching; `Foundation/Core/Stretch` not selected; current `difficulty_level="normal"` stands unless owner picks + verifies another scheme.
 - **R2:** `difficulty_color="#18C96B"` for normal assignments.
 - **R3:** green borders/trim only where a UI implementation exists and is separately verified; this curriculum does not assert a specific repository's current UI state.
 - **R4:** spreadsheet export grade colours (F red `#C62828`, others green `#2E7D32`) are a Skorz implementation detail, not a curriculum claim.
@@ -193,17 +193,19 @@ New curriculum language, learner-facing UI, and emitted documents must not use t
 
 ---
 
-### 3.5 Accepted renaming target (owner, 2026-12-10) — not yet verified
+### 3.5 Difficulty-model reconciliation (owner, 2026-12-10): scope-narrow + verify matching
 
-The owner accepts this revision's recommendation. It records **direction, not a completed rename**.
+The owner chooses **scope-narrow + verify matching**. **Withdraw accepted renaming `Foundation / Core / Stretch`.** No product-wide rename. Keep actual verified schemes; separately resolve scoring, `Extension`, colour, printed + rendered + matching + marketing + registry + renderer + tests. **Matching artifact verification proceeds independently.** This records a scope correction, not a completed product change.
 
-- **Keep three difficulty tiers, renamed neutrally:** `Foundation / Core / Stretch`. Satisfies no learner-facing `easy` / `hard`; removes `Moderate` vs `Normal` drift; preserves mixed-ability pedagogy + product's three-difficulty reality.
-- **Mapping:** `Easy → Foundation`; `Moderate → Core`; `Normal` / `normal → Core`; `Challenging → Stretch`. Canonical middle = **`Core`.**
-- **`Extension`:** remains **separate optional enrichment**, not counted as a core tier. Choose later: rename `Extension→Stretch`, map `Extension→Stretch`, keep `Extension`, or promote a verified 4th tier.
-- **Verified current state (unchanged):** registry `difficulty_level=normal` in all 983; legacy `difficulty` = `Easy` 192 / `Challenging` 192 / `Extension` 64 / `Normal` 192 / `(missing)` 343; rendered + printed + marketing + i18n + scoring actually use `Easy` / `Moderate` / `Challenging`, `Easy` / `Normal` / `Challenging`, `Extension`, etc.
-- **Required to implement:** migrate registry values + legacy field policy + renderer + rendered + printed + teacher key + student sheet + QR + per-page + per-question + `worksheet_id` + `version` + `key_version` + matching + scoring + filters + marketing + `terms` + i18n + accessibility + tests; renderer + printed + rendered + matching output renamed + re-generated; verify matching `multiple_choice` first; confirm no `easy`/`hard` in learner-facing output. Status: **`needs_review` + `sync_pending`.**
-- **Implementation conflict found (2026-12-10):** repo `Pedalion_Kindergarten_Worksheet_Spec.md` requires **colour-only** difficulty for Kindergarten: `Easy`=blue, `Normal`=green, `Difficult`=red, `Normal` green `#3E9B6A`, never print `easy`/`hard`, while registry `difficulty_color=#18C96B`. A real rendered `100043` printed PDF uses `difficulty_color=#18C96B`. **Owner accepted `Foundation/Core/Stretch`, but cannot safely implement until reconciling this existing Pedalion spec + actual printed colour + product scoring + renderer + matching + verification.**
-- **Conditional:** uniform `difficulty_level=normal` only if the owner deliberately drops three tiers. `difficulty_level=normal` remains **verified current**, not proof `Foundation/Core/Stretch` exists. Choosing `Easy / Normal / Challenging` (least renderer rename) or `Easy / Moderate / Challenging` (marketing match) would instead amend §3.1 + conflict C5; **not selected.**
+- **Scope:** no learner-facing `easy` / `hard` in V1.1 + new curriculum language + emitted material; **do not claim Pedalion product difficulty is renamed.** `Foundation/Core/Stretch` **not selected.**
+- **Verified current registry:** `difficulty_level=normal` in all 983; legacy `difficulty` = `Easy` 192 / `Challenging` 192 / `Extension` 64 / `Normal` 192 / `(missing)` 343; `difficulty_color=#18C96B`. **Registry `Easy`/`Hard` prohibition conflict in V1.0 corrected; actual registry legacy `Easy`,`Challenging`,`Extension`,`Normal` recorded.**
+- **Verified actual schemes:** `curriculum-data` `Easy` / `Normal` / `Challenging`, points `Easy=1`, `Normal=2`, `Challenging=3`; printed `_Easy`,`_Normal`,`_Challenging`,`_Extension`; kindergarten `easy/normal/challenging`; grade-5/6 `Easy`,`Normal`,`Challenging`,`Extension`; marketing + i18n `Easy` / `Moderate` / `Challenging`; renderer `Easy` / `Normal` / `Challenging`, `level_of` `Easy→0`, `Normal→1`, `Challenging→2`.
+- **Kindergarten separate verified contract:** `Easy`=blue, `Normal`=green, **`Difficult`**=red; **colour-only**; no `Moderate`, no `Challenging`. `Easy`= `#1A5FD0`; `Normal`= `#3E9B6A`; `Difficult`= `#C0392B`. Repo `Pedalion_Kindergarten_Worksheet_Spec.md`.
+- **Conflict `Moderate` vs `Normal`.** Separately choose + implement. Verified internal scoring drift: `curriculum-data` `Normal=2`, `pedalion-core` `Moderate=2`, `pedalion-core` `Normal→1`, `Moderate→2`; `pointsForDifficulty` no call sites in scan; server mirror + tests + renderer + printed + matching + marketing + i18n must sync.
+- **Conditional `Moderate` + `Normal`.** Recommended simplest actual reconciliation **if** owner chooses scheme change: `Easy / Normal / Challenging` + `Moderate→Normal`; `Extension` separate. **Not selected.**
+- **`Extension`.** Remains **separate optional enrichment**, not counted as a core tier. `Extension→Stretch`, `Extension→Further learning`, `Extension→Core`, or 4th tier require verified matching + scoring + printed + rendered + teacher key + student sheet + QR + per-page + per-question + marketing + tests.
+- **Colour.** Conflict unresolved: `#18C96B`, `#3E9B6A`, `#1A5FD0`, `#C0392B`, `#1a5fd0`. Printed `100043` source uses `#3E9B6A`; rendered printed pixel verification separate; registry + V1.1 `#18C96B`.
+- **Matching contract** independently requires one verified real **`multiple_choice`** printed + rendered + teacher key + blank student sheet + QR + per-page + per-question + `worksheet_id`, `external_ref_id`, `version`, `key_version`, matching `worksheets`, `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`, `question_id`, `question_count`, `points`, `points_per_question`, `total_points`, matching + `Skorz` + PASMS + printed + rendered + key + sheet + QR + per-page + per-question + total + printed student output excludes correct + key + QR + per-question + secrets. **Status `needs_review` + `sync_pending`.**
 
 ---
 
@@ -658,6 +660,8 @@ Generated keys, answer sheets, QR payloads, rendered pages, printed copies, and 
 | 2026-12-10 | Book 6 licence contradiction and non-matching `TeachScience.pdf` recorded | p3 of the science source; separate 2007 paper |
 | 2026-12-10 | **Option B reserved rights** recorded (§11.4a); open/public-viewing wording removed | Owner choice |
 | 2026-12-10 | **Accepted recommendations recorded**: scoped inventory, grades, no public totals, printed matching contract, `Foundation / Core / Stretch` + `Extension`, `Core`, renamed labels, `Moderate`/`Normal`, `Easy`, `Challenging`, `Extension`, Option B wording; conflicts C4/C5/C10 | Owner accepted advice; implementation + verification pending |
+
+| 2026-12-10 | **Scope-narrow + verify matching chosen.** Withdraw `Foundation/Core/Stretch`; keep verified actual schemes; separate `Moderate` + `Normal`, `Extension`, colour + scoring; verify one matching `multiple_choice`; don't claim product rename | Owner reconciliation; verified renderer + printed + repo conflicts |
 
 ## Appendix D — Terminology and canonical names
 
