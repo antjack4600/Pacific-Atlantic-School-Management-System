@@ -1,0 +1,638 @@
+# Pedalion Official Curriculum
+
+## Version 1.1 — Revised Draft
+
+**Framework for Pedalion worksheets and assignments across the shared ecosystem**
+
+---
+
+| Field | Value |
+|---|---|
+| Document title | Pedalion Official Curriculum |
+| Version | 1.1 — Revised Draft |
+| Supersedes | Version 1.0 (12-page PDF, `Pedalion_Official_Curriculum_V1.pdf`) |
+| Status | **Revised draft — not final, not legally cleared, not academically verified** |
+| Effective date | Not set — pending approval (see §12) |
+| Owner | Pedalion curriculum owner (to be named) |
+| Reviewers | Qualified legal counsel; school/jurisdiction review; subject-matter review; accessibility review (all pending) |
+| Ecosystem flow | Pedalion → Skorz → PASMS → Class Glasses |
+| Registry of record | `pedalion_worksheet_registry.json` (983 worksheet records) |
+| Scope of this document | Curriculum design, assessment design, registry fields, ecosystem mapping, governance |
+| Out of scope | Claiming legal compliance, claiming verified printed/scan-ready artifacts, cloud writes, live end-to-end proof |
+
+---
+
+### How to read this revision
+
+Version 1.1 is a **rewrite of Version 1.0**, not a polish pass. It keeps the parts of V1.0 that were sound and corrects the parts that were contradicted by verified artifacts. It adds the academic, assessment, inclusion, accessibility, safeguarding, provenance, and legal sections that V1.0 lacked.
+
+Three labels are used throughout:
+
+- **VERIFIED** — confirmed against a local artifact inspected for this revision.
+- **REQUIREMENT** — a rule this curriculum adopts going forward; it is not a claim that the rule is already met.
+- **BLOCKED / TO VERIFY** — a claim that cannot be made until matching real artifacts, permissions, or approvals exist.
+
+Nothing in this document invents a `worksheet_id`, `student_id`, grade, QR, key, sheet, rendered page, printed copy, per-question result, version, `key_version`, matching worksheet set, credential, or secret. Where V1.0 asserted such things without evidence, V1.1 restates them as requirements and marks their current status as blocked.
+
+---
+
+### Summary of corrections from Version 1.0
+
+| # | V1.0 statement | V1.1 correction |
+|---|---|---|
+| 1 | `Total worksheets: 983`, then `982` in §2 and §3, then `983` in §9 | Use **983** consistently (verified registry count). |
+| 2 | Grade levels `K, Grade 4-12` | Registry grades are **Kindergarten, Grade 4, Grade 5, Grade 6, Grade 9, Grade 10, Grade 11, Grade 12**. Grades 1-3 and 7-8 appear only in a separate `All_Assignments` tree and must not be conflated with the 983-record registry. See §2. |
+| 3 | Missing §2.3; §8 jumps from 8.5 to 8.9 | Section numbering repaired; no silent gaps. |
+| 4 | §5.3 sample worksheets (`100002` "Count to 10", `100003` "Count and Compare", etc.) | Replaced with verified titles: `100001` Count to 5, `100002` Letters A to D, `100003` Big and Small, `100004` Count 6 to 10, `100005` Letters E to H. See §5.4. |
+| 5 | §4.5 `100001` Bloom `Q1-Q3 Remembering … Q9-Q10 Analyzing` | Verified `100001` has `question_count=10`, `points_per_question=1`, `total_points=10`, `bloom_level=[Remembering, Understanding]`. No per-question Bloom mapping was verified. |
+| 6 | `assessment_type` variously `formative`, `summative`, `both`, `worksheet` | Verified registry value is `assessment_type=summative`, `type=worksheet`, `status=active`. Formative checks are a separate field (`formative_checks`). |
+| 7 | "No `easy` or `hard` anywhere" vs registry `difficulty` = `Easy`, `Challenging`, `Extension`, `Normal`, `(missing)` | Rule is clarified: learner-facing material and new curriculum language carry no `easy`/`hard` labels; the legacy `difficulty` field is retained but is not the authoritative difficulty field (`difficulty_level=normal` is). See §3. |
+| 8 | `rendered`, `printed`, `scannable`, `format`, `version`, `key_version`, matching `worksheets`, key + sheet + QR + rendered + printed + per-page + per-question matching | None of these were verified in the registry. Restated as a **printed/rendered matching contract** (§6.6) and marked blocked. |
+| 9 | `answer_key or via filename` | Verified `answer_key` is nonempty in all 983 records; `answer_sheet` is nonempty in 640; `printed_qr_payload`/`qr_payload` present in 983. Their content correctness and cross-artifact matching remain unverified. |
+| 10 | `Pedillon`, `Pedalon`, spelling drift; `Currculum2`, `ElemPDF.docx`, `Book 1-7` unlinked | Canonical names used; source manifest added (Appendix B) with explicit "to verify" status. |
+| 11 | `Prepared for public viewing`, `Pedalion Open Curriculum Initiative`, `License: Based on …` | Not a license grant. Conflict with `terms.html` recorded; legal clearance required (§11). |
+| 12 | PASMS field mapping asserted from the curriculum side | Replaced with the verified PASMS contract (§10): `gradeFromPercent` is the only grading authority; `F<70`, `C 70-79`, `B 80-89`, `A 90-100`, one decimal place; no caller `letter`, `passed`, or `level`; no `class_id` on `/grades`. |
+| 13 | Term 1/2 only stated | Retained: Term 1 and Term 2; **Term 3 excluded** until started; accumulative report cards are a separate concern. |
+
+---
+
+### Contents
+
+1. Curriculum philosophy and framework
+2. Grade-level scope and progression
+3. Difficulty and colour coding
+4. Bloom's taxonomy mapping
+5. Unit structure and design
+6. Assessment design, rubrics, and the printed/rendered matching contract
+7. Cultural connections, inclusion, accessibility, and safeguarding
+8. Vocabulary requirements
+9. Registry fields (21)
+10. Ecosystem flow and PASMS mapping
+11. Governance, quality, provenance, and legal review
+12. Implementation checklist
+- Appendix A — Verified artifact facts
+- Appendix B — Source manifest and clearance status
+- Appendix C — Corrections log
+- Appendix D — Terminology and canonical names
+
+---
+
+## 1. Curriculum philosophy and framework
+
+### 1.1 Core principle: backwards design
+
+Curriculum is designed from the end goal backwards. Define what learners should be able to do at the highest level, then scaffold the same ideas downward into earlier grades. V1.0 attributed this to the U.S. DOE Toolkit; this revision keeps the principle but does **not** treat the attribution as source clearance (Appendix B).
+
+1. Define end goals first (highest grade/level).
+2. Diagnose needs — understand student starting points.
+3. Select and organise content — concrete to abstract, simple to complex, known to unknown.
+4. Select learning experiences — hands-on, technology-enhanced, differentiated.
+5. Determine evaluation — formative and summative, multiple modes.
+6. Check balance and sequence — no useless repetition.
+7. Continuous improvement — ongoing reflection and adjustment.
+
+### 1.2 Three-legged stool
+
+The design rests on three legs, each required, none optional:
+
+- **Backwards design** — end goals determine content and assessment.
+- **Spiral organisation** — ideas recur at increasing depth rather than being repeated unchanged.
+- **Cultural responsiveness** — content connects to learners' communities and validates diverse ways of showing learning.
+
+A worksheet that satisfies only one or two legs is incomplete and is marked `needs_review`.
+
+### 1.3 Design cycle applied per unit (Taba-derived)
+
+1. Diagnose needs — pre-assessment.
+2. Formulate specific objectives — enduring understandings and essential questions.
+3. Select content — which worksheets and materials.
+4. Organise content — concrete→abstract, simple→complex, known→unknown, immediate→remote.
+5. Select learning experiences — hands-on, inquiry, technology, differentiation.
+6. Organise learning experiences — sequence, pacing, grouping.
+7. Determine evaluation tools — formative and summative, diversified modes.
+8. Check balance and sequence — vertical continuity and horizontal coherence.
+
+### 1.4 Administrative grounding
+
+Goal selection is influenced by external forces (legal requirements, research, professional bodies, jurisdiction guidance) and by the bases of curriculum (society, learners, knowledge). Curriculum planning is only worthwhile if it changes what students actually do. **REQUIREMENT:** every unit states whose needs it serves and what observable learner behaviour it changes.
+
+---
+
+## 2. Grade-level scope and progression
+
+### 2.1 Verified scope
+
+The registry `pedalion_worksheet_registry.json` contains **983** worksheet records. Verified grade distribution:
+
+| Grade | Records |
+|---|---|
+| Kindergarten | 60 |
+| Grade 4 | 200 |
+| Grade 5 | 320 |
+| Grade 6 | 320 |
+| Grade 9 | 2 |
+| Grade 10 | 76 |
+| Grade 11 | 3 |
+| Grade 12 | 2 |
+| **Total** | **983** |
+
+**REQUIREMENT:** this document describes only these eight grade levels for the 983-record registry. A separate `All_Assignments` tree contains other material (including 1,311 PDFs and a Kindergarten `100001`–`100048` set) and is **not** part of this registry count or its claims. Do not merge the two.
+
+**BLOCKED / TO VERIFY:** Grades 1-3 and 7-8 are not represented in the 983-record registry. Any claim to a K-12 spanning curriculum must first either add verified records for those grades or explicitly scope the curriculum to the grades above.
+
+### 2.2 Spiral progression example: counting and number sense
+
+This is a design illustration, **not** a claim that worksheets exist for every listed grade.
+
+- **Grade 12:** numbers as mathematical objects; functions model real-world phenomena.
+- **Grade 10:** functions describe relationships; rates of change connect quantities.
+- **Grade 6:** operations on numbers have predictable properties; fractions extend whole-number concepts.
+- **Grade 5:** place value extends to decimals; multiplication/division connect to addition/subtraction.
+- **Grade 4:** multiplicative comparison; patterns grow and can be generalised.
+- **Kindergarten:** stable order count sequence; one-to-one correspondence.
+
+Grades 1-3 and 7-8 are intentionally omitted here because no verified registry records support them.
+
+### 2.3 Cognitive progression across grades
+
+- **Kindergarten:** Remembering and Understanding (foundational).
+- **Grade 4-6:** Understanding and Applying (procedural fluency), with early Analyzing where appropriate.
+- **Grade 9-12:** Analyzing, Evaluating, and Creating (problem solving and modelling).
+
+**REQUIREMENT:** progression is a design target, not a verified fact about existing worksheets. `bloom_level` is present in the registry, but a per-question cognitive mapping was not verified (§4).
+
+---
+
+## 3. Difficulty and colour coding
+
+### 3.1 Learner-facing rule
+
+New curriculum language, learner-facing UI, and emitted documents must not use the words `easy` or `hard` as difficulty labels. Difficulty is conveyed by design and, where a visual cue is needed, by colour.
+
+### 3.2 Verified field values
+
+| Field | Verified value | Status |
+|---|---|---|
+| `difficulty_level` | `normal` in all 983 records | VERIFIED |
+| `difficulty_color` | `#18C96B` (green, `--accent`) | VERIFIED in V1.0 design rule; re-verify in emitted artifacts |
+| legacy `difficulty` | `Easy` 192, `Challenging` 192, `Extension` 64, `Normal` 192, `(missing)` 343 | VERIFIED as legacy data, not authoritative |
+
+**REQUIREMENT:** `difficulty_level=normal` and `difficulty_color=#18C96B` are the authoritative difficulty fields. The legacy `difficulty` field is retained for provenance but is **not** used to label learners or to drive new assessments. The V1.0 claim that "no easy or hard appears anywhere" was false as written; the accurate rule is "no `easy`/`hard` in learner-facing or new curriculum material."
+
+### 3.3 Implementation rules
+
+- **R1:** `difficulty_level="normal"` for new assignments; no `easy`/`hard` values in new records.
+- **R2:** `difficulty_color="#18C96B"` for normal assignments.
+- **R3:** green borders/trim only where a UI implementation exists and is separately verified; this curriculum does not assert a specific repository's current UI state.
+- **R4:** spreadsheet export grade colours (F red `#C62828`, others green `#2E7D32`) are a Skorz implementation detail, not a curriculum claim.
+- **R5:** review badges (green = confident read, amber = needs review, info = teacher-overridden) are a Skorz implementation detail; they do not encode curriculum difficulty.
+
+### 3.4 Colour accessibility
+
+**REQUIREMENT:** colour is never the sole carrier of meaning. Any colour-coded state must also have a text or shape equivalent so that learners and staff with colour-vision differences receive the same information. This extends the V1.0 colour rule into an accessibility requirement (§7.5).
+
+---
+
+## 4. Bloom's taxonomy mapping
+
+### 4.1 Cognitive levels
+
+1. **Remembering** — recall and identify facts and basic concepts.
+2. **Understanding** — organise, describe, explain in one's own words.
+3. **Applying** — apply knowledge to solve problems and adapt to new situations.
+4. **Analyzing** — break down knowledge and use evidence to support hypotheses.
+5. **Evaluating** — form opinions, support claims through data and analysis, judge quality and validity.
+6. **Creating** — synthesise new information and build deeper understanding.
+
+### 4.2 Outcome wording
+
+Learning outcomes are essential and enduring, written as: "Successful students will be able to [action verb] [disciplinary context]." Outcomes may be phrased in future tense (to be achieved) or past tense (learning achieved). **REQUIREMENT:** every unit has at least one outcome; every outcome uses an observable verb tied to a Bloom level.
+
+### 4.3 ICE framework
+
+- **Ideas** — fundamental, discrete pieces of information.
+- **Connections** — relationships among ideas.
+- **Extensions** — new learning applied in new situations.
+
+**REQUIREMENT:** each worksheet maps its content to ideas, connections, and extensions so that differentiation has a defined structure rather than being ad hoc.
+
+### 4.4 Verified registry position
+
+`bloom_level` is present in the registry. For example, `100001` "Count to 5" has `bloom_level=["Remembering","Understanding"]`, `question_count=10`, `points_per_question=1`, `total_points=10`, `formative_checks=3`, `project_or_inquiry_component=false`.
+
+**BLOCKED / TO VERIFY:** V1.0's per-question Bloom assignment for `100001` (Q1-Q3 Remembering, Q4-Q5 Understanding, Q6-Q8 Applying, Q9-Q10 Analyzing) was **not** verified and is removed. A per-question cognitive map must be produced from real question content before it can be claimed.
+
+---
+
+## 5. Unit structure and design
+
+### 5.1 Organisation model
+
+Units are organised as a spiral: a concept is introduced concretely, revisited at greater depth, and extended into new contexts. Upward spiralling prevents undue or useless curricular repetition. An inductive approach starts with specifics and moves to general design.
+
+### 5.2 Unit template
+
+| Field | Description | Example |
+|---|---|---|
+| `unit_id` | Unique unit identifier | `UNIT_MATH_K_01` (illustrative, not a verified ID) |
+| `unit_title` | Descriptive title | Counting and Number Sense |
+| `grade_level` | Target grade | Kindergarten |
+| `subject` | Content area | Math |
+| `essential_questions` | Provocative questions | How do we count and represent quantities? |
+| `enduring_understandings` | Larger conceptual understandings | Numbers represent quantity; counting is foundational to mathematics |
+| `learning_outcome` | Observable outcome statement | Successful students will be able to count objects with one-to-one correspondence |
+| `bloom_level` | Cognitive level(s) | Remembering, Understanding |
+| `prerequisite_worksheet_ids` | Worksheets that must precede this one | `[]` unless verified |
+| `formative_checks` | Embedded check points | integer ≥ 0 |
+| `project_or_inquiry_component` | Includes project/inquiry | boolean |
+| `vocabulary_domain` | Domain-specific terms | count, number, quantity |
+| `vocabulary_academic` | Academic vocabulary | identify, quantify, represent |
+| `cultural_connection` | Community-linked context | sharing fruits, counting household objects |
+| `real_world_connection` | Everyday context | candles on a birthday cake |
+| `interdisciplinary_connections` | Links to other subjects | Science: living things and quantities; Art: number patterns |
+| `scaffolding_notes` | Support and extension | concrete objects before symbols |
+| `reflection_completed` / `reflection_date` | Reflection cycle status | boolean / date |
+
+### 5.3 Design rules for a unit
+
+1. Diagnose needs before selecting content.
+2. State enduring understandings and essential questions before choosing worksheets.
+3. Sequence concrete→abstract and simple→complex.
+4. Provide hands-on and inquiry experiences; avoid mechanical drilling.
+5. Plan formative and summative checks, with diversified modes of expression.
+6. Check vertical continuity (no useless repetition) and horizontal coherence.
+7. Complete a reflection after implementation and feed findings back into the registry.
+
+### 5.4 Corrected sample: Kindergarten counting cluster
+
+V1.0's sample used invented titles. The verified titles from the registry are:
+
+| Worksheet ID | Verified title | `question_count` | `bloom_level` | `formative_checks` | `project_or_inquiry_component` |
+|---|---|---|---|---|---|
+| `100001` | Count to 5 | 10 | Remembering, Understanding | 3 | false |
+| `100002` | Letters A to D | 8 | Remembering, Understanding | 2 | false |
+| `100003` | Big and Small | 6 | Remembering, Understanding | 2 | false |
+| `100004` | Count 6 to 10 | 10 | Remembering, Understanding | 3 | false |
+| `100005` | Letters E to H | 8 | Remembering, Understanding | 2 | false |
+
+These records are English/literacy and numeracy mixed; they are **not** presented as a single coherent unit. **BLOCKED / TO VERIFY:** a genuine unit overview requires a verified `unit_id`, `unit_title`, essential questions, and enduring understandings per record; those values are not asserted here.
+
+---
+
+## 6. Assessment design, rubrics, and the printed/rendered matching contract
+
+### 6.1 Evaluation models retained
+
+The curriculum uses formative and summative assessment, informed by: objectives→situations→instruments→results→comparison→analysis→modification (Tyler-derived); context-input-process-product (CIPP); goal-free assessment of what learners can actually do; responsive attention to teacher, student, and parent concerns; qualitative appreciation of question progression; and indicators of vertical/horizontal continuity, broad involvement, and planned change.
+
+### 6.2 Assessment types
+
+| Type | When | Description |
+|---|---|---|
+| Summative | End of worksheet/unit | Mastery demonstration; verified registry `assessment_type=summative` |
+| Formative | During worksheet | Embedded check points (`formative_checks`), self-check, teacher observation |
+| Project/Inquiry | Extended task | Flagged by `project_or_inquiry_component` |
+
+**REQUIREMENT:** `assessment_type` in the registry is `summative`; formative opportunity is tracked separately by `formative_checks`. Do not rewrite the field to `formative`, `both`, or `worksheet` without a documented schema change.
+
+### 6.3 Assessment rules
+
+- **R1:** `answer_key` is present in all 983 verified registry records. Content correctness is a separate check and is not claimed.
+- **R2:** `difficulty_level=normal`, `difficulty_color=#18C96B` (§3).
+- **R3:** `formative_checks` is an integer ≥ 0.
+- **R4:** `project_or_inquiry_component` is a boolean.
+- **R5:** avoid mechanical drilling; vary question types within a worksheet.
+- **R6:** question cognitive load is appropriate to the grade band (§2.3) as a design target.
+- **R7:** after a worksheet set is implemented, complete the unit reflection before reusing it.
+
+### 6.4 Rubric design
+
+**REQUIREMENT:** rubrics describe observable performance, are shared with learners before the task, and do not penalise different cultural presentation styles or delivery modes (§7.4). Each rubric states the criterion, the performance levels, and the evidence used. Where a machine-read result informs a score, a human teacher reviews and may override it; the override is recorded as teacher action, not as a machine claim.
+
+### 6.5 Scoring authority
+
+The only grading authority is PASMS `gradeFromPercent`: `F` below 70, `C` 70-79, `B` 80-89, `A` 90-100, rounded to one decimal place. **REQUIREMENT:** callers must not supply `letter`, `passed`, or `level`; `/grades` carries no `class_id`. Curriculum materials must not calculate or assert a letter grade independently of this authority.
+
+### 6.6 Printed/rendered matching contract — BLOCKED / TO VERIFY
+
+This is the most important correction in V1.1. V1.0 spoke as if printed, rendered, scannable, keyed, sheeted, QR-coded, per-page, and per-question matching outputs existed and matched. **None of that was verified.**
+
+A worksheet is **scan-ready** only when all of the following are true for a real artifact set:
+
+1. A shared canonical `worksheet_id`, plus `external_ref_id`, `version`, and `key_version`, are defined and consistent.
+2. A matching `worksheets` record exists for the same identity.
+3. A teacher-admin `answer_key` and a separate blank student `answer_sheet` both exist and match that identity.
+4. A rendered version and a printed version both exist and match the same content.
+5. A QR payload (including per-page where required) exists and resolves to that identity.
+6. Question IDs, question count, points per question, total points, and per-question answers match across key, sheet, rendered, printed, and QR.
+7. The printed student output contains **no** correct answers, no key, no QR on non-scan pages, no per-question result data, and no secrets.
+8. No `renderer` field or renderer output is asserted by this curriculum.
+
+**Current verified position:**
+
+| Item | Status |
+|---|---|
+| Registry `answer_key` nonempty | VERIFIED — 983 |
+| Registry `answer_sheet` nonempty | VERIFIED — 640 |
+| Registry `printed_qr_payload` / `qr_payload` nonempty | VERIFIED — 983 |
+| Registry `printed`, `scannable`, `rendered`, `rendered_printed`, `format`, `version`, `key_version`, matching `worksheets` | **NOT VERIFIED — absent** |
+| Key + sheet + QR + rendered + printed + per-page + per-question + total matching output | **NOT VERIFIED** |
+| `multiple_choice` scan-ready status | Only verified question type; still requires the full artifact set above |
+
+**REQUIREMENT:** until the full artifact set is verified, every worksheet that is not a verified `multiple_choice` with complete matching outputs is marked `needs_review` and `sync_pending`. The curriculum does **not** claim that any specific worksheet is currently scan-ready, and it emits no key, correct answer, QR, rendered page, or per-question data into learner-facing output.
+
+---
+
+## 7. Cultural connections, inclusion, accessibility, and safeguarding
+
+### 7.1 Cultural and real-world connections
+
+**REQUIREMENT:** every unit states a `cultural_connection`, a `real_world_connection`, and `interdisciplinary_connections`. Content validates learners' cultural knowledge and links to their communities rather than treating knowledge as culture-free. Where a learner's background or socioeconomic context creates a disadvantage, the design provides compensatory support rather than lowering expectations.
+
+### 7.2 Inclusive teaching
+
+Inclusive and responsive teaching, with an environment that accepts and welcomes diversity, is required. Learners approach the same goal differently. **REQUIREMENT:** assessment offers multiple modes — written, storytelling/presentation, conversation-based demonstration, and hands-on demonstration with manipulatives — and a learner is not penalised for a soft-spoken delivery or a different cultural presentation norm.
+
+### 7.3 Differentiation
+
+**REQUIREMENT:** each worksheet records `scaffolding_notes` covering support and extension, and `prerequisite_worksheet_ids` are used only when verified. Scaffolding moves from concrete to abstract; extensions apply ideas in new situations (ICE, §4.3).
+
+### 7.4 Multilingual and ELL support
+
+**REQUIREMENT:** `vocabulary_domain`, `vocabulary_academic`, and function words are listed per worksheet; domain and academic terms are taught explicitly; accessible language is used in instructions. Multilingual learners may demonstrate understanding in their strongest language where the assessment target is conceptual rather than language-specific. This is a design requirement, not a verified current state.
+
+### 7.5 Accessibility and UDL
+
+**REQUIREMENT:** materials follow Universal Design for Learning principles — multiple means of engagement, representation, and action/expression. Specifically:
+
+- colour is never the only carrier of meaning (§3.4);
+- text has sufficient contrast and is readable by assistive technology;
+- instructions are available in more than one mode where feasible;
+- learners with disabilities receive documented accommodations, and modifications are recorded separately from accommodations;
+- neurodiverse learners are not penalised for differences unrelated to the assessed construct.
+
+**BLOCKED / TO VERIFY:** no accessibility conformance audit of existing worksheets has been performed for this revision. Do not claim WCAG or section 508 conformance.
+
+### 7.6 Safeguarding and content safety
+
+**REQUIREMENT:** content is reviewed for accuracy, bias, harm, harassment, defamation, and age appropriateness before use with minors. Any concern is escalated to a human teacher or administrator; a machine read never makes a safeguarding decision. There is no automated communication between AI systems in the curriculum workflow — all rules and norms come from human-readable primary sources and human review.
+
+### 7.7 Privacy and student data
+
+**REQUIREMENT:** student data handling is governed by the deployed privacy policy and by school/jurisdiction rules, not by this curriculum. The curriculum must not place student identifiers, grades, or personal data into public documents, logs, commits, chat, screenshots, QR payloads, printed output, or sync/error messages. Secrets are never stored in code, files, logs, or emitted artifacts. **BLOCKED / TO VERIFY:** legal review of COPPA, FERPA, GDPR and local requirements is pending (§11).
+
+### 7.8 Reflection cycle
+
+After each implemented worksheet set, a unit reflection records what worked, what was confusing, which misconceptions appeared, and what will be reordered, re-scaffolded, or extended. Findings feed back into the registry. `reflection_completed` and `reflection_date` are recorded only when the reflection actually happened.
+
+---
+
+## 8. Vocabulary requirements
+
+### 8.1 Tiers
+
+| Tier | Description | Example (K numeracy/literacy) |
+|---|---|---|
+| Domain-specific | Content terms | count, number, quantity, add, subtract, letters |
+| Academic | General educational terms | identify, quantify, represent, compare, describe |
+| Function words | Everyday language glue | and, or, not, how many, more than |
+
+### 8.2 Per-worksheet rule
+
+**REQUIREMENT:** each worksheet lists `vocabulary_domain` and `vocabulary_academic` explicitly. Function words are considered during instruction planning. Vocabulary is taught in context and revisited through the spiral (§2.2). The V1.0 section-numbering gap (`8.5` → `8.9`) is removed; the "no culture-free knowledge" principle is now §7.1.
+
+---
+
+## 9. Registry fields (21)
+
+### 9.1 The 21 curriculum fields
+
+| # | Field | Type | Definition |
+|---|---|---|---|
+| 1 | `essential_questions` | array of strings | Questions the worksheet/unit addresses |
+| 2 | `enduring_understandings` | array of strings | Larger conceptual understandings |
+| 3 | `unit_id` | string | Spiral unit membership |
+| 4 | `unit_title` | string | Unit title |
+| 5 | `grade_progression` | string | Sequencing rationale (concrete→abstract, etc.) |
+| 6 | `bloom_level` | string or array | Cognitive level(s) |
+| 7 | `learning_outcome` | string | "Successful students will be able to …" statement |
+| 8 | `assessment_type` | string | Verified value: `summative` |
+| 9 | `cultural_connection` | string | Community-linked context |
+| 10 | `real_world_connection` | string | Everyday context |
+| 11 | `interdisciplinary_connections` | array of strings | Links to other subjects |
+| 12 | `vocabulary_domain` | array of strings | Domain-specific terms |
+| 13 | `vocabulary_academic` | array of strings | Academic vocabulary |
+| 14 | `reflection_completed` | boolean | Reflection done |
+| 15 | `reflection_date` | date | When reflection was done |
+| 16 | `scaffolding_notes` | string | Support and extension notes |
+| 17 | `prerequisite_worksheet_ids` | array of strings | Verified preceding worksheet IDs |
+| 18 | `difficulty_color` | hex colour | `#18C96B` (normal) |
+| 19 | `difficulty_level` | string | `normal` |
+| 20 | `formative_checks` | integer | Number of embedded check points |
+| 21 | `project_or_inquiry_component` | boolean | Includes project/inquiry |
+
+### 9.2 Verified registry status
+
+**VERIFIED:** the registry contains **983** worksheet records and all 21 fields are present in each. `answer_key` is nonempty in 983 records; `answer_sheet` in 640; `printed_qr_payload`/`qr_payload` in 983; `assessment_type=summative`, `type=worksheet`, `status=active`, `difficulty_level=normal`.
+
+**BLOCKED / TO VERIFY:** field *values* are not equivalent to verified *content*. No claim is made here that essential questions, outcomes, Bloom mappings, cultural connections, prerequisites, or reflections are accurate, complete, or cross-matched to artifacts. The claim is only that the fields exist.
+
+### 9.3 Legacy fields
+
+The legacy `difficulty` field (`Easy`, `Challenging`, `Extension`, `Normal`, `(missing)`) is retained for provenance and is not authoritative (§3.2). Legacy `qr_payload` is treated as equivalent in presence to `printed_qr_payload` but is not evidence of a printed QR on every page.
+
+---
+
+## 10. Ecosystem flow and PASMS mapping
+
+### 10.1 Flow
+
+```
+Pedalion worksheet (registry entry)
+  → Skorz scans/grades locally (human review of machine reads)
+    → PASMS ingests grade records (system of record)
+      → Class Glasses presents analytics (Term 1 and Term 2 only)
+```
+
+PASMS is the system of record. One PASMS account and one set of IDs are used across all apps. Each app remains standalone and local-first; none requires a cloud connection to function. PASMS shows an empty state when no schools or students are enrolled. Term 3 is excluded from calculated analytics until it has started; accumulative report cards are a separate concern.
+
+### 10.2 ID and identity rules
+
+**REQUIREMENT:** a shared canonical `worksheet_id` is numeric and stable. `external_ref_id` maps a Pedalion worksheet to its PASMS reference deterministically. `mintWorksheetId` and `createIfAbsent` are the trusted creation paths. Do not use blind `.set`, check-then-set, silent overwrite, silent loss, duplication, conflict, renumbering, or reuse. Unknown or unmatched records are `needs_review` and `sync_pending`, never invented.
+
+### 10.3 PASMS grading contract (verified)
+
+| Concern | Rule |
+|---|---|
+| Grading authority | `gradeFromPercent` only |
+| Letter thresholds | `F` <70; `C` 70-79; `B` 80-89; `A` 90-100 |
+| Rounding | one decimal place |
+| Caller-supplied values | no `letter`, no `passed`, no `level` |
+| `/grades` | no `class_id` |
+| Sync states | `conflict`, `duplicate`, `needs_review`, `sync_pending`, `sync_status`, `synced`, `synced_at`, `sync_version`, `sync_error` |
+
+**REQUIREMENT:** curriculum-derived metadata (`bloom_level`, `difficulty_color`, `essential_questions`, `enduring_understandings`, `cultural_connection`, `formative_checks`, `project_or_inquiry_component`) is contextual and is not a grade record. It may be carried as note/message context only when it contains no student data and no secret. Optional custom fields would require a documented schema change; they are not asserted here.
+
+### 10.4 Out-of-scope assertions
+
+This curriculum does **not** claim: live cloud writes, a real end-to-end verified export, matching cloud rules, a backup/restore test, or a deployed renderer. Real cloud verification requires explicit approval, matching artifacts, backup and restore, matching cloud rules, a defined test scope, and a rollback plan (§11.5).
+
+---
+
+## 11. Governance, quality, provenance, and legal review
+
+### 11.1 Document control
+
+This revision is a draft. Before it can be called final or official it needs: a named owner; named subject-matter, accessibility, safeguarding, and legal reviewers; a version and effective date; a revision history; and an approval record. Until then its status is **Revised Draft**, and each section marked BLOCKED / TO VERIFY remains open.
+
+### 11.2 Quality and accuracy
+
+**REQUIREMENT:** every factual claim about an artifact is checked against the artifact and labelled VERIFIED, REQUIREMENT, or BLOCKED / TO VERIFY. Source excerpts are attributed; paraphrases are marked as such. Claims are reviewed for accuracy, bias, and potential harm. An errata process records corrections with dates and reasons. This revision's corrections are logged in Appendix C.
+
+### 11.3 Academic review
+
+**REQUIREMENT:** a standards crosswalk is produced (standard body, standard IDs, grade bands, learning progressions, mastery criteria) before the curriculum is used for accountability. Pacing guides, teacher guides, misconception and error-pattern banks, diagnostic checks, reteaching and remediation routes, and extension paths are developed per unit. Item analysis, moderation, and teacher calibration are applied to assessment results; machine reads are always human-reviewed.
+
+### 11.4 Provenance and licensing
+
+V1.0 named seven foundational source documents (2023-2026) and asserted a basis in the U.S. DOE Curriculum Development Toolkit (2023, "PD public domain") and the Queens' University CTL Handbook (2017). Those descriptions are **not** verified clearance. Appendix B lists the sources and their status.
+
+**REQUIREMENT:** a source manifest records, for each source, title, author/body, year, URL or repository path, page/section, exact excerpt or paraphrase, rights status, permission evidence, attribution text, and whether the material is original, generated, rendered, or printed. Generated keys, sheets, QR payloads, rendered pages, and printed outputs are also subject to this manifest. No source is treated as public domain or licensed on the basis of a label alone.
+
+### 11.5 Legal review — not legal advice
+
+**This section is not legal advice and does not establish legal compliance.** It is a checklist for qualified review by an attorney and by the relevant school and jurisdiction. The existing Pedalion `terms.html` and `privacy-policy.html` self-describe as general information requiring attorney review.
+
+Open legal questions:
+
+1. **Copyright clearance** for the curriculum and all seven source documents, excerpts, images, questions, keys, sheets, rendered pages, printed copies, QR payloads, and generated outputs. Verify the claimed public-domain status of the U.S. DOE Toolkit and the rights, attribution, sublicensing, derivative, and commercial terms of the Queens' CTL Handbook.
+2. **Licensing conflict:** V1.0 says "Prepared for public viewing" and "Pedalion Open Curriculum Initiative," but `terms.html` states Pedalion owns the curriculum, grants only a limited, nonexclusive, nontransferable, revocable licence, and restricts copying, derivatives, and distribution absent written permission or legal allowance. No repository `LICENSE` file was found. **Do not describe the curriculum as "open" until a licence is granted.** "Based on a public-domain source" does not clear a derivative or a compiled output.
+3. **Student data and privacy:** COPPA, FERPA, GDPR, and local law; verifiable parent/school consent where required; school-official and educator roles; access, correction, retention, deletion, and disclosure rules; security and audit of logs, messages, sync outbox, and error records.
+4. **Safeguarding, safety, discrimination, and accessibility** obligations for K-12 materials used with minors.
+5. **AI and generated content:** provenance, disclosure, human review, accuracy, and accountability for machine-read results; no AI-to-AI rule-making.
+6. **Contract and commercial terms:** public vs private school, K-12 and minors, distribution, revenue, sponsorship, insurance, liability, indemnity, warranty, disclaimers, support, termination, governing law, and dispute resolution.
+
+**BLOCKED / TO VERIFY:** none of the above has been cleared for this revision. No cloud write, real end-to-end run, or public release should proceed on the strength of this document alone.
+
+### 11.6 Rollout and maintenance
+
+Pending approval: define pilot scope, training, support, monitoring, evaluation of impact, feedback routes, and a maintenance/revision schedule. Changes follow the same review path as this revision.
+
+---
+
+## 12. Implementation checklist
+
+### Phase 0 — Clear the blockers (before any other phase)
+
+- [ ] Name owner and reviewers; approve this revision or record objections.
+- [ ] Verify the 983-record registry statement and the grade distribution (Appendix A).
+- [ ] Produce the source manifest and resolve the licensing conflict (§11.5).
+- [ ] Define the printed/rendered matching contract artifacts for at least one real `multiple_choice` worksheet (§6.6).
+
+### Phase 1 — Correct the record
+
+- [ ] Use `983` everywhere; remove `982`.
+- [ ] Scope to Kindergarten and Grades 4, 5, 6, 9, 10, 11, 12; do not conflate with `All_Assignments`.
+- [ ] Replace V1.0 sample unit titles with verified titles (§5.4).
+- [ ] Set `assessment_type=summative`, `type=worksheet`, `difficulty_level=normal`, `difficulty_color=#18C96B`.
+- [ ] Remove the false "no easy/hard anywhere" claim; keep the learner-facing rule (§3.1).
+- [ ] Fix typos and canonical names (Appendix D).
+
+### Phase 2 — Academic completion
+
+- [ ] Standards crosswalk and learning progressions.
+- [ ] Pacing guide, teacher guide, and student materials.
+- [ ] Misconception/error-pattern bank; diagnostic, reteach, remediation, extension.
+- [ ] Per-unit essential questions, enduring understandings, outcomes, and ICE map.
+- [ ] Rubrics with human review of machine reads.
+
+### Phase 3 — Inclusion, accessibility, safeguarding
+
+- [ ] UDL check; colour not sole carrier of meaning; contrast and assistive-tech check.
+- [ ] ELL/multilingual support; accommodations and modifications recorded.
+- [ ] Cultural and real-world connection per unit; no penalty for presentation style.
+- [ ] Safeguarding and content-safety review by a human.
+- [ ] Student-data handling aligned to the deployed privacy policy and law.
+
+### Phase 4 — Artifact and ecosystem verification
+
+- [ ] Verify key, sheet, QR (per page), rendered, printed, per-page, per-question matching for a real worksheet.
+- [ ] Confirm learner-facing output excludes correct answers, key, QR, per-question data, and secrets.
+- [ ] Verify `mintWorksheetId` / `createIfAbsent` identity rules and sync states.
+- [ ] Verify PASMS `gradeFromPercent` contract and Term 1/2-only analytics.
+- [ ] Only then request cloud approval with backup/restore, matching cloud rules, test scope, and rollback.
+
+### Phase 5 — Final audit
+
+- [ ] All claims labelled VERIFIED, REQUIREMENT, or BLOCKED / TO VERIFY.
+- [ ] No invented IDs, grades, secrets, or unreviewed placeholder tokens.
+- [ ] Revision history and effective date recorded; draft status changed only on approval.
+
+---
+
+## Appendix A — Verified artifact facts
+
+Inspected locally for this revision. These are facts about artifacts, not claims about curriculum correctness.
+
+| Artifact | Verified fact |
+|---|---|
+| `pedalion_worksheet_registry.json` | 983 worksheet records; all 21 curriculum fields present in each |
+| Registry grades | Kindergarten 60; Grade 4 200; Grade 5 320; Grade 6 320; Grade 9 2; Grade 10 76; Grade 11 3; Grade 12 2 |
+| Registry `assessment_type` | `summative` in all 983 |
+| Registry `type` / `status` | `worksheet` / `active` in all 983 |
+| Registry `difficulty_level` / `difficulty_color` | `normal` / `#18C96B` |
+| Registry legacy `difficulty` | Easy 192, Challenging 192, Extension 64, Normal 192, missing 343 |
+| Registry `answer_key` | nonempty in 983 |
+| Registry `answer_sheet` | nonempty in 640 |
+| Registry `printed_qr_payload` / `qr_payload` | nonempty in 983 |
+| Registry `printed`, `scannable`, `rendered`, `rendered_printed`, `format`, `version`, `key_version`, matching `worksheets` | absent / not verified |
+| `All_Assignments` (separate tree) | 1,311 PDFs; 70 `multiple_choice`; 350 questions; 350 valid `options[correct]`; 77 `answer_keys`; 70 matching `assignment_id→id`; 7 unmatched |
+| Separate Kindergarten `100001`–`100048` | present; answer key and QR payload present; no answer sheet; not printed scan-ready verified |
+| PASMS tests (branch `pasms-logo-attendance`) | 370 total, 369 passed, 0 failed, 1 skipped |
+
+No matching `CLASS_GLASSES_EXPORT`, `SKORZ_SCAN`, `SKORZ_WORKSHEET`, `SKORZ_REVIEW`, `PEDALION_ASSESSMENT`, or `SHARED_WORKSHEET_ID` artifact was verified. Cloud state was read-only checked earlier; no writes were made.
+
+## Appendix B — Source manifest and clearance status
+
+| # | Source as named in V1.0 | Claimed basis | Clearance status |
+|---|---|---|---|
+| 1 | U.S. DOE Curriculum Development Toolkit (2023) | Public domain, PD | **TO VERIFY** — confirm edition, authorship, rights, third-party content |
+| 2 | Queens' University CTL Handbook (2017) | Foundational | **TO VERIFY** — copyright, permission, attribution, derivatives, commercial use |
+| 3 | `Currculum2.pdf` (Book 3) | Cultural diversity, Taba, Saylor | **TO VERIFY** — title, author, rights, excerpts |
+| 4 | Hong Kong Math Guide (Book 5) | Math aims, assessment | **TO VERIFY** — title, jurisdiction, rights |
+| 5 | Science Teaching (Book 6) | Scientific method, projects | **TO VERIFY** — title, author, rights |
+| 6 | `ElemPDF.docx` (Book 7) | Elementary education | **TO VERIFY** — title, author, rights |
+| 7 | Seventh unnamed foundational document | "All 7 books" | **TO IDENTIFY** — not named clearly in V1.0 |
+
+Generated keys, answer sheets, QR payloads, rendered pages, printed copies, and per-question data are **generated outputs** and require their own provenance and rights review (§11.4).
+
+## Appendix C — Corrections log
+
+| Date | Correction | Reason |
+|---|---|---|
+| 2026-12-10 | `982` → `983` | Verified registry count |
+| 2026-12-10 | Grade scope limited to Kindergarten and Grades 4,5,6,9,10,11,12 | Verified registry distribution; separate `All_Assignments` not conflated |
+| 2026-12-10 | Sample worksheet titles replaced with verified titles | V1.0 samples did not match registry |
+| 2026-12-10 | Per-question Bloom mapping for `100001` removed | Not verified against question content |
+| 2026-12-10 | `assessment_type` fixed to `summative`; `formative_checks` separated | Verified registry value |
+| 2026-12-10 | Difficulty rule clarified | Legacy `difficulty` field contains Easy/Challenging/Extension/Normal/missing |
+| 2026-12-10 | Printed/rendered/key/sheet/QR/per-page/per-question matching converted to requirements | Not verified in artifacts |
+| 2026-12-10 | PASMS contract replaced with verified grading rules | Curriculum-side mapping was not authoritative |
+| 2026-12-10 | Legal section rewritten as review checklist | V1.0 implied clearance it did not have |
+| 2026-12-10 | Missing §2.3 and §8.5→8.9 gap closed | Document structure repaired |
+| 2026-12-10 | Spelling and canonical names fixed | `Pedillon`, `Pedalon`, etc. |
+
+## Appendix D — Terminology and canonical names
+
+| Use | Do not use |
+|---|---|
+| Pedalion | Pedillon, Pedalon |
+| Curriculum | Currculum |
+| U.S. DOE Curriculum Development Toolkit | "USDOE Toolkit" as a rights claim |
+| Queens' University CTL Handbook | "Queen's Handbook" as a rights claim |
+| Version 1.1 — Revised Draft | final, official, verified, cleared |
+| Pedalion Open Curriculum Initiative (historical reference only) | as proof of an open licence |
+
+---
+
+**End of Pedalion Official Curriculum Version 1.1 — Revised Draft.**

@@ -87,3 +87,19 @@ notes: **Verified repo facts:** registry **983** worksheets + **21** fields; `an
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (curriculum rewrite 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Rewrote `Pedalion_Official_Curriculum_V1.pdf` as `docs/Pedalion_Official_Curriculum_V1_1.md` (Version 1.1 — Revised Draft), 639 lines. Preserved verified-good structure (backwards design, spiral, Bloom, ICE, essential questions, enduring understandings, assessment variety, cultural/inclusive design, 21 fields, PASMS mapping) and corrected V1.0 contradictions. No Pedalion, Skorz or Class Glasses repo edits. Rendered PDF kept outside repo at `/home/anthony/Documents/Anthony/Pedalion_Official_Curriculum_V1_1.pdf` (20 pages, A4, verified via pdfinfo + pdftotext + visual page render).
+data_contract: `worksheet_id`, `external_ref_id`, `version`, `key_version`, matching `worksheets`, `answer_key`, `answer_sheet`, `printed_qr_payload`, `qr_payload`, `printed`, `scannable`, `rendered`, `rendered_printed`, `format`, `difficulty_level=normal`, `difficulty_color=#18C96B`, `assessment_type=summative`, `type=worksheet`, `formative_checks`, `project_or_inquiry_component`; PASMS `gradeFromPercent` only (`F<70`, `C 70-79`, `B 80-89`, `A 90-100`, 1dp), no caller `letter`/`passed`/`level`, no `class_id` on `/grades`; `mintWorksheetId`, `createIfAbsent`, `conflict`, `duplicate`, `needs_review`, `sync_pending`, `sync_status`, `synced`, `synced_at`, `sync_version`, `sync_error`; Term 1 + Term 2 only, Term 3 excluded. No renderer output, no key/correct/QR/per-page/per-question data in learner-facing output, no invented IDs or data, no secrets.
+notes: **Corrections:** 982→983; grade scope Kindergarten + Grades 4,5,6,9,10,11,12 only (separate `All_Assignments` not conflated); V1.0 sample worksheet titles replaced with verified titles (`100001` Count to 5, `100002` Letters A to D, `100003` Big and Small, `100004` Count 6 to 10, `100005` Letters E to H); unverified per-question Bloom map for `100001` removed; `assessment_type=summative` with `formative_checks` separated; difficulty rule clarified (legacy `difficulty` has Easy/Challenging/Extension/Normal/(missing)); printed + rendered + key + sheet + QR + per-page + per-question matching converted from claims to a BLOCKED contract; PASMS mapping replaced with verified grading contract; legal section rewritten as non-advice review checklist; §2.3 and §8.5→8.9 gaps closed; typos fixed. **Added:** academic standards crosswalk, progressions, pacing, teacher guide, misconceptions, remediation, UDL/accessibility, ELL/multilingual, disability accommodations, safeguarding, student-data/privacy, AI/human review, source manifest, provenance/licensing, copyright clearance, attribution, legal review by attorney/school/jurisdiction, implementation phases, appendix of verified artifact facts. **Verified facts restated:** registry 983 records + 21 fields; `answer_key` 983, `answer_sheet` 640, `printed_qr_payload`/`qr_payload` 983; `printed`,`scannable`,`rendered`,`rendered_printed`,`format`,`version`,`key_version`, matching `worksheets` absent; `All_Assignments` 1311 PDFs + 70 multiple_choice + 350 questions + 350 options[correct] + 77 answer_keys + 70 matched + 7 unmatched. **Still blocked:** no matching real printed/scan-ready artifact set; no cloud writes or real E2E; seven source documents not cleared; `terms.html` all-rights-reserved/licence conflict vs "open curriculum" wording; no repo LICENSE; effective date and approvals pending. Status remains `blocked` and draft, not final/official/verified.
+date: 2026-12-10
+author: OpenCode
+```
