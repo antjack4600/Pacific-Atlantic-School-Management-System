@@ -150,3 +150,18 @@ notes: **C4 accurate state (verified local):** V1.1 **983 registry** + grades K 
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (C4/C5 verification sweep 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Ran read-only verification sweep for C4/C5. Rewrote conflict register C4/C5 accuracy; added C10; recorded Option B vs marketing conflict. Committed conflict registers + handoff. No Pedalion repo edits; no cloud; no claims fixed on marketing.
+notes: **Renderer:** `scripts/generate-worksheets.py` `CATALOGUE=/tmp/opencode/pedalion_assignments.json` (absent); `STUDENT_DIR=worksheets` (empty); `ANSWER_DIR=/home/anthony/Documents/Anthony/Pedalion_Answer_Sheets`; outputs `<id>.pdf` + `<id>-answers.pdf`; answer sheets deliberately outside website repo; no renderer run (would write); no matching verification. **Pedalion_Answer_Sheets verified: 4,812 answer PDFs.** Breakdown: root **3,972**; `Grade4/` **200**; `Grade56/` **640** (`Grade 5` **320** + `Grade 6` **320**). Multiple naming schemes. Root grade counts (sample): K 216 + pre-K 216 + G1 216 + G2 216 + G3 ~252 + G4 ~254 + G5 288 + G6 288 + G7 288 + G8 ~293 + G9 360 + G10 360 + G11 360 + G12 360; extra `pedalion_*`. Root difficulty ~`easy`1,322 + `normal`1,320 + `challenging`1,320. `Grade56` `Easy`192 + `Normal`192 + `Challenging`192 + `Extension`64. **All_Assignments verified again:** total **1,311 PDFs** incl. root Kindergarten **217** + `Kindergarten/` **54** + grade-4 **400** + grade-5 **320** + grade-6 **320**. Registry **18 subjects**. **Deployed verified read-only:** `pedalion-edtech.netlify.app` home + assignments + handbook. Deployed home **3,960 + 10 + 14 + 3 + Easy/Moderate/Challenging**; claims **free + printable**; footer **All rights reserved**. Assignments **3,960 + 10 + 14** + `FreeEvery worksheet`; repo assignments says **4,500 +14+14**. Handbook **3,960 + 10 + 14 + 3 + Easy/Moderate/Challenging** + `free online library` + `make complete engaging education available to any family`; says printable library being rebuilt; printable PDFs in production. **Rendered PDF handbook `downloads/Pedalion-Handbook.pdf` says 3,960 +10 +14 +3; rendered `Pedalion-Curriculum-Guide.pdf` says 4,500 +14 +14 +12×3.** `migrate-catalogue.mjs` `REMOVED_SUBJECTS` includes `Social Studies`,`Art`,`PE`,`Physical Education`,`Life Skills`,`World Languages`; dry-run default; not run. **Master Catalogue** unapproved. No `pedalion_assignments.json`; no `100001*.pdf`; no matching student + answer pair verified. **C4 remains open; C5 remains open; C10 recorded; C2 Option B recorded.** No invented + no secrets. Nothing pushed + no merged.
+date: 2026-12-10
+author: OpenCode
+```
