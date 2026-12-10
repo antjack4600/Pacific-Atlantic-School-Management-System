@@ -225,3 +225,18 @@ notes: Replace accepted rename `Foundation / Core / Stretch` + maps + scoring `F
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (finalization runbook 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Added `docs/Pedalion_Finalization_Runbook.md` concrete runbook + accuracy rescan. Current choice scope-narrow + verify matching. No Pedalion edits.
+notes: **Pedalion repo pre-existing user work** on `main`, dirty; no branch + no Pedalion permission; don't stomp. Pre-existing `docs/assignment-pdf-rules`, `docs/superpowers/specs/2026-12-10-grade-2-400-assignments-design`, `All_Assignments` additions, `grade-1`, `grade-8`. `docs/assignment-pdf-rules` library restart + removed `Art`,`PE`,`Social Studies`,`Life Skills`,`World Languages`. **Grade2 spec unapproved** `400+400`, `Easy`,`Normal`,`Difficult`, six `Math`,`English`,`Science`,`Chinese`,`Music`,`Electronics`, QR + `worksheet_id`, no reuse + no invented + no cloud; actual `grade-2` **216 answer PDFs + no student PDFs + no registry**. **Counts corrected snapshot:** `All_Assignments` **1,311 earlier verified + 1,321 now + user work + rescan**. `Pedalion_Answer_Sheets` **4,812 answer-only**. `curriculum-data` Pre-K + Grades1-12 + generated; V1.1 separate 983 + 8. Pedalion rendered printed actual `_Difficult` + `_Extension` + `_Easy`,`_Normal`,`_Challenging`, Kindergarten `Difficult`, Grade2 `Difficult`. **Scheme conflict verified** `Easy`,`Normal`,`Challenging`,`Moderate`,`Difficult`,`Extension`. **Online challenge** `14×4=56`, `English`,`General Science`,`Math`,`Music`. **Pedalion baseline `npm test`:** **105 + 101 + 2 + 2 skipped**, fail `firestore-rules` `@firebase/rules-unit-testing`, `migrate-catalogue` `firebase-admin`, no product assertion failures. **Runbook phases** permission + backup + scheme + colour + `Extension`, version + key_version + matching output + renderer + scoring + printed + rendered + QR + answer + printed matching + C4 + C5 + C10 + C11 + source + legal + privacy + accessibility + accuracy + safeguarding + cloud approval + matching cloud + backup + restore + test scope + rollback + Final + verification + re-render + repo commit + push + merge + matching `worksheet_id`,`external_ref_id`,`version`,`key_version`, matching `worksheets`, printed + rendered + key + sheet + QR + per-page + per-question + total + printed matching. No pushed + no merged.
+date: 2026-12-10
+author: OpenCode
+```
