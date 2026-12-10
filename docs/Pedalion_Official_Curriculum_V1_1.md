@@ -49,7 +49,7 @@ Nothing in this document invents a `worksheet_id`, `student_id`, grade, QR, key,
 | 7 | "No `easy` or `hard` anywhere" vs registry `difficulty` = `Easy`, `Challenging`, `Extension`, `Normal`, `(missing)` | Rule is clarified: learner-facing material and new curriculum language carry no `easy`/`hard` labels; the legacy `difficulty` field is retained but is not the authoritative difficulty field (`difficulty_level=normal` is). See §3. |
 | 8 | `rendered`, `printed`, `scannable`, `format`, `version`, `key_version`, matching `worksheets`, key + sheet + QR + rendered + printed + per-page + per-question matching | None of these were verified in the registry. Restated as a **printed/rendered matching contract** (§6.6) and marked blocked. |
 | 9 | `answer_key or via filename` | Verified `answer_key` is nonempty in all 983 records; `answer_sheet` is nonempty in 640; `printed_qr_payload`/`qr_payload` present in 983. Their content correctness and cross-artifact matching remain unverified. |
-| 10 | `Pedillon`, `Pedalon`, spelling drift; `Currculum2`, `ElemPDF.docx`, `Book 1-7` unlinked | Canonical names used; source manifest added (Appendix B) with explicit "to verify" status. |
+| 10 | `Pedillon`, `Pedalon`, spelling drift; `Currculum2`, `ElemPDF.docx`, `Book 1-7` unlinked | Canonical names used; source identification + rights evidence in Appendix B and the separate source-and-rights manifest; Book 1 attribution corrected; Book 4 status changed to "not identified." |
 | 11 | `Prepared for public viewing`, `Pedalion Open Curriculum Initiative`, `License: Based on …` | Not a license grant. Conflict with `terms.html` recorded; legal clearance required (§11). |
 | 12 | PASMS field mapping asserted from the curriculum side | Replaced with the verified PASMS contract (§10): `gradeFromPercent` is the only grading authority; `F<70`, `C 70-79`, `B 80-89`, `A 90-100`, one decimal place; no caller `letter`, `passed`, or `level`; no `class_id` on `/grades`. |
 | 13 | Term 1/2 only stated | Retained: Term 1 and Term 2; **Term 3 excluded** until started; accumulative report cards are a separate concern. |
@@ -81,7 +81,7 @@ Nothing in this document invents a `worksheet_id`, `student_id`, grade, QR, key,
 
 ### 1.1 Core principle: backwards design
 
-Curriculum is designed from the end goal backwards. Define what learners should be able to do at the highest level, then scaffold the same ideas downward into earlier grades. V1.0 attributed this to the U.S. DOE Toolkit; this revision keeps the principle but does **not** treat the attribution as source clearance (Appendix B).
+Curriculum is designed from the end goal backwards. Define what learners should be able to do at the highest level, then scaffold the same ideas downward into earlier grades. V1.0 attributed this to a "U.S. DOE Toolkit." The local source is actually the *Curriculum Development Tool Kit* (Office of Indian Education / Native American Language Resource Center Summer Series; funded by the U.S. Department of Education in 2023 under contract GS00F115CA). The principle is kept; the corrected attribution is recorded in Appendix B and in the companion source-and-rights manifest. Correction of the name is **not** source clearance.
 
 1. Define end goals first (highest grade/level).
 2. Diagnose needs — understand student starting points.
@@ -495,7 +495,7 @@ This revision is a draft. Before it can be called final or official it needs: a 
 
 ### 11.4 Provenance and licensing
 
-V1.0 named seven foundational source documents (2023-2026) and asserted a basis in the U.S. DOE Curriculum Development Toolkit (2023, "PD public domain") and the Queens' University CTL Handbook (2017). Those descriptions are **not** verified clearance. Appendix B lists the sources and their status.
+V1.0 claimed seven foundational source documents (2023-2026) and asserted a basis in the "U.S. DOE Curriculum Development Toolkit (2023, PD public domain)" and the "Queens' University CTL Handbook (2017)." Local inspection identified **six of the seven**; Book 4 is not named in V1.0. The toolkit's public-domain statement is verified in the local file, but its title and credit were misstated. None of this is verified clearance. Appendix B and the companion `Pedalion_Curriculum_Source_Rights_Manifest.md` record the evidence.
 
 **REQUIREMENT:** a source manifest records, for each source, title, author/body, year, URL or repository path, page/section, exact excerpt or paraphrase, rights status, permission evidence, attribution text, and whether the material is original, generated, rendered, or printed. Generated keys, sheets, QR payloads, rendered pages, and printed outputs are also subject to this manifest. No source is treated as public domain or licensed on the basis of a label alone.
 
@@ -505,7 +505,7 @@ V1.0 named seven foundational source documents (2023-2026) and asserted a basis 
 
 Open legal questions:
 
-1. **Copyright clearance** for the curriculum and all seven source documents, excerpts, images, questions, keys, sheets, rendered pages, printed copies, QR payloads, and generated outputs. Verify the claimed public-domain status of the U.S. DOE Toolkit and the rights, attribution, sublicensing, derivative, and commercial terms of the Queens' CTL Handbook.
+1. **Copyright clearance** for the curriculum and the six identified source documents (the seventh is unidentified), excerpts, images, questions, keys, sheets, rendered pages, printed copies, QR payloads, and generated outputs. The toolkit's public-domain statement is verified at p3 with contract `GS00F115CA`, but third-party content linked from it is not cleared. Verify the rights, attribution, sublicensing, derivative, and commercial terms of the Queen's CTL Handbook; resolve the self-contradictory licence in the science source (CC BY-SA 4.0 alongside "No Derivative Works" at p3); and obtain rights statements for Books 3, 5 and 7.
 2. **Licensing conflict:** V1.0 says "Prepared for public viewing" and "Pedalion Open Curriculum Initiative," but `terms.html` states Pedalion owns the curriculum, grants only a limited, nonexclusive, nontransferable, revocable licence, and restricts copying, derivatives, and distribution absent written permission or legal allowance. No repository `LICENSE` file was found. **Do not describe the curriculum as "open" until a licence is granted.** "Based on a public-domain source" does not clear a derivative or a compiled output.
 3. **Student data and privacy:** COPPA, FERPA, GDPR, and local law; verifiable parent/school consent where required; school-official and educator roles; access, correction, retention, deletion, and disclosure rules; security and audit of logs, messages, sync outbox, and error records.
 4. **Safeguarding, safety, discrimination, and accessibility** obligations for K-12 materials used with minors.
@@ -594,15 +594,17 @@ No matching `CLASS_GLASSES_EXPORT`, `SKORZ_SCAN`, `SKORZ_WORKSHEET`, `SKORZ_REVI
 
 ## Appendix B — Source manifest and clearance status
 
-| # | Source as named in V1.0 | Claimed basis | Clearance status |
+| # | Source as named in V1.0 | Local identification | Clearance status |
 |---|---|---|---|
-| 1 | U.S. DOE Curriculum Development Toolkit (2023) | Public domain, PD | **TO VERIFY** — confirm edition, authorship, rights, third-party content |
-| 2 | Queens' University CTL Handbook (2017) | Foundational | **TO VERIFY** — copyright, permission, attribution, derivatives, commercial use |
-| 3 | `Currculum2.pdf` (Book 3) | Cultural diversity, Taba, Saylor | **TO VERIFY** — title, author, rights, excerpts |
-| 4 | Hong Kong Math Guide (Book 5) | Math aims, assessment | **TO VERIFY** — title, jurisdiction, rights |
-| 5 | Science Teaching (Book 6) | Scientific method, projects | **TO VERIFY** — title, author, rights |
-| 6 | `ElemPDF.docx` (Book 7) | Elementary education | **TO VERIFY** — title, author, rights |
-| 7 | Seventh unnamed foundational document | "All 7 books" | **TO IDENTIFY** — not named clearly in V1.0 |
+| 1 | U.S. DOE Curriculum Development Toolkit (2023) | *Curriculum Development Tool Kit* — Office of Indian Education / Native American Language Resource Center Summer Series; metadata author Kaci Morgan; 2023; 16 pp. | **PD statement VERIFIED** at p3 ("funded by the U.S. Department of Education in 2023 under contract number GS00F115CA"); V1.0 attribution **INACCURATE**. Third-party links not cleared. |
+| 2 | Queens' University CTL Handbook (2017) | *Curriculum Design Handbook*, Centre for Teaching and Learning, Queen's University; prepared by Klodiana Kolomitro with Jenna Inglese and Maia Idzikowski; May 2017; 37 pp. (`Curriculum1.pdf`) | **TO VERIFY** — identity verified; no rights statement in extractable text; permission, attribution, derivatives and commercial use unresolved |
+| 3 | `Currculum2.pdf` (Book 3) | *Approaches to Curriculum Design*; 24 pp. | **TO VERIFY** — author, year and rights absent from extractable text |
+| 4 | Hong Kong Math Guide (Book 5) | *Mathematics Education Key Learning Area Curriculum Guide (Primary 1 – Secondary 6)*, 2017; Curriculum Development Council / Education Bureau HKSARG; 292 pp. (`Math.pdf`) | **TO VERIFY** — identity verified; no rights statement in extractable text |
+| 5 | Science Teaching (Book 6) | *Teaching of Science Education*, Dr. R. Sakthivel and Ms. K. Malathi, Skyfox, 2020; 226 pp. (probable match) | **TO VERIFY** — licence **INTERNALLY CONTRADICTORY**: p3 states CC BY-SA 4.0 and also "No Derivative Works"; `TeachScience.pdf` (Osborne 2007, © Moment) is not the cited source |
+| 6 | `ElemPDF.docx` (Book 7) | "Understanding the Significance of Elementary Education," Dr. Radhika Kapur; DOCX modified 2022-05-27 | **TO VERIFY** — year, publisher and rights absent |
+| 7 | Seventh unnamed foundational document | **Not identified** — V1.0 says "All 7 Books" but never names Book 4 | **TO IDENTIFY** — until resolved, claim **six identified documents**, not seven |
+
+Full evidence, exact quotes and page numbers are in `Pedalion_Curriculum_Source_Rights_Manifest.md`.
 
 Generated keys, answer sheets, QR payloads, rendered pages, printed copies, and per-question data are **generated outputs** and require their own provenance and rights review (§11.4).
 
@@ -621,6 +623,10 @@ Generated keys, answer sheets, QR payloads, rendered pages, printed copies, and 
 | 2026-12-10 | Legal section rewritten as review checklist | V1.0 implied clearance it did not have |
 | 2026-12-10 | Missing §2.3 and §8.5→8.9 gap closed | Document structure repaired |
 | 2026-12-10 | Spelling and canonical names fixed | `Pedillon`, `Pedalon`, etc. |
+| 2026-12-10 | Toolkit attribution corrected to *Curriculum Development Tool Kit* with contract `GS00F115CA` | Local cover, metadata and p3 public-domain statement |
+| 2026-12-10 | Source count changed from "seven verified" to "six identified, Book 4 not identified" | Book 4 never named in V1.0 |
+| 2026-12-10 | Appendix B rewritten with local identifications and rights evidence | Source-and-rights manifest findings |
+| 2026-12-10 | Book 6 licence contradiction and non-matching `TeachScience.pdf` recorded | p3 of the science source; separate 2007 paper |
 
 ## Appendix D — Terminology and canonical names
 
@@ -628,8 +634,9 @@ Generated keys, answer sheets, QR payloads, rendered pages, printed copies, and 
 |---|---|
 | Pedalion | Pedillon, Pedalon |
 | Curriculum | Currculum |
-| U.S. DOE Curriculum Development Toolkit | "USDOE Toolkit" as a rights claim |
-| Queens' University CTL Handbook | "Queen's Handbook" as a rights claim |
+| Curriculum Development Tool Kit (Office of Indian Education / NALRC Summer Series, 2023; DOE-funded, contract `GS00F115CA`) | "U.S. DOE Curriculum Development Toolkit" or "USDOE Toolkit" as a rights claim |
+| Queen's University CTL Curriculum Design Handbook (May 2017) | "Queens' CTL Handbook" as a rights claim |
+| six identified source documents; Book 4 not identified | seven verified foundational documents |
 | Version 1.1 — Revised Draft | final, official, verified, cleared |
 | Pedalion Open Curriculum Initiative (historical reference only) | as proof of an open licence |
 

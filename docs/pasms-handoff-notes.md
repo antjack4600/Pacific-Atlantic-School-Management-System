@@ -119,3 +119,19 @@ notes: **Findings:** (1) Book 1 public-domain statement VERIFIED at toolkit p3 �
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (source attribution corrections + counsel review packet 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Corrected Pedalion V1.1 Book 1 attribution in Appendix B + §1 + corrections log + Appendix D; changed source count wording from "seven foundational / all seven" to "six identified, Book 4 not identified"; rewrote Appendix B rows with local identification + rights evidence from `Pedalion_Curriculum_Source_Rights_Manifest`; added `docs/Pedalion_Counsel_Review_Packet.md` (counsel question checklist + conflict register C1-C9 + Option A/B licence decision + deliverables; NOT legal advice); re-rendered `Pedalion_Official_Curriculum_V1_1.pdf` (21 pages, A4, verified pdfinfo + pdftotext + no secrets); repo copy updated. No Pedalion/Skorz/Class Glasses repo edits.
+data_contract: sources — Book1 *Curriculum Development Tool Kit* (OIDE/NALRC Summer Series, DOE-funded 2023 contract GS00F115CA, PD statement verified p3; V1.0 attribution inaccurate); Book2 Queen's CTL `Curriculum Design Handbook` May 2017 Klodiana Kolomitro + Jenna Inglese + Maia Idzikowski; Book3 *Approaches to Curriculum Design*; Book5 HK *Mathematics Education Key Learning Area Curriculum Guide* 2017 CDC/Education Bureau; Book6 *Teaching of Science Education* Sakthivel + Malathi 2020 Skyfox; Book6 licence contradictory CC BY-SA 4.0 vs No Derivative Works; Book7 `ElemPDF.docx` Dr. Radhika Kapur; Book4 not identified. No invented rights, no invented source, no secret.
+notes: Conflicts unresolved: licence Option A open vs Option B reserved; no `LICENSE`; terms.html all-rights-reserved vs open-curriculum wording; V1.1 `983` registry + 8 grades + `difficulty_level=normal` vs Pedalion-Curriculum-Guide `4500` + Pedalion-Handbook `3960` + `14` grades + `10/14` subjects + `Easy`/`Moderate`/`Challenging`; accuracy disclaimers; student-data/privacy; safeguarding; accessibility; AI/human review; matching printed + rendered + key + sheet + QR + per-page + per-question artifact set; cloud writes + real E2E; Final status + effective date + approvals. Nothing pushed + no merged.
+date: 2026-12-10
+author: OpenCode
+```
