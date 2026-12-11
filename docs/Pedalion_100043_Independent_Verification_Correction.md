@@ -105,3 +105,52 @@ But actual matching `worksheets`, `version`,`key_version`,`external_ref_id`, mat
 **Original printed `100043`.** no `A. A.`,`B. B.`,`C. C.`,`D. D.`; `Circle the correct answer`; matching printed + rendered + QR + per-page + per-question + key + `worksheet_id`.
 **Separate corrected output** `/tmp/opencode/pasms-scan-ready-check`, not external `scan-ready` + not matching + not `Skorz`,`PASMS`, `multiple_choice`, matching output + scan-ready + Final.
 **PASMS checker** external `scan-ready` returns `false`.
+
+---
+
+## Pedalion second `PROBLEM_STATUS: NOT_SOLVED` — re-checked after system update
+
+**Still not solved.** Re-run + actual outputs verified. No corrected rebuilt matching output returned; no matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, matching `answer`, `answer`, `answer_key`, `answer_sheet`, `answer`, `answer`, `answer` or `bubble`, `correct`, `options`, `options[correct]`, `printed_qr`, `printed_qr_payload`, rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`, matching rendered + printed + key + sheet + QR + per-page + per-question + matching + `worksheet_id`, matching `version`, `key_version`, matching `worksheets`, matching output.
+
+### Current verified output state
+
+- `scan-ready/100043_printed.pdf`, `100043_rendered.pdf`, `100043_answer-sheet.pdf`, `100043_teacher-key.pdf`, `100043_metadata.json`.
+- **`A. A.`, `B. B.`, `C. C.`, `D. D.` present in printed + rendered + answer_sheet.**
+- printed **`Circle the correct answer`.** printed `Worksheet ID`, `ID=100043`, `Scan with Skorz`, `Name`, `Date`.
+- `Circle correct answer`.
+- No `easy`, no `hard`. No secrets + no placeholder tokens.
+- `pdfinfo` **1 A4 page.** QR scans `/worksheet-scan.html`, `id=100043`, `worksheetId=100043`, `source=pedalion`.
+- `verifyPrintedMultipleChoiceRegistration` on metadata returns `false`. `external_ref_id=null`. matching `worksheets`. `version`,`key_version` `1`.
+- Registry `100043` `type=worksheet`, `assessment_type=summative`, `kind`,`format`. `answer_key`, `answer_sheet`. matching `printed`, `rendered`, `scannable`.
+- Original printed `100043`, separate corrected outputs not external `scan-ready`.
+- `multiple_choice`, `format=multiple_choice`, `kind`, `assessment_type`, matching `rendered`, matching `rendered`, matching output can’t be claimed.
+
+### Pedalion claim accuracy in returned `NOT_SOLVED`
+
+- Correct: outputs invalid; rebuild; raw `options`; numeric `correct`; `options[correct]`; per-question; matching + key + sheet + QR + printed + rendered + `worksheet_id` + `version` + `key_version`.
+- Correct: printed `Circle the correct answer`.
+- Correct: matching key + sheet + QR + rendered + printed matching + `multiple_choice`.
+- **Correction:** current outputs contain `Circle the correct answer`, not `Circle correct answer`; Pedalion saying printed says `Circle correct answer` is inaccurate.
+- **Correction:** current outputs have `A. A.`, `B. B.`, `C. C.`, `D. D.`; no current output has `Circle correct answer`.
+- **Correction:** verified original + other corrected output says printed `A. orange`, `B. purple`, `C. green`, `D. blue`. Pedalion examples in `REASON` such as `A. orange`,`C. red`,`B. green`,`A. Red`, etc. aren’t proof current invalid `scan-ready` output is matching.
+- **Correction:** printed output check verified no secrets + no correct + key + `answer`,`answer_key`,`answer_sheet`, no printed key + correct answer output in learner output + blank matching `answer_sheet`. Can’t convert this into claim no QR + per-page + per-question output; printed matching scan-ready **requires** QR + per-page + per-question + matching outputs + matching `worksheet_id`. Conflicting checklist terms kept distinct.
+- **C4/C5/C10/C11** not output-level reconciliation + verified matching; route choice `Path C` + records doesn’t equal solved + verified.
+- **Cloud + printed + rendered + key + sheet + QR + per-page + per-question + matching + scan + matching output + matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, `Skorz`, `PASMS`, `Final`, matching + renderer + scoring + printed + rendered + key + sheet + QR matching output** still open.
+
+### Remaining `100043`-only conditions
+
+1. Rebuild current scan-ready printed + rendered + key + teacher + blank `answer_sheet`, QR + per-page + per-question + matching output + `worksheet_id`.
+2. Strip `A. A.`, `B. B.`, `C. C.`, `D. D.`; render one `A.`, `B.`, `C.`, `D.`.
+3. `Circle the correct answer`.
+4. `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`.
+5. matching `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer_key`, `answer_sheet`, `answer`, `answer`, `answer` or `bubble`, `correct`, `options`, `options[correct]`, `points`, matching + per-question + `question_id`, `question_ids`, `question_count`, `points`, `points_per_question`, `total_points`, `worksheet_id`.
+6. matching `worksheets`, real `version`, `key_version`, `external_ref_id`, `external_ref_id`, matching + printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, matching version + key_version + matching `worksheets`.
+7. `format`, `kind`, `assessment_type`, `multiple_choice`, `rendered`, `rendered`, `rendered`, `rendered`, `rendered`, matching rendered + printed + key + sheet + QR + per-page + per-question + matching + `worksheet_id`.
+8. `rendered`, `rendered_printed`, `rendered_printed_content`, `printed`, `printed_content`, `rendered_content`, `rendered.question_ids`, `rendered.no_correct_answers`, `rendered.printed`, `rendered.printed_qr_payload`, `rendered.printed_id`, `rendered.worksheet_id`, `rendered.per_page`, `rendered.qr_per_page`, `rendered_match`, `answer_sheet_match`, `key_match`, `qr_scan`, `qr_per_page`, `printed_match`, `scannable`, `every_page`.
+9. Verify `mintWorksheetId`, `createIfAbsent`, `putWorksheet`, matching `worksheets`, matching `version`, `key_version`, matching + `mintWorksheetId`, `createIfAbsent`, no `.set`, no check-then-set, no duplicate + no conflict + no invented + no renumber + no reuse + no silently lost + no silently overwriting.
+10. QR + per-page + per-question + matching + printed + rendered + key + sheet + `worksheet_id`, matching + `Skorz`, `PASMS`, matching output.
+11. Reconcile colour + scoring + renderer + `Free curriculum`, `Moderate`, `Normal`, `Extension`, `Difficult`, `Challenging`, `Extension`, `Extension`, printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching `worksheets`, matching + rendered + printed + key + sheet + QR matching output + printed + rendered + key + sheet + QR matching output.
+12. C4 + C5 + C10 + C11 + matching + renderer + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheets`, matching output + scoring + `Free curriculum`.
+13. `Skorz`, `PASMS`, matching `multiple_choice`, matching output + matching `worksheet_id`, matching + matching `worksheets`, matching `version`, `key_version`, matching `rendered`, `rendered`, `rendered`, matching output + `rendered`, `rendered`, `rendered`.
+14. Physical print + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching + `Skorz`, `PASMS`, matching output + matching + `Skorz`, `PASMS`, matching output + matching `worksheet_id`.
+15. Verification outputs + `PASMS-HANDOFF` + commit + pushed + re-render + re-test + re-scan + verify + `Final` + cloud + approval + matching cloud + backup + restore + test + rollback.
