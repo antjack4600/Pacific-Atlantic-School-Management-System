@@ -182,8 +182,8 @@ Only `PROBLEM_STATUS: SOLVED` + `Passed`, `Failed`, `Not checked`, actual checks
 ### Corrections to Pedalion `NOT_SOLVED` returned output
 
 - **Correction:** printed `100043` verified contains **`Circle the correct answer`.**
-- **Correction:** printed output doesn’t have `Circle correct answer`; it has `Circle the correct answer`. 
-- **Correction:** printed output has correct full phrase, but still has doubled letters + matching output failures. 
+- **Correction:** printed output doesn’t have `Circle correct answer`; it has `Circle the correct answer`.
+- **Correction:** printed output has correct full phrase, but still has doubled letters + matching output failures.
 - **Correction:** Pedalion says printed `Circle correct answer`, but verified printed output says `Circle the correct answer`.
 - **Correction:** `answer_key[qid].correct`, `answer_key[qid].options`, `answer_key[qid].options[correct]`, `answer_key[qid].bubble`, `answer_key[qid].points` — clarify actual PASMS contract:
   - **question:** `questions[qid].type=multiple_choice`, `questions[qid].options`, `questions[qid].correct`, `questions[qid].options[correct]`.
