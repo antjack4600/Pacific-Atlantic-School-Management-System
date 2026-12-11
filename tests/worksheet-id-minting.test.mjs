@@ -228,3 +228,71 @@ test('no secrets + no prototype pollution + no silently skipped malformed + no c
   await assert.rejects(() => putWorksheet(db, verifiedWorksheet({ note: { api_key: 'x' } })), /secret/i);
   await assert.rejects(() => putWorksheet(db, verifiedWorksheet({ questions: { q1: {} }, question_ids: ['q1'] })), /invalid-argument/i);
 });
+
+test('putWorksheet preserves shared question_ids arrays for verified printed matching output', async () => {
+  const db = await createLocalFirestore('');
+  const ids = ['q1'];
+  const renderedContent = 'rendered printed student-safe output + QR + key + sheet matching';
+  const shared = verifiedWorksheet({
+    worksheet_id: '100043',
+    id: '100043',
+    worksheetId: '100043',
+    printed_id: '100043',
+    printedId: '100043',
+    shared_worksheet_id: '100043',
+    sharedWorksheetId: '100043',
+    format: 'multiple_choice',
+    kind: 'worksheet',
+    assessment_type: 'summative',
+    question_ids: ids,
+    questions: { q1: { question_id: 'q1', type: 'multiple_choice', text: 'Pick', options: ['A', 'B'], correct: 0 } },
+    answer_key: { q1: { answer: 'A', bubble: 'A', points: 1, correct: 0, options: ['A', 'B'], options_correct: 'A', question_id: 'q1' } },
+    points_per_question: { q1: 1 },
+    total_points: 1,
+    answer_sheet: { teacher_admin_only: true },
+    printed: true,
+    scannable: true,
+    every_page: true,
+    printed_qr: '100043',
+    printed_qr_payload: '100043',
+    rendered_printed: true,
+    rendered_printed_content: renderedContent,
+    printed_content: renderedContent,
+    rendered_content: renderedContent,
+    rendered_match: true,
+    answer_sheet_match: true,
+    key_match: true,
+    qr_scan: true,
+    qr_per_page: true,
+    printed_match: true,
+    rendered: {
+      question_ids: ids,
+      no_correct_answers: true,
+      printed: true,
+      printed_qr_payload: '100043',
+      printed_id: '100043',
+      worksheet_id: '100043',
+      per_page: true,
+      qr_per_page: true,
+      rendered_match: true,
+      answer_sheet_match: true,
+      key_match: true,
+      qr_scan: true,
+      printed_match: true,
+      scannable: true,
+      every_page: true,
+      rendered: true,
+      printed_content: renderedContent,
+      rendered_printed_content: renderedContent,
+      rendered_content: renderedContent,
+      answer_sheet: { teacher_admin_only: true },
+    },
+  });
+  const { verifyPrintedMultipleChoiceRegistration } = await import('../sms/worksheet-store.mjs');
+  assert.equal(verifyPrintedMultipleChoiceRegistration(shared), true);
+  const result = await putWorksheet(db, shared);
+  assert.equal(result.created, true);
+  const saved = (await db.collection('worksheets').doc('100043').get()).data();
+  assert.deepEqual(saved.rendered.question_ids, ids);
+  assert.equal(verifyPrintedMultipleChoiceRegistration(saved), true);
+});
