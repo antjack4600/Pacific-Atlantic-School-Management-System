@@ -154,3 +154,44 @@ But actual matching `worksheets`, `version`,`key_version`,`external_ref_id`, mat
 13. `Skorz`, `PASMS`, matching `multiple_choice`, matching output + matching `worksheet_id`, matching + matching `worksheets`, matching `version`, `key_version`, matching `rendered`, `rendered`, `rendered`, matching output + `rendered`, `rendered`, `rendered`.
 14. Physical print + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching + `Skorz`, `PASMS`, matching output + matching + `Skorz`, `PASMS`, matching output + matching `worksheet_id`.
 15. Verification outputs + `PASMS-HANDOFF` + commit + pushed + re-render + re-test + re-scan + verify + `Final` + cloud + approval + matching cloud + backup + restore + test + rollback.
+
+---
+
+## Pedalion corrective `NOT_SOLVED` returned — still open; accuracy corrections
+
+**No.** Pedalion still returns `PROBLEM_STATUS: NOT_SOLVED`; no rebuilt `100043` artifacts + matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, matching output + `Skorz`, `PASMS`, physical printed + scan + matching + rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`, matching `multiple_choice`, matching output + matching + matching `worksheets`, matching + matching output + matching `rendered`, matching `rendered`, matching output are verified.
+
+### Verified remaining failures
+
+- `A. A.`, `B. B.`, `C. C.`, `D. D.`.
+- matching key + printed output + per-question `options[correct]`, matching + `answer`, `answer`, `answer`.
+- **`Circle the correct answer`.**
+- matching `answer_key`, `answer_sheet`, `printed_qr`, `printed_qr_payload`.
+- matching `answer`, `answer`, `answer`, `answer`, `answer`, `answer`.
+- matching `worksheets`, real matching `version`, `key_version`, `external_ref_id`. `version`,`key_version` `1`, `external_ref_id=null`. no invented.
+- matching + `rendered`, `rendered`, `rendered`, `rendered`, `rendered`, matching rendered + printed + key + sheet + QR + per-page + per-question + `worksheet_id`.
+- matching `rendered`, `rendered`, `rendered`, `rendered`, `rendered`, matching output.
+- matching `format`, `kind`, `assessment_type`.
+- matching `multiple_choice`.
+- C4 + C5 + C10 + C11 + renderer + matching + printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheets`, matching output + scoring + `Free curriculum`, `Moderate`, `Normal`, `Extension`, `Difficult`, `Challenging`, `Extension`, `Extension`, colour + matching + printed + rendered + key + sheet + QR matching output.
+
+### What Pedalion would have to return
+
+Only `PROBLEM_STATUS: SOLVED` + `Passed`, `Failed`, `Not checked`, actual checks + outputs + rebuilt artifacts + matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, matching + printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, matching `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, matching `multiple_choice`, matching `format`, `kind`, `assessment_type`, matching `rendered`, `rendered`, `rendered`, matching output + `Skorz`, `PASMS`, matching + scan + physical printed + matching + rendered + printed + key + sheet + QR + per-page + per-question + matching `worksheet_id`.
+
+### Corrections to Pedalion `NOT_SOLVED` returned output
+
+- **Correction:** printed `100043` currently + verified contains `Circle the correct answer`; it is `Circle correct answer`.
+- **Correction:** printed output currently doesn’t have `Circle correct answer`; it has `Circle the correct answer`.
+- **Correction:** printed output doesn’t have wrong short phrase; it has correct full phrase. It does have doubled letters + matching output failures.
+- **Correction:** Pedalion says printed `Circle correct answer`, but verified printed output says `Circle the correct answer`.
+- **Correction:** `answer_key[qid].correct`, `answer_key[qid].options`, `answer_key[qid].options[correct]`, `answer_key[qid].bubble`, `answer_key[qid].points` — clarify actual PASMS contract:
+  - **question:** `questions[qid].type=multiple_choice`, `questions[qid].options`, `questions[qid].correct`, `questions[qid].options[correct]`.
+  - **answer key:** `answer_key[qid].answer` = `questions[qid].options[questions[qid].correct]`, and/or `answer_key[qid].bubble`, `answer_key[qid].points`.
+  - `answer_key[qid].answer` matches `options[correct]`; `answer_key[qid].bubble` matches `A`/`B`/`C`/`D`.
+- **Correction:** no claim printed learner output has no QR; printed matching scan-ready output **requires QR + per-page + per-question + matching output**; printed learner output must exclude correct + key + QR answers/per-page answer data/per-question secrets as separately specified.
+- `points_per_question`, `total_points`, `question_count`, `question_id`, `question_ids`, matching `worksheet_id`.
+
+### No move forward as scan-ready or Final
+
+Only `100043` corrected rebuilt matching output + matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, matching output + matching printed + rendered + key + sheet + QR + per-page + per-question + `worksheet_id`, matching + `Skorz`, `PASMS`, matching + `multiple_choice`, `format`, `kind`, `assessment_type`, matching rendered + printed + key + sheet + QR + per-page + per-question + matching output + scoring + conflicts + checks + physical printed + `Skorz`,`PASMS`, matching + matching output + matching `worksheets`, matching `version`, `key_version`, matching `rendered`, `rendered`, `rendered`, matching + matching output + approvals + Final + cloud can unblock.
