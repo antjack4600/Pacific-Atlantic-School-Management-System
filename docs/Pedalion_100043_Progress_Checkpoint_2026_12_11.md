@@ -94,5 +94,7 @@ Record linkage fields: `school_id`, `teacher_id`, `class_id`, `pasms_user_id` ar
 
 ## 7. Commits
 
-- PASMS repo (this checkout): latest commit `8db4b27` (`docs+code: establish PASMS-first ecosystem hierarchy`); this checkpoint adds `docs/Pedalion_100043_Progress_Checkpoint_2026-12-11.md`.
+- PASMS repo (this checkout): latest commit `782cc26` (`docs: checkpoint 100043 progress (tests + real matching record verified; blockers remain)`); this checkpoint adds `docs/Pedalion_100043_Progress_Checkpoint_2026-12-11.md`.
+- Skorz repo: `2f6e2e8` (`Skorz: reference PASMS hierarchy in pasms-sync notes`).
+- Class Glasses repo: `70fd5a2` (`Class Glasses: update PASMS ecosystem handoff + pasmsSync hierarchy notes`).
 - Pedalion repo: clean; no changes to commit.
