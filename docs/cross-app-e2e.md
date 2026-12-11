@@ -1,7 +1,10 @@
 # Real Cross-App E2E Checklist
 
 ## Scope
-Verify one shared printed/worksheet ID across **Class Glasses + confirmed Skorz + linked Pedalion + PASMS**, preserving **gradebook + per-question + feedback + no duplicate + shared `worksheet_id` + `external_ref_id`**, without modifying other apps or reading secrets. Synthetic contract test `tests/cross-app-e2e.test.mjs` verifies PASMS wiring; **it is not real-app E2E.**
+
+**Canonical hierarchy:** `PASMS → Pedalion → Skorz → Class Glasses`. **PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.**
+
+Verify one shared printed/worksheet ID across **PASMS + linked Pedalion + confirmed Skorz + Class Glasses**, preserving **gradebook + per-question + feedback + no duplicate + shared `worksheet_id` + `external_ref_id` + matching `version` + matching `key_version` + matching `worksheets` + matching output**, without modifying other apps or reading secrets. Synthetic contract test `tests/cross-app-e2e.test.mjs` verifies PASMS wiring; **it is not real-app E2E.**
 
 ## Required real artifacts (user-provided; no secrets)
 1. **Class Glasses export** `.classglasses.json` (or backup export) containing at least one real `classes`, `students`, `records`, `summaries`. At least one record needs `studentId`, `classId`, `assessmentName`, `term`, `pointsScored`, `pointsPossible`, shared `worksheet_id`, `external_ref_id`. User/data content remains local.
@@ -23,7 +26,7 @@ Verify one shared printed/worksheet ID across **Class Glasses + confirmed Skorz 
 
 ## Commands
 ```sh
-cd /tmp/opencode/pasms-logo-attendance
+cd /tmp/opencode/pasms-hierarchy
 node --test tests/cross-app-e2e.test.mjs   # synthetic contract only
 node --test tests/*.test.mjs               # full PASMS regression
 npm run dist

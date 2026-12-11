@@ -1,8 +1,9 @@
 # Shared Pedalion / PASMS Worksheets — Reconciled Design
 
 **Date:** 2026-12-07
-**Updated:** 2026-12-08
+**Updated:** 2026-12-11
 **Status:** Architecture + shared Firebase project approved; implementation not started
+**Ecosystem hierarchy:** `PASMS → Pedalion → Skorz → Class Glasses`. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
 **Shared Firebase project:** `pacific-atlantic-sms` (approved; Firestore Native `(default)` verified; region + live rules + trusted credentials + backups unverified)
 **Excluded:** `pedalion-edtech`; no secrets; no payment; no other apps
 
@@ -10,7 +11,7 @@
 CHANGE-NOTE 2026-12-08
 CHANGED: Reconcile approved scalable shared worksheets with existing skorz-scan-a1 + Pedalion handoff; no source code changed.
 CURRENT-GOAL: Every Pedalion assignment or quiz created can reach PASMS, Skorz, Class Glasses with shared worksheet_id, answer key/sheet, printed QR, per-question + result sync, no duplicates + no overwrites.
-OTHER-APPS: Pedalion writes; PASMS registration + gradebook + analytics; Skorz printed scan; Class Glasses analytics; shared pacific-atlantic-sms.
+OTHER-APPS: PASMS matching + scoring + matching output; Pedalion printed + rendered + key + sheet + QR + per-question output; Skorz printed scan + matching + score; Class Glasses aggregate; PASMS registration + gradebook + analytics + messages; shared pacific-atlantic-sms.
 PEDALION-ATTENTION: Use PASMS-minted unique 6-digit numeric worksheet_id; register + print + scan-able output; QR worksheet_id; no key in QR/student output; map verified source; sync_pending; no secrets.
 VERIFY: Builder check + implementation plan; unit + rules + migration + cross-app E2E; full tests + dist + packaged smoke + commit; no push/merge.
 ```

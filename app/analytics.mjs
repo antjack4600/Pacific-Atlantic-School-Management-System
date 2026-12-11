@@ -2,12 +2,12 @@
 // Computes cohort aggregates, privacy-preserving ranks, attendance stats, staffing ratios.
 // Pure: no db, no IPC, no secrets; caller supplies scoped data (server-side scoping upstream).
 
-/* CHANGE-NOTE 2026-12-07
- * CHANGED: Added readable handoff notes; no metric behavior changed in this step.
- * CURRENT-GOAL: Match Class Glasses analytics + add PASMS-richer stats; reconcile Class Glasses records, Skorz per-question results, Pedalion worksheets into shared worksheet_id safely.
- * OTHER-APPS: Class Glasses has calcPercent/recordPercent/rankStudent/classAverage/classAssessmentAverage/comparisonByAssessment + term/assessment dashboards; Skorz emits percent + per-question candidates; Pedalion supplies worksheets/answer keys but not PASMS grades.
+/* CHANGE-NOTE 2026-12-11
+ * CHANGED: Canonical PASMS-first ecosystem hierarchy documented; no metric behavior changed.
+ * CURRENT-GOAL: PASMS matching + scoring + matching output; PASMS → Pedalion → Skorz → Class Glasses; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components; match Class Glasses analytics + PASMS richer stats + matching `worksheets`, matching `worksheet_id`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching rendered + printed + key + sheet + QR + per-page + per-question output + matching output.
+ * OTHER-APPS: Class Glasses has calcPercent/recordPercent/rankStudent/classAverage/classAssessmentAverage/comparisonByAssessment + term/assessment dashboards; Skorz emits matching + percent + per-question + score; Pedalion supplies printed + rendered + key + sheet + QR + per-question + matching output + answer_key; none replaces PASMS grades + scoring.
  * PEDALION-ATTENTION: Pedalion must emit/confirm worksheet_id, grade/subject/topic, question_ids, answer_key, points_per_question, printed IDs; no secrets. PASMS grade shape has no class_id; no per-question rows until approved. Do not add a second grading authority.
- * VERIFY: node --test tests/analytics.test.mjs tests/*.test.mjs; preserve gradeFromPercent rounding + C70/B80/A90/F70 + single authority. */
+ * VERIFY: node --test tests/analytics.test.mjs tests/ecosystem-hierarchy.test.mjs tests/*.test.mjs; preserve gradeFromPercent rounding + C70/B80/A90/F70 + single authority. */
 
 /* FIXME(PEDALION-ATTENTION): Analytics matching Class Glasses requires approved Pedalion worksheet + per-question contract; see CURRENT-GOAL. */
 

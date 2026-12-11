@@ -1,3 +1,10 @@
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Document canonical PASMS-first ecosystem hierarchy + matching + scoring + standalone component rule; rules logic unchanged.
+// CURRENT-GOAL: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `rendered`, matching `printed`, matching `key`, matching `sheet`, matching `QR`, matching per-page + per-question + matching output.
+// OTHER-APPS: Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components; no replacement of PASMS matching + `gradeFromPercent`.
+// PEDALION-ATTENTION: Preserve PASMS-compatible matching + scoring + matching output contracts; no secrets.
+// VERIFY: npm test; Firestore emulator; npm run dist; SMOKE=1; git diff --check.
+
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {

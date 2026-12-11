@@ -1,6 +1,7 @@
 # Pedalion Finalization Runbook
 
 **Date:** 2026-12-10
+**Ecosystem hierarchy:** `PASMS → Pedalion → Skorz → Class Glasses`; PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `rendered`, matching `printed`, matching `key`, matching `sheet`, matching `QR`, matching per-page + per-question output + matching output. Pedalion + Skorz + ClassGlasses standalone components; matching `version`, matching `key_version`, matching `external_ref_id`, matching `worksheets`, matching output not invented.
 **Source choice recorded in V1.1:** scope-narrow + verify matching; no `Foundation/Core/Stretch` rename
 **Status:** Draft runbook — no Final claim; no Pedalion repo edits from PASMS chat
 

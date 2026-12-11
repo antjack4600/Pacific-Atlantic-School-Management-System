@@ -1,11 +1,12 @@
 // Renderer UI for Pacific Atlantic School Management System.
+// ECOSYSTEM HIERARCHY: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
 // Vanilla JS; no framework; escapes all inserted HTML; talks to main ONLY via window.sms (preload); no node access; no secrets.
 /* Vanilla, no frameworks. Escape everything inserted. */
 'use strict';
 
-/* CHANGE-NOTE 2026-12-07
- * CHANGED: renderer supports canonical logo, attendance contrast, shared Language + Color buttons, Settings import-safety move, richer notes convention, Analytics Phase A1 + A2 per-assessment/points/final + A3 Skorz per-question + A4 Pedalion sync + A5 worksheet/source/student/class/teacher/attendance/risk analytics.
- * CURRENT-GOAL: polish PASMS; next approved slice is Class Glasses-style Analytics + extra PASMS stats; staged Skorz/Pedalion integration.
+/* CHANGE-NOTE 2026-12-11
+ * CHANGED: renderer supports canonical logo, attendance contrast, shared Language + Color buttons, Settings import-safety move, richer notes convention, Analytics Phase A1 + A2 per-assessment/points/final + A3 Skorz per-question + A4 Pedalion sync + A5 worksheet/source/student/class/teacher/attendance/risk analytics; canonical PASMS-first hierarchy documented; no runtime + scoring change.
+ * CURRENT-GOAL: polish PASMS matching + scoring + matching output; PASMS first + Pedalion second + Skorz third + ClassGlasses fourth; Class Glasses-style Analytics + extra PASMS stats; staged Skorz/Pedalion integration.
  * OTHER-APPS: keep window.sms + IPC arg shapes stable; ioDryRun/ioMode read by imports; per-page + migration imports share settings; no other app modified.
  * PEDALION-ATTENTION: Pedalion shared worksheet_id/answer-key/worksheet registry must not replace PASMS gradeFromPercent; Pedalion printed IDs + per-question output must map to PASMS question_results.
  * VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1; color/settings runtime checks.

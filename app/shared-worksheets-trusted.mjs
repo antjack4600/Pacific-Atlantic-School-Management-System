@@ -1,9 +1,10 @@
 // Trusted shared-worksheet server boundary. Server verified ID tokens + server-side role + school/teacher scope.
+// ECOSYSTEM HIERARCHY: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
 // No renderer key + no answer contents in list/render + no secrets + no silently overwriting + no invented.
 //
-// CHANGE-NOTE 2026-12-08
-// CHANGED: Trusted registration + safe render + key + sheet + per-question + event/outbox + cloud Firestore wiring + no key leaks.
-// CURRENT-GOAL: Pedalion + PASMS + Skorz + Class Glasses shared `worksheets` + `question_results` + `assessment_results` + `grades` + `messages`.
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Trusted registration + safe render + key + sheet + per-question + event/outbox + cloud Firestore wiring + no key leaks; canonical PASMS-first hierarchy documented; matching + scoring unchanged.
+// CURRENT-GOAL: PASMS + Pedalion + Skorz + Class Glasses shared `worksheets` + `question_results` + `assessment_results` + `grades` + `messages`; PASMS matching + scoring + matching output + matching `version`, `key_version`, `external_ref_id`, matching `worksheets`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`.
 // OTHER-APPS: Pedalion register printed + online; Skorz `answer-key` + scan; Class Glasses safe shared ids + aggregate; PASMS `gradeFromPercent`.
 // PEDALION-ATTENTION: Canonical worksheet_id + printed QR + answer key + answer sheet + per-question + points + printed + online + `sync_pending`; no secrets.
 // VERIFY: node --test tests/shared-worksheets-trusted.test.mjs tests/shared-worksheets-api.test.mjs tests/worksheet-firestore-rules.test.mjs; full + emulator + cloud checks if available.

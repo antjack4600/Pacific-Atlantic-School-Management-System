@@ -6,9 +6,9 @@
 
 ## 1. Objective + what's being built
 
-**Project name:** **Pacific Atlantic School Management System** (separate project; **not** tied to any other product; **no Pedalion**). 
+**Project name:** **Pacific Atlantic School Management System**. **PASMS is the focus point of the ecosystem**; canonical hierarchy **PASMS → Pedalion → Skorz → Class Glasses** (PASMS then Pedalion then Skorz then Class Glasses). PASMS = **system of record + matching + scoring + grading authority**. **Pedalion, Skorz, Class Glasses are standalone components**; can run alone + local-first; PASMS linked operation uses shared contracts + shared IDs. Separate repo; other repo edits require permission.
 
-**Goal:** a **complete, sellable School Management System** app for schools, as a **centerpiece Electron desktop app** + **mobile** + **separate website**, on **free tier**, **local-first**, **secure**, with an **optional trusted backend**. 
+**Goal:** a **complete, sellable School Management System** app for schools, as an **Electron desktop app** + **mobile** + **separate website**, on **free tier**, **local-first**, **secure**, with an **optional trusted backend**; PASMS first + ecosystem matching + scoring + matching output + matching `worksheets`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching output + matching + matching output.
 
 **Core (implemented + verified):** 
 - **Roster** (students/classes/teachers), **attendance** (present/absent/tardy/leave), 
@@ -23,7 +23,7 @@
 - **Generate Report Card** (`app/report-card.mjs`: **accumulative term score**; per-subject + overall; **ACADEMIC SCORES ONLY; no attendance/integrity/understanding**; in Grades + Gradebook; CSV). 
 - **Trusted Firebase backend scaffold** + separate Firebase project setup; **`/grades` server-only**; **`verifyIdToken` + role + server-only VERIFIED end-to-end on live free Spark**. 
 
-**Requirements/style notes:** detailed comments; WCAG accessibility; no secrets; no payment; no Pedalion; **no claiming full completion**; **not** `taste-skill GATE:PASS`. 
+**Requirements/style notes:** detailed comments; WCAG accessibility; no secrets; no payment; preserve standalone + PASMS-linked operation; don't edit Pedalion + Skorz + ClassGlasses repos without permission; **no claiming full completion**; **not** `taste-skill GATE:PASS`.
 
 ## 2. The app (centerpiece) — locations + what to run
 
@@ -113,10 +113,10 @@ You are picking up the Pacific Atlantic School Management System project.
 
 1. Read HANDOFF.md in /home/anthony/Desktop/Pacific Atlantic School Management System + SESSION_CONTEXT.md + README.md.
 2. Obsidian vault: /home/anthony/Documents/AnthonyVault. claude-mem: ~/.claude-mem (list pacific-atlantic-sms-2026-11-29). context-mode MCP. 
-3. Skills roots: ~/.config/opencode/skills, ~/.agents/skills, ~/.opencode/skills, repo-local; invoke skills as needed; NOT connected to Pedalion; no Pedalion wording.
-4. Project repo: /home/anthony/Desktop/Pacific Atlantic School Management System (GitHub antjack4600/Pacific-Atlantic-School-Management-System, no secrets).
-5. Run: cd .../Pacific Atlantic School Management System && node --test tests/*.test.mjs (103/103) ; npm run dist ; npx electron . --no-sandbox ; website via python3 -m http.server.
-6. Security: NEVER print/store secrets; keys chmod600 outside repo; no payment without confirmation; Firebase separate `pacific-atlantic-sms`; /grades server-only; verifyIdToken; single American grading authority; no Pedalion.
+3. Skills roots: ~/.config/opencode/skills, ~/.agents/skills, ~/.opencode/skills, repo-local; invoke skills as needed; canonical hierarchy PASMS → Pedalion → Skorz → Class Glasses; reference PASMS + matching + scoring + matching output in Pedalion + Skorz + ClassGlasses changes.
+4. Project repo: `/home/anthony/Documents/Pacific Atlantic School Management System` (GitHub `antjack4600/Pacific-Atlantic-School-Management-System`, no secrets).
+5. Run: `cd "/home/anthony/Documents/Pacific Atlantic School Management System" && npm test ; npm run dist ; SMOKE=1 npx electron . --no-sandbox`; website via `python3 -m http.server`.
+6. Security: NEVER print/store secrets; keys chmod600 outside repo; no payment without confirmation; Firebase separate `pacific-atlantic-sms`; `/grades` server-only; verifyIdToken; single American grading authority `gradeFromPercent`; PASMS first + matching + scoring + matching output + matching `worksheets`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `worksheet_id`, matching rendered + printed + key + sheet + QR + per-page + per-question output; no invented + no other replacement.
 7. Continue from my goals + saved state.
 ```
 

@@ -15,8 +15,9 @@
 | Effective date | Not set — pending approval (see §12) |
 | Owner | Pedalion curriculum owner (to be named) |
 | Reviewers | Qualified legal counsel; school/jurisdiction review; subject-matter review; accessibility review (all pending) |
-| Ecosystem flow | Pedalion → Skorz → PASMS → Class Glasses |
-| Registry of record | `pedalion_worksheet_registry.json` (983 worksheet records) |
+| Ecosystem hierarchy | PASMS → Pedalion → Skorz → Class Glasses |
+| Ecosystem flow | PASMS matching + gradebook `worksheets` / score sync; Pedalion printed + rendered + key + sheet + QR + per-question output; Skorz matching + scan + score; Class Glasses aggregate |
+| Registry of record | PASMS matching `worksheets`; Pedalion `pedalion_worksheet_registry.json` (983 source worksheet records) |
 | Scope of this document | Curriculum design, assessment design, registry fields, ecosystem mapping, governance |
 | Out of scope | Claiming legal compliance, claiming verified printed/scan-ready artifacts, cloud writes, live end-to-end proof |
 
@@ -463,14 +464,17 @@ The legacy `difficulty` field (`Easy`, `Challenging`, `Extension`, `Normal`, `(m
 
 ### 10.1 Flow
 
-```
-Pedalion worksheet (registry entry)
-  → Skorz scans/grades locally (human review of machine reads)
-    → PASMS ingests grade records (system of record)
-      → Class Glasses presents analytics (Term 1 and Term 2 only)
+**Canonical hierarchy:** `PASMS → Pedalion → Skorz → Class Glasses`. **PASMS is first + focus point + system of record + matching + scoring + grading authority.** Pedalion, Skorz, Class Glasses are standalone components; nothing removes standalone + local-first use.
+
+```text
+PASMS matching `worksheets`, matching `worksheet_id`, matching `version`, matching `key_version`, matching `external_ref_id`
+  → Pedalion emits printed + rendered + teacher key + blank answer sheet + QR + per-page + per-question + `multiple_choice`
+    → Skorz scans + reviews + scores + per-question output
+      → PASMS ingests grades + per-question + matching output + `gradeFromPercent`
+        → Class Glasses presents matching + aggregate analytics (Term 1 and Term 2 only)
 ```
 
-PASMS is the system of record. One PASMS account and one set of IDs are used across all apps. Each app remains standalone and local-first; none requires a cloud connection to function. PASMS shows an empty state when no schools or students are enrolled. Term 3 is excluded from calculated analytics until it has started; accumulative report cards are a separate concern.
+Operationally, Pedalion + Skorz + ClassGlasses can run alone; when PASMS linked, PASMS matching `worksheets`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `worksheet_id`, matching `answer_key`, matching `answer_sheet`, matching `rendered`, matching `printed`, matching `key`, matching `sheet`, matching `QR`, matching per-page + per-question output + matching + matching output + scoring are checked. One PASMS account + shared IDs across all apps when linked. No cloud connection required for standalone. PASMS empty state when no schools/students. Term 3 excluded from calculated analytics until started; accumulative report cards separate.
 
 ### 10.2 ID and identity rules
 

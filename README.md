@@ -1,6 +1,10 @@
 # Pacific Atlantic School Management System
 
-Separate project. Nothing here is connected to any other project; no external connection without explicit permission.
+**PASMS = Pacific Atlantic School Management System. PASMS is the focus point of the ecosystem + system of record + matching + scoring + grading authority.**
+
+**Canonical hierarchy: PASMS → Pedalion → Skorz → Class Glasses.** PASMS then Pedalion then Skorz then Class Glasses. **Pedalion, Skorz, Class Glasses are standalone components**; every other app is a standalone component of PASMS, not a replacement. Each app can run without PASMS + local-first; when PASMS linked, shared PASMS-compatible contracts + one PASMS account + shared IDs connect matching `worksheets`, matching `worksheet_id`, matching `answer_key`, matching `answer_sheet`, `question_results`, `grades`, `messages`, matching `version`, matching `key_version`, matching `external_ref_id`, matching output + scoring. See `docs/ecosystem-hierarchy.md`.
+
+Separate repo; no external connection without explicit permission. No secrets.
 
 ## Status
 

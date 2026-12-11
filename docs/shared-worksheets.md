@@ -1,4 +1,6 @@
-# Shared Worksheets — Pedalion + PASMS + Skorz + Class Glasses
+# Shared Worksheets — PASMS + Pedalion + Skorz + Class Glasses
+
+**Canonical hierarchy:** `PASMS → Pedalion → Skorz → Class Glasses`. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
 
 **Status:** Pure contracts + atomic registry + trusted API + event sync + Firestore rules implemented locally; tests + Firestore emulator verified. **Shared cloud `pacific-atlantic-sms` not written or deployed; region + current live rules + trusted service + backups + real auth + real printed + cross-app artifacts + real E2E `BLOCKED`.** No secrets; no payment; no Pedalion repo changes.
 

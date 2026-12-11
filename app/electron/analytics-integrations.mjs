@@ -1,8 +1,9 @@
 // PASMS Analytics Phase A2-A5 + shared Pedalion worksheets; additive; no other apps; no secrets; no payment.
+// ECOSYSTEM HIERARCHY: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components; no replacement of PASMS matching + `gradeFromPercent`.
 // PASMS-HANDOFF: from_app=Class Glasses|Skorz|Pedalion; to_app=PASMS; shared `worksheet_id`, `external_ref_id`, `pasms_user_id`, `student_id`, `school_id`; no overwrite; no grading bypass.
-// CHANGE-NOTE 2026-12-08
-// CHANGED: Pedalion worksheet + quiz + printed + QR + key/sheet + per-question + score + feedback + event + no duplicate + no overwriting + sync.
-// CURRENT-GOAL: Pedalion-created assignments + quizzes + worksheets + tests shared `worksheet_id` + key + sheet + QR + per-question + PASMS + Skorz + Class Glasses.
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Pedalion worksheet + quiz + printed + QR + key/sheet + per-question + score + feedback + event + no duplicate + no overwriting + sync; canonical PASMS-first ecosystem hierarchy documented; runtime matching + scoring unchanged.
+// CURRENT-GOAL: Pedalion-created assignments + quizzes + worksheets + tests shared `worksheet_id` + key + sheet + QR + per-question + PASMS + Skorz + Class Glasses; PASMS matching + scoring + matching output first.
 // PEDALION-ATTENTION: Register printed + online + scan + hybrid; `answer_key`, `answer_sheet`, `question_id`, `question_ids`, `points_per_question`, `total_points`; no key output; `sync_pending`.
 // VERIFY: node --test tests/pedalion-*.test.mjs tests/shared-worksheets*.test.mjs; full test + renderer + preload + dist + SMOKE=1.
 import { createAssessmentResult, createSkorzScanAdapter, createPedalionScoreAdapter, classGlassesToAnalytics, questionMissStats, worksheetAnalytics } from '../analytics-extended.mjs';

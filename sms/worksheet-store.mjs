@@ -1,9 +1,10 @@
 // Worksheet registry + shared printed + online assignment/quiz + question result storage.
-// Shared 6-digit worksheet_id; answer key + answer sheet stored server-side; no grading authority.
+// Shared 6-digit worksheet_id; answer key + answer sheet stored server-side; matching + scoring authority remains PASMS `gradeFromPercent`.
+// ECOSYSTEM HIERARCHY: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
 //
-// CHANGE-NOTE 2026-12-08
-// CHANGED: Atomic no-overwrite registry + centralized numeric worksheet_id minting + Pedalion registration + printed + online + sync.
-// CURRENT-GOAL: Pedalion + PASMS + Skorz + Class Glasses share worksheet_id + answer_key + answer_sheet + per-question + QR + result safely.
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Atomic no-overwrite registry + centralized numeric worksheet_id minting + Pedalion registration + printed + online + sync; safeClone shared references + rendered answer_sheet matching; canonical PASMS-first hierarchy documented; scoring unchanged.
+// CURRENT-GOAL: Pedalion + PASMS + Skorz + Class Glasses share worksheet_id + answer_key + answer_sheet + per-question + QR + result safely; PASMS matching + scoring first.
 // OTHER-APPS: Pedalion registers + prints; Skorz reads key + answer sheet + scans; Class Glasses reads + aggregates; PASMS `gradeFromPercent`.
 // PEDALION-ATTENTION: Reserve worksheet_id before print; printed + scan-able QR `worksheet_id`; no answers in QR; printed student output key-free; verified key + points + rendered + `answer_sheet`.
 // VERIFY: node --test tests/worksheet-id-minting.test.mjs tests/worksheet-store.test.mjs; full test + dist + SMOKE=1.

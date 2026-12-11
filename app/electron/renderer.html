@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-CHANGE-NOTE 2026-12-07
-CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; shared fixed top-right Language + Color buttons; 8 Class Glasses color themes + dark/light; Settings import-safety move; readable CHANGE-NOTE + PASMS-HANDOFF.
-CURRENT-GOAL: Polish PASMS; make Analytics match Class Glasses visuals + add richer PASMS stats; staged integration with Class Glasses (analytics), Skorz (grading/scan), Pedalion (assignments/worksheets); match shared Language + Color Buttons spec.
+CHANGE-NOTE 2026-12-11
+CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; shared fixed top-right Language + Color buttons; 8 Class Glasses color themes + dark/light; Settings import-safety move; readable CHANGE-NOTE + PASMS-HANDOFF; canonical PASMS-first hierarchy PASMS → Pedalion → Skorz → Class Glasses documented; no runtime + scoring change.
+CURRENT-GOAL: Polish PASMS matching + scoring + matching output; PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `version`, matching `key_version`, matching `external_ref_id`, matching output + matching + matching output; Pedalion second; Skorz third; ClassGlasses fourth. Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components. Match shared Language + Color Buttons spec.
 OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
 PEDALION-ATTENTION: Analytics/Pedalion worksheet integration not built; if Pedalion output changes, preserve shared worksheet_id, answer_key, question_results, no secrets, PASMS gradeFromPercent authority. Do not reuse Pedalion palette as required PASMS branding without approval.
 VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop launcher smoke.

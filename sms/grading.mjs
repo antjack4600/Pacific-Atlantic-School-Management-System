@@ -1,4 +1,12 @@
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Document canonical PASMS-first ecosystem hierarchy + matching + scoring authority; no grading logic changed.
+// CURRENT-GOAL: Keep PASMS `gradeFromPercent`, matching `worksheets`, matching output + scoring + matching `version`, `key_version`, `external_ref_id`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching rendered + printed + key + sheet + QR + per-page + per-question output aligned across Pedalion + Skorz + ClassGlasses.
+// OTHER-APPS: Pedalion supplies assignments + matching output; Skorz supplies scans + matching + scores; ClassGlasses aggregates matching + scoring; no other app replaces PASMS.
+// PEDALION-ATTENTION: Pedalion output must match PASMS contracts; no Pedalion repo edit.
+// VERIFY: npm test; node --test tests/ecosystem-hierarchy.test.mjs tests/*.test.mjs; npm run dist; SMOKE=1.
+//
 // American grading authority for the School Management System.
+// PASMS is first + focus point + matching + scoring + grading authority; PASMS → Pedalion → Skorz → Class Glasses.
 // Single source of truth for letter grades: fail <70; C 70–79; B 80–89; A 90–100.
 // No grade path may bypass these functions.
 
