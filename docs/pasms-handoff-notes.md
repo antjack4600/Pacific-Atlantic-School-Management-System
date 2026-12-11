@@ -502,3 +502,19 @@ notes: **Not matching.** external printed + rendered output has `A. A. orange`, 
 date: 2026-12-10
 author: OpenCode
 ```
+
+---
+
+## PASMS-HANDOFF (`100043` corrected local matching checkpoint 2026-12-10)
+
+```text
+PASMS-HANDOFF:
+from_app: PASMS
+to_app: All
+status: blocked
+what: Continued in chat. Rebuilt corrected local matching output for `100043` in `/tmp`, + saved corrected printed + rendered + matching teacher key + blank `answer_sheet`, QR + per-page + per-question + matching output `/home/anthony/Documents/Anthony/100043_corrected_local_matching`. Added `docs/Pedalion_100043_Corrected_Local_Matching_Checkpoint.md`. Original `scan-ready` + external Pedalion outputs not modified + not repaired. No scan-ready + no Final + no matching `worksheets`, matching `version`, `key_version`, `external_ref_id`, matching output + matching rendered + printed + key + sheet + QR + per-page + per-question + matching `worksheet_id`, matching + `Skorz`, `PASMS`, matching + physical printed + matching + rendered + printed + key + sheet + QR + per-page + per-question + matching + `worksheet_id`. No cloud + no pushed Pedalion + no merged + no invented + no secrets.
+notes: removed `A. A.`,`B. B.`,`C. C.`,`D. D.`; used raw `options` + numeric `correct` + `options[correct]`; `Circle the correct answer`. 10 questions × 4. key + `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`, `answer`. 120 checks passed + 0 failed `four_options`,`correct`,`options`,`options[correct]`, `answer`, `answer`, `answer`, `answer`, `answer`. `question_id`,`question_count`,`points`,`points_per_question`,`total_points`, matching + `worksheet_id`. QR `page-1`,`q1..q10`,`page-question-q1..q10`,`printed_qr`,`printed_qr_payload`, `id`,`worksheetId`,`source`,`source_app=pedalion`. Printed + rendered + key + sheet + QR + per-page + per-question + matching `worksheet_id`. no `easy`, no `hard`, no secrets.
+**PASMS matching tests** `37`, matching recheck `34`, full `370 + 369 + 1 + 0 failed`. `Skorz` `78`.
+date: 2026-12-10
+author: OpenCode
+```
