@@ -1,8 +1,23 @@
-# PASMS Handoff Notes (Ecosystem Sync)
+# PASMS Handoff Notes
 
-Date: 2026-12-07
+## Ecosystem hierarchy (owner-confirmed, 2026-12-11)
+1. **PASMS** = main app/focus point (this repo).
+2. **Pedalion** = second most important app.
+3. **Skorz** = standalone component of PASMS.
+4. **Class Glasses** = standalone component of PASMS.
 
-This file coordinates PASMS, Class Glasses, Pedalion, and Skorz. No AI-to-AI communication; use `PASMS-HANDOFF:` comments/notes in code and docs.
+All apps must integrate with each other but remain functional as standalone products. Any non-PASMS app must reference PASMS when making changes. PASMS owns system-of-record contracts unless explicitly approved otherwise.
+ (Ecosystem Sync)
+
+Date: 2026-12-07 (hierarchy clarified 2026-12-11)
+
+This file coordinates **PASMS (main)**, Pedalion, Skorz, and Class Glasses. No AI-to-AI communication; use `PASMS-HANDOFF:` comments/notes in code and docs.
+
+## Hierarchy (authoritative)
+**PASMS → Pedalion → Skorz → Class Glasses.**
+- **PASMS** is the **MAIN app** and focus point of the ecosystem (system of record). 
+- **Pedalion** is #2 (second most important), **Skorz** #3, **Class Glasses** #4 — all standalone components of PASMS.
+- All non-PASMS apps must **reference PASMS when making any changes**. All four apps must be integrated with each other but still functional as standalone products. One PASMS account/identity across all apps.
 
 ## Accepted external record collections (Firestore)
 
