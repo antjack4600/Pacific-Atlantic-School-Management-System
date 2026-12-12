@@ -250,14 +250,15 @@ $('finishBtn').addEventListener('click', () => {
   $('finishPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-function buildPayload() {
+function buildPayload({ includePassword = false } = {}) {
   const username = makeSchoolUsername(state.school.name, state.school.city);
   return {
     request_type: 'school_enrollment',
     prepared_at: new Date().toISOString(),
     method: state.method === 'spreadsheets' ? 'spreadsheets' : 'manual',
     school: { name: state.school.name, city: state.school.city, school_id: slug(`${state.school.name} ${state.school.city}`), username },
-    account: { username, password_set: true }, // the password itself is never exported
+    // The password is sent only to the trusted backend on submit; it is never downloaded.
+    account: { username, password_set: true, ...(includePassword ? { password: $('password').value } : {}) },
     teachers: state.teachers.map((t, i) => ({ name: t.name, subject_hint: t.subject_hint, generated_username: generatedUsernames(state.teachers)[i] })),
     classes: state.classes.map((c) => ({ class_id: c.class_id, name: c.name, grade_level: c.grade_level, homeroom_teacher: c.homeroom_teacher, student_ids: c.student_ids || [] })),
     students: state.students.map((s, i) => ({ name: s.name, class_id: s.class_id, generated_username: generatedUsernames(state.students)[i] })),
@@ -266,18 +267,31 @@ function buildPayload() {
 }
 
 $('requestBtn').addEventListener('click', async () => {
-  const payload = buildPayload();
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const downloadPayload = buildPayload();
+  const blob = new Blob([JSON.stringify(downloadPayload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const a = cell('a', { href: url, download: `${payload.account.username || 'school'}-enrollment-request.json`, class: 'btn', text: 'Download enrollment request' });
-  const summary = cell('p', { class: 'msg-ok', text: `Request ready: ${payload.students.length} students, ${payload.teachers.length} teachers, ${payload.classes.length} classes. The school password is not included.` });
+  const a = cell('a', { href: url, download: `${downloadPayload.account.username || 'school'}-enrollment-request.json`, class: 'btn', text: 'Download enrollment request' });
+  const summary = cell('p', { class: 'msg-ok', text: `Request ready: ${downloadPayload.students.length} students, ${downloadPayload.teachers.length} teachers, ${downloadPayload.classes.length} classes. The school password is not included.` });
   $('requestOut').replaceChildren(summary, a);
-  if (window.PASMS_ENROLL_ENDPOINT) {
-    try {
-      const res = await fetch(window.PASMS_ENROLL_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
-      $('requestOut').append(cell('p', { class: res.ok ? 'msg-ok' : 'msg-err', text: res.ok ? 'Submitted to the trusted backend.' : `Backend rejected the request (HTTP ${res.status}).` }));
-    } catch (e) {
-      $('requestOut').append(cell('p', { class: 'msg-err', text: `Could not reach the backend: ${String(e?.message || e)}` }));
+  if (!window.PASMS_ENROLL_ENDPOINT) return;
+  try {
+    const res = await fetch(window.PASMS_ENROLL_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(buildPayload({ includePassword: true })) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      $('requestOut').append(cell('p', { class: 'msg-err', text: `Backend rejected the request (HTTP ${res.status}${body.error ? ': ' + body.error : ''}).` }));
+      return;
     }
+    $('requestOut').append(cell('p', { class: 'msg-ok', text: `Enrolled ${body.school_username || ''}: ${body.counts?.students ?? 0} students, ${body.counts?.teachers ?? 0} teachers, ${body.counts?.classes ?? 0} classes.` }));
+    if (Array.isArray(body.credentials) && body.credentials.length) {
+      $('requestOut').append(cell('p', { class: 'msg-err', text: 'Save these one-time usernames and passwords now. They are shown only once.' }));
+      const table = cell('table', { class: 'review' });
+      table.append(cell('thead', {}, [cell('tr', {}, [cell('th', { text: 'Person' }), cell('th', { text: 'Role' }), cell('th', { text: 'Username' }), cell('th', { text: 'One-time password' })])]));
+      const tbody = cell('tbody');
+      for (const c of body.credentials) tbody.append(cell('tr', {}, [cell('td', { text: c.name || '' }), cell('td', { text: c.kind }), cell('td', { text: c.username }), cell('td', { text: c.password })]));
+      table.append(tbody);
+      $('requestOut').append(table);
+    }
+  } catch (e) {
+    $('requestOut').append(cell('p', { class: 'msg-err', text: `Could not reach the backend: ${String(e?.message || e)}` }));
   }
 });

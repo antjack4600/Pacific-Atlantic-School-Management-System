@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import * as nodeCrypto from 'node:crypto';
+import { createEnrollmentHandler } from '../app/enrollment-http.mjs';
+import { enrollSchool, createMemoryStore } from '../app/school-enrollment-service.mjs';
+import { configureCrypto } from '../app/school-accounts.mjs';
+
+configureCrypto(nodeCrypto);
+
+const payload = () => ({
+  request_type: 'school_enrollment',
+  school: { name: 'Stardom', city: 'Yangon' },
+  account: { password: 'GoodPassw0rd!' },
+  teachers: [{ name: 'Thuzar', subject_hint: 'Math' }],
+  classes: [{ name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Thuzar' }],
+  students: [{ name: 'Aung Min', class_id: 'grade-1-kangaroo' }],
+});
+
+async function withServer(fn) {
+  const store = createMemoryStore();
+  let n = 0;
+  const service = (p) => enrollSchool(p, { store, rng: () => 0.42, makeUid: () => `uid-${++n}` });
+  const server = http.createServer(createEnrollmentHandler({ service, corsOrigin: 'http://127.0.0.1:8123' }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try { return await fn(base, store); } finally { await new Promise((r) => server.close(r)); }
+}
+
+const post = (base, body, path = '/v1/schools/enroll') => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+
+test('POST /v1/schools/enroll returns 201 with the enrollment result and one-time credentials', async () => {
+  await withServer(async (base, store) => {
+    const res = await post(base, payload());
+    assert.equal(res.status, 201);
+    assert.equal(res.headers.get('access-control-allow-origin'), 'http://127.0.0.1:8123');
+    const body = await res.json();
+    assert.equal(body.status, 'enrolled');
+    assert.equal(body.school_username, 'StardomYangon');
+    assert.ok(Array.isArray(body.credentials) && body.credentials.length === 2);
+    assert.ok(!JSON.stringify(body).includes('GoodPassw0rd!'), 'the school password is never echoed');
+    assert.equal((await store.findUserByUsername('StardomYangon'))?.account_kind, 'school');
+  });
+});
+
+test('invalid JSON and invalid payloads are 400', async () => {
+  await withServer(async (base) => {
+    assert.equal((await post(base, '{not json')).status, 400);
+    const bad = payload(); bad.school.name = '';
+    assert.equal((await post(base, bad)).status, 400);
+  });
+});
+
+test('duplicate school is 409', async () => {
+  await withServer(async (base) => {
+    assert.equal((await post(base, payload())).status, 201);
+    assert.equal((await post(base, payload())).status, 409);
+  });
+});
+
+test('wrong method is 405, unknown route is 404, preflight is 204 with CORS', async () => {
+  await withServer(async (base) => {
+    assert.equal((await fetch(base + '/v1/schools/enroll')).status, 405);
+    assert.equal((await post(base, payload(), '/nope')).status, 404);
+    const pre = await fetch(base + '/v1/schools/enroll', { method: 'OPTIONS', headers: { origin: 'http://127.0.0.1:8123' } });
+    assert.equal(pre.status, 204);
+    assert.equal(pre.headers.get('access-control-allow-origin'), 'http://127.0.0.1:8123');
+    assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
+  });
+});
+
+test('oversized bodies are rejected with 413', async () => {
+  await withServer(async (base) => {
+    const big = JSON.stringify({ ...payload(), pad: 'x'.repeat(2000) });
+    const server = http.createServer(createEnrollmentHandler({ service: () => ({ status: 'enrolled' }), maxBodyBytes: 500 }));
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/v1/schools/enroll`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: big });
+      assert.equal(res.status, 413);
+    } finally { await new Promise((r) => server.close(r)); }
+  });
+});
