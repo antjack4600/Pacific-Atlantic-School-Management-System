@@ -5,7 +5,19 @@
 // students, teachers, subjects. Pure parsing + inference: no writes anywhere.
 // Callers show the review model for correction before any import.
 
-import ExcelJS from 'exceljs';
+// Workbook library is injected (`configureWorkbookLibrary`) so this module runs
+// unchanged in Node (exceljs package) and in the browser (exceljs.min.js bundle).
+let WorkbookImpl = null;
+
+export function configureWorkbookLibrary(lib) {
+  if (!lib || typeof lib.Workbook !== 'function') throw new Error('invalid-argument: an ExcelJS-compatible workbook library is required');
+  WorkbookImpl = lib;
+}
+
+function createWorkbook() {
+  if (!WorkbookImpl) throw new Error('workbook library not configured');
+  return new WorkbookImpl.Workbook();
+}
 
 const text = (v) => {
   if (v == null) return '';
@@ -37,7 +49,7 @@ export function parseStudentNameFromFilename(filename) {
 
 /** Grading System workbook -> school name + per-subject assessment rows. */
 export async function parseGradebookWorkbook(buffer, { filename = '' } = {}) {
-  const wb = new ExcelJS.Workbook();
+  const wb = createWorkbook();
   await wb.xlsx.load(buffer);
   let school_name = '';
   const subjects = {};
@@ -70,7 +82,7 @@ export async function parseGradebookWorkbook(buffer, { filename = '' } = {}) {
 
 /** Progress Report workbook -> identity, homeroom teacher, year and attendance summary. */
 export async function parseProgressReportWorkbook(buffer) {
-  const wb = new ExcelJS.Workbook();
+  const wb = createWorkbook();
   await wb.xlsx.load(buffer);
   const out = { student_name: '', grade: '', homeroom_teacher: '', school_year: '', attendance: {} };
   const labels = {
@@ -129,13 +141,14 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
   let school_name = '';
 
   const classFor = (grade, section) => {
-    const name = [grade, section].filter(Boolean).join(' ');
+    const name = [grade, section].filter(Boolean).join(' ') || 'Unassigned';
     const class_id = slug(name);
     if (!classMap.has(class_id)) classMap.set(class_id, { class_id, name, grade_level: grade, section, homeroom_teacher: '', student_ids: [] });
     return classMap.get(class_id);
   };
   const gradeFromPath = (p) => {
     const parts = String(p).split('/');
+    if (parts.length < 2) return { grade: '', section: '' };
     const grade = parts[0] || '';
     const section = parts.length >= 4 ? parts[1] : '';
     return { grade, section };

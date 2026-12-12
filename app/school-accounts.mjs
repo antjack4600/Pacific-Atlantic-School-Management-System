@@ -5,7 +5,21 @@
 // once to the caller and only a salted hash is stored on the account record.
 // No secrets in records, no plaintext passwords.
 
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+// Crypto is injected (`configureCrypto`) so this module runs unchanged in Node
+// (node:crypto) and in the browser (Web Crypto adapter). No bare node imports.
+let CryptoImpl = null;
+
+export function configureCrypto(impl) {
+  const ok = impl && typeof impl.randomBytes === 'function' && typeof impl.randomUUID === 'function'
+    && typeof impl.scryptSync === 'function' && typeof impl.timingSafeEqual === 'function';
+  if (!ok) throw new Error('invalid-argument: a node:crypto-compatible implementation is required');
+  CryptoImpl = impl;
+}
+
+function cryptoImpl() {
+  if (!CryptoImpl) throw new Error('crypto not configured');
+  return CryptoImpl;
+}
 
 export const ECOSYSTEM_APPS = ['pasms', 'pedalion', 'skorz', 'class-glasses'];
 export const SCHOOL_ACCOUNT_KIND = 'school';
@@ -77,9 +91,9 @@ export function validatePassword(password) {
 }
 
 /** Salted scrypt hash. Returns only hash + salt; the plain password is never stored. */
-export function hashPassword(password, salt = randomBytes(16).toString('hex')) {
+export function hashPassword(password, salt = cryptoImpl().randomBytes(16).toString('hex')) {
   const password_salt = String(salt);
-  const password_hash = scryptSync(String(password), password_salt, 32).toString('hex');
+  const password_hash = cryptoImpl().scryptSync(String(password), password_salt, 32).toString('hex');
   return { password_hash, password_salt };
 }
 
@@ -87,9 +101,9 @@ export function verifyPassword(record, password) {
   const hash = record?.password_hash;
   const salt = record?.password_salt;
   if (typeof hash !== 'string' || typeof salt !== 'string') return false;
-  const candidate = scryptSync(String(password), salt, 32);
+  const candidate = cryptoImpl().scryptSync(String(password), salt, 32);
   const expected = Buffer.from(hash, 'hex');
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  return candidate.length === expected.length && cryptoImpl().timingSafeEqual(candidate, expected);
 }
 
 /** School account record: identity only, never a password. */
@@ -129,7 +143,7 @@ export const SCHOOL_PEOPLE_ROLES = ['teacher', 'student', 'parent'];
  * returned ONCE in `credentials`; only salted hashes are stored in `accounts`.
  * Every account is linked to the school account and covers the whole ecosystem.
  */
-export function provisionPersonAccounts({ actor, people = [], existingUsernames = [], rng = Math.random, makeUid = randomUUID, now = () => new Date() } = {}) {
+export function provisionPersonAccounts({ actor, people = [], existingUsernames = [], rng = Math.random, makeUid = null, now = () => new Date() } = {}) {
   if (!canManageUsers(actor)) throw new Error('permission-denied: school account required');
   const rows = Array.isArray(people) ? people : [];
   for (const person of rows) {
@@ -147,7 +161,7 @@ export function provisionPersonAccounts({ actor, people = [], existingUsernames 
       taken.add(username);
       const password = makeGeneratedPassword(rng);
       const { password_hash, password_salt } = hashPassword(password);
-      const user_id = makeUid();
+      const user_id = makeUid ? makeUid() : cryptoImpl().randomUUID();
       accounts.push({
         user_id,
         account_kind: PERSON_ACCOUNT_KIND,

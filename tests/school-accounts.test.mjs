@@ -11,7 +11,12 @@ import {
   makeSchoolAccount,
   canManageUsers,
   provisionPersonAccounts,
+  configureCrypto,
 } from '../app/school-accounts.mjs';
+import * as nodeCrypto from 'node:crypto';
+
+// The module runs in Node and in the browser: crypto is injected, never imported.
+configureCrypto(nodeCrypto);
 
 // ---- seam: makeSchoolUsername / validateSchoolUsername ----
 
@@ -198,4 +203,9 @@ test('invalid people are reported as errors, not silently dropped', () => {
   assert.equal(out.accounts.length, 1);
   assert.equal(out.errors.length, 2);
   assert.match(out.errors[0].error, /first name/i);
+});
+
+test('crypto injection rejects incompatible implementations', () => {
+  assert.throws(() => configureCrypto({}), /crypto/i);
+  assert.throws(() => configureCrypto(null), /crypto/i);
 });

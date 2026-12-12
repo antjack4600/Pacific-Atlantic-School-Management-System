@@ -8,7 +8,11 @@ import {
   parseTeacherFolderName,
   collectSchoolEnrollment,
   assignStudentIds,
+  configureWorkbookLibrary,
 } from '../app/school-enrollment-import.mjs';
+
+// The importer runs in Node and in the browser: the workbook library is injected.
+configureWorkbookLibrary(ExcelJS);
 
 const SCHOOL = 'Stardom School of Yangon';
 
@@ -41,7 +45,7 @@ async function progressBuffer() {
   ws.addRow([null, '', null, 'Attendance', 'Attendance']);
   ws.addRow(['Student Name', 'Aung Min', 'Semester', 'Term-1', 'Term-2', 'Term-3']);
   ws.addRow(['Grade', 'Grade 1', 'Total Days', '70', '-', '-']);
-  ws.addRow(['Homeroom Teacher', 'Tr. Mya', 'Days Absent', '2', '-', '-']);
+  ws.addRow(['Homeroom Teacher', 'Tr. Thuzar', 'Days Absent', '2', '-', '-']);
   ws.addRow(['School Year - Semester', '2026-2027', 'Days Tardy', '1', '-', '-']);
   ws.addRow([null, null, 'Days Leaves', '0', '-', '-']);
   return Buffer.from(await wb.xlsx.writeBuffer());
@@ -51,9 +55,9 @@ async function progressBuffer() {
 
 test('student identity comes from the filename, splitting nicknames', () => {
   assert.deepEqual(parseStudentNameFromFilename('Aung Min.xlsx'), { full_name: 'Aung Min', nickname: '' });
-  assert.deepEqual(parseStudentNameFromFilename('Aye Chan @ Sunny.xlsx'), { full_name: 'Aye Chan', nickname: 'Sunny' });
-  assert.deepEqual(parseStudentNameFromFilename('May Thu @ Lily.xlsx'), { full_name: 'May Thu', nickname: 'Lily' });
-  assert.deepEqual(parseStudentNameFromFilename(' Htet Aung .xlsx'), { full_name: 'Htet Aung', nickname: '' });
+  assert.deepEqual(parseStudentNameFromFilename('Akkayar Khit Oo @ Google.xlsx'), { full_name: 'Akkayar Khit Oo', nickname: 'Google' });
+  assert.deepEqual(parseStudentNameFromFilename('Jules Grace Lin @ Lia.xlsx'), { full_name: 'Jules Grace Lin', nickname: 'Lia' });
+  assert.deepEqual(parseStudentNameFromFilename(' Wai Lin Tun .xlsx'), { full_name: 'Wai Lin Tun', nickname: '' });
 });
 
 // ---- seam: parseGradebookWorkbook ----
@@ -78,7 +82,7 @@ test('progress report: student name, grade, homeroom teacher, year and attendanc
   const out = await parseProgressReportWorkbook(buf);
   assert.equal(out.student_name, 'Aung Min');
   assert.equal(out.grade, 'Grade 1');
-  assert.equal(out.homeroom_teacher, 'Tr. Mya');
+  assert.equal(out.homeroom_teacher, 'Tr. Thuzar');
   assert.equal(out.school_year, '2026-2027');
   assert.deepEqual(out.attendance, { total_days: '70', days_absent: '2', days_tardy: '1', days_leaves: '0' });
 });
@@ -102,11 +106,11 @@ test('collectSchoolEnrollment infers school, classes, students, teachers and tot
   const out = await collectSchoolEnrollment({
     gradebookFiles: [
       { path: 'Grade 1/Kangaroo/Grading System/Aung Min.xlsx', buffer: gb },
-      { path: 'Grade 1/Kangaroo/Grading System/Zin Ko.xlsx', buffer: gb },
-      { path: 'KG/Panda/Grading System/Thiri Win.xlsx', buffer: gb },
+      { path: 'Grade 1/Kangaroo/Grading System/Shine Htal War.xlsx', buffer: gb },
+      { path: 'KG/Panda/Grading System/Amara Nyein Myat.xlsx', buffer: gb },
     ],
     progressFiles: [{ path: 'Grade 1/Kangaroo/Progress Report/Aung Min.xlsx', buffer: pr }],
-    teacherFolderNames: ['Tr. Mya(G1- Math)', 'Tr. Alice (Chinese)', 'Tr. Kyaw(Former Tr)'],
+    teacherFolderNames: ['Tr. Thuzar(G1- Math)', 'Tr. Alice (Chinese)', 'Tr. Kyaw(Former Tr)'],
   });
   assert.equal(out.school.name, SCHOOL);
   assert.equal(out.totals.students, 3);
@@ -114,18 +118,18 @@ test('collectSchoolEnrollment infers school, classes, students, teachers and tot
   const g1 = out.classes.find((c) => c.name === 'Grade 1 Kangaroo');
   assert.ok(g1);
   assert.equal(g1.student_ids.length, 2);
-  assert.equal(g1.homeroom_teacher, 'Mya');
+  assert.equal(g1.homeroom_teacher, 'Thuzar');
   const kg = out.classes.find((c) => c.name === 'KG Panda');
   assert.ok(kg);
   const student = out.students.find((s) => s.name === 'Aung Min');
   assert.equal(student.grade, 'Grade 1');
   assert.equal(student.section, 'Kangaroo');
-  const thuzar = out.teachers.find((t) => t.name === 'Mya');
+  const thuzar = out.teachers.find((t) => t.name === 'Thuzar');
   assert.equal(thuzar.subject_hint, 'Math');
   assert.ok(out.subjects.includes('ELA'));
   const former = out.teachers.find((t) => t.name === 'Kyaw');
   assert.equal(former.former, true);
-  assert.equal(out.teachers.filter((t) => t.name === 'Mya').length, 1, 'duplicate teacher merged');
+  assert.equal(out.teachers.filter((t) => t.name === 'Thuzar').length, 1, 'duplicate teacher merged');
 });
 
 // ---- seam: assignStudentIds ----
@@ -146,4 +150,16 @@ test('teacher folder names: school-year markers are not subjects; duplicates fla
   assert.equal(hnin.length, 1);
   assert.deepEqual(hnin[0].subject_hints.sort(), ['Math', 'Social Studies']);
   assert.ok(out.issues.some((i) => i.type === 'teacher_duplicate_name' && i.name === 'Hnin'));
+});
+
+test('workbook library injection rejects incompatible libraries', () => {
+  assert.throws(() => configureWorkbookLibrary({}), /workbook/i);
+  assert.throws(() => configureWorkbookLibrary(null), /workbook/i);
+});
+
+test('flat files without folder structure are unassigned, not named after the file', async () => {
+  const out = await collectSchoolEnrollment({ gradebookFiles: [{ path: 'Aung Min.xlsx', buffer: await gradebookBuffer() }] });
+  assert.equal(out.students[0].grade, '');
+  assert.equal(out.classes.length, 1);
+  assert.equal(out.classes[0].name, 'Unassigned');
 });
