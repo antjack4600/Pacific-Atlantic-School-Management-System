@@ -27,3 +27,11 @@ _Avoid_: Grading authority, matching `worksheets` source-of-truth.
 **Standalone component**:
 An app usable without PASMS while preserving PASMS-compatible contracts when linked; PASMS is optional for standalone use but first when integrated.
 _Avoid_: Requiring PASMS always, removing local-first.
+
+**School account**:
+The `admin` account that represents one school (`account_kind: 'school'`, `school_id`, username = school name + city, e.g. `StardomYangon`). It is the only school-side account allowed to enroll or remove users, and every other school account is linked to it.
+_Avoid_: Platform admin, teacher account, per-person admin.
+
+**Generated account**:
+A teacher/student/parent account provisioned by a school account with a generated username (`FirstName` + `DDMMYYYY`, random digits on collision) and a one-time password. Only a salted hash is stored; the plain password is shown once. It works across PASMS, Pedalion, Skorz and Class Glasses.
+_Avoid_: Plaintext passwords, per-app separate accounts, unlinked accounts.
