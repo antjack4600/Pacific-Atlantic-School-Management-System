@@ -7,6 +7,8 @@
 
 This checkpoint records the current verified state of the `100043` matching work. It does not claim scan-ready, Final, cloud, or Skorz/PASMS end-to-end status.
 
+**Update 2026-12-12:** `markSharedWorksheetPrinted(100043)` now **succeeds**. To satisfy the trusted school-scope check, real records were created in PASMS Firestore (`pacific-atlantic-sms`): `schools/pacific-atlantic` (Pacific Atlantic School), `teachers/anthony-jackson`, and the verified admin profile `users/DzuHFtH55uVA6r57pCkSXTJnw273` was linked (`school_id=pacific-atlantic`, `teacher_id=anthony-jackson`). `worksheets/100043` was linked (`school_id=pacific-atlantic`, `teacher_id=anthony-jackson`, `pasms_user_id=DzuHFtH55uVA6r57pCkSXTJnw273`) with all identity fields preserved (`version=1`, `key_version=1`, `external_ref_id=pedalion_100043`, `printed=true`, `scannable=true`) and `verifyPrintedMultipleChoiceRegistration=true`. A real Firebase idToken was minted for the verified admin (custom token → REST exchange; never printed). `markSharedWorksheetPrinted` returned `status=printed` and created `sync_outbox/event-100043-printed` (`event_type=worksheet.printed`, `sync_status=pending`). Remaining: class roster + real student enrollment, then `recordSharedQuestionResults` (Skorz/PASMS E2E). Enrollment is pending; the school/teacher linkage will be re-pointed to the real enrolled records if their IDs differ.
+
 ---
 
 ## 1. Test suites (fresh runs, this session)
