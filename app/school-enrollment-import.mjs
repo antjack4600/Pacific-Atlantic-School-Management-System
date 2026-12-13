@@ -155,7 +155,10 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
     return { grade, section };
   };
 
+  const isTemplate = (path) => /template/i.test(String(path).split('/').pop() || '');
+
   for (const file of gradebookFiles) {
+    if (isTemplate(file.path)) continue; // template workbooks are not students
     const parsed = await parseGradebookWorkbook(file.buffer, { filename: String(file.path).split('/').pop() });
     if (!school_name && parsed.school_name) school_name = parsed.school_name;
     for (const s of Object.keys(parsed.subjects)) {
@@ -186,6 +189,7 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
   for (const folder of teacherFolderNames) addTeacher(parseTeacherFolderName(folder));
 
   for (const file of progressFiles) {
+    if (isTemplate(file.path)) continue; // template workbooks are not students
     const parsed = await parseProgressReportWorkbook(file.buffer);
     if (!school_name && parsed.grade) { /* school name only comes from gradebooks */ }
     const { grade, section } = gradeFromPath(file.path);

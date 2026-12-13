@@ -233,3 +233,12 @@ test('progress matching ignores case differences in names', async () => {
   assert.equal(out.students[0].homeroom_teacher, 'Tr. Thuzar');
   assert.equal(out.issues.filter((i) => i.type === 'progress_without_gradebook').length, 0);
 });
+
+test('template workbooks are skipped, not enrolled as students', async () => {
+  const out = await collectSchoolEnrollment({
+    gradebookFiles: [{ path: 'Grade 7 ( Oracle )/Grading System/Grading System Template.xlsx', buffer: await gradebookBuffer() }],
+    progressFiles: [{ path: 'Grade 7 ( Oracle )/Progress Report/Progress Report Template.xlsx', buffer: await progressBuffer() }],
+  });
+  assert.equal(out.totals.students, 0);
+  assert.equal(out.issues.filter((i) => i.type === 'progress_without_gradebook').length, 0);
+});
