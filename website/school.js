@@ -37,6 +37,20 @@ const gradeMsg = (text, ok = false) => {
   node.classList.toggle('msg-err', Boolean(text) && !ok);
 };
 
+const attMsg = (text, ok = false) => {
+  const node = $('attMsg');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+async function loadAttendance() {
+  const res = await fetch(`${API}/v1/attendance`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return;
+  const { attendance } = await res.json();
+  $('dashAttendance').replaceChildren(...attendance.map((a) => row([a.date, a.student_id, a.class_id, a.status])));
+}
+
 async function loadGrades() {
   const res = await fetch(`${API}/v1/gradebook`, { headers: { authorization: `Bearer ${token}` } });
   if (!res.ok) return;
@@ -82,6 +96,9 @@ function render(summary) {
   }));
   const classSelect = $('newStudentClass');
   classSelect.replaceChildren(...summary.classes.map((c) => { const o = document.createElement('option'); o.value = c.class_id; o.textContent = c.name; return o; }));
+  $('attClass').replaceChildren(...summary.classes.map((c) => { const o = document.createElement('option'); o.value = c.class_id; o.textContent = c.name; return o; }));
+  $('attStudent').replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
+  if (!$('attDate').value) $('attDate').value = new Date().toISOString().slice(0, 10);
   const gradeStudent = $('gradeStudent');
   gradeStudent.replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
   const target = $('credTarget');
@@ -106,7 +123,7 @@ async function load() {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
-    await loadGrades();
+    await Promise.all([loadGrades(), loadAttendance()]);
   } catch (e) {
     $('notSignedIn').hidden = false;
     $('notSignedIn').querySelector('p').textContent = `Could not load your school: ${String(e?.message || e)}`;
@@ -153,6 +170,18 @@ $('addClassForm').addEventListener('submit', async (e) => {
     $('newClassName').value = ''; $('newClassGrade').value = '';
     await load();
   } catch (err) { rosterMsg(`Could not add class: ${String(err?.message || err)}`); }
+});
+
+$('attendanceForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const out = await api('/v1/attendance', {
+      class_id: $('attClass').value, student_id: $('attStudent').value,
+      status: $('attStatus').value, date: $('attDate').value,
+    });
+    attMsg(out.status === 'conflict' ? `Not changed: ${out.existing_status} already marked (requested ${out.requested_status}).` : out.status === 'duplicate' ? 'Already marked today (duplicate).' : 'Attendance marked.', out.status === 'created');
+    await loadAttendance();
+  } catch (err) { attMsg(`Could not mark attendance: ${String(err?.message || err)}`); }
 });
 
 $('gradeForm').addEventListener('submit', async (e) => {

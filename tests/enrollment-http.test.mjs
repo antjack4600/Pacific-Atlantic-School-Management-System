@@ -226,3 +226,20 @@ test('gradebook endpoints: staff record/list grades; student sees own; student c
     assert.equal((await authPost(base, '/v1/gradebook/grades', `uid:${student.user_id}`, { student_id: student.student_id, subject_id: 'math', score_percent: 90 })).status, 403);
   });
 });
+
+test('attendance endpoints: staff marks/lists; student sees own; student cannot mark; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    const token = `uid:${school.user_id}`;
+    assert.equal((await authGet(base, '/v1/attendance')).status, 401);
+    const mark = await authPost(base, '/v1/attendance', token, { class_id: 'grade-1-kangaroo', student_id: student.student_id, status: 'present', date: '2026-12-13' });
+    assert.equal(mark.status, 201);
+    const list = await authGet(base, '/v1/attendance', token);
+    assert.equal((await list.json()).attendance.length, 1);
+    const own = await authGet(base, '/v1/attendance', `uid:${student.user_id}`);
+    assert.equal((await own.json()).attendance.length, 1);
+    assert.equal((await authPost(base, '/v1/attendance', `uid:${student.user_id}`, { class_id: 'grade-1-kangaroo', student_id: student.student_id, status: 'present', date: '2026-12-13' })).status, 403);
+  });
+});
