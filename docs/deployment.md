@@ -15,6 +15,27 @@ firebase deploy --only hosting      # production (needs `firebase login`)
 Hosting public directory. Any static host works too (Netlify, when credits are
 available) as long as the `dist/` tree is served from its root.
 
+### GitHub Pages (alternative, reachable from restricted networks)
+
+```bash
+scripts/deploy-pages.sh      # builds dist and force-pushes to antjack4600/pasms-website (public output repo)
+```
+
+The site is served at `https://antjack4600.github.io/pasms-website/website/`.
+Set `PAGES_REPO` to use another output repo. Note: Firebase Hosting can be
+blocked on some networks; GitHub Pages was verified reachable.
+
+### Exposing the local API for a demo
+
+```bash
+node app/enrollment-server.mjs --port 8787 --data enrollment-local.json &
+ssh -R 80:localhost:8787 nokey@localhost.run     # prints a public https URL
+PASMS_ENROLL_ENDPOINT=https://<assigned>.lhr.life/v1/schools/enroll scripts/deploy-pages.sh
+```
+
+The tunnel URL is temporary: when the SSH tunnel stops, the deployed page's
+endpoint stops working. Use a hosted API for anything long-lived.
+
 ## Enrollment API
 
 Local:

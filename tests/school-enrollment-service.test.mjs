@@ -147,3 +147,18 @@ test('a parent for an unknown student is rejected', async () => {
   const bad = { ...payload(), parents: [{ name: 'X', student_id: 'STU-9999' }] };
   await assert.rejects(enrollSchool(bad, { store: createMemoryStore() }), (e) => e.code === 'invalid-argument');
 });
+
+test('a second school gets fresh student ids (no reuse) and parent links follow the final id', async () => {
+  const store = createMemoryStore();
+  const nextUid = seq();
+  const first = await enrollSchool(payload(), { store, rng: () => 0.42, makeUid: nextUid });
+  const second = await enrollSchool({
+    ...payload(), school: { name: 'Other', city: 'Yangon' },
+    parents: [{ name: 'P One', student_id: 'STU-0001' }],
+  }, { store, rng: () => 0.42, makeUid: nextUid });
+  const ids = [...first.records.students, ...second.records.students].map((s) => s.student_id);
+  assert.equal(new Set(ids).size, ids.length, 'student ids unique across schools');
+  assert.equal(first.records.students[0].student_id, 'STU-0001');
+  assert.notEqual(second.records.students[0].student_id, 'STU-0001');
+  assert.equal(second.records.parents[0].student_id, second.records.students[0].student_id);
+});

@@ -136,8 +136,8 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     return [n, String(src?.subject_hint ?? '').trim()];
   }));
 
-  const withIds = assignStudentIds(students, { prefix: 'STU' });
-  const studentIds = new Set(withIds.map((s) => s.student_id));
+  const provisional = assignStudentIds(students, { prefix: 'STU' }); // ids as shown in the review
+  const studentIds = new Set(provisional.map((s) => s.student_id));
   const parents = (Array.isArray(payload.parents) ? payload.parents : []).map((p, i) => {
     const pname = String(p?.name ?? '').trim();
     if (!pname) throw new EnrollmentError('invalid-argument', `parent ${i + 1} name required`);
@@ -180,8 +180,22 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     const parentAccounts = provisioned.accounts.slice(teacherNames.length + students.length);
     parentAccounts.forEach((a, i) => { a.student_id = parents[i].student_id; });
 
+    // ids are globally unique per collection and never reused across schools
+    const reservedIds = new Map(); // collection -> ids reserved in this transaction
+    const uniqueId = async (collection, base) => {
+      const set = reservedIds.get(collection) || new Set();
+      reservedIds.set(collection, set);
+      let candidate = base || 'item';
+      let n = 1;
+      while (set.has(candidate) || (await tx.get(collection, candidate))) { n += 1; candidate = `${base}-${n}`; }
+      set.add(candidate);
+      return candidate;
+    };
+
+    const teacherIds = [];
+    for (const n of teacherNames) teacherIds.push(await uniqueId('teachers', slug(n)));
     const teachers = teacherNames.map((n, i) => ({
-      teacher_id: slug(n),
+      teacher_id: teacherIds[i],
       name: n,
       subject_id: slug(teacherSubjects.get(n)) || 'general',
       school_id,
@@ -189,30 +203,41 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
       created_at,
     }));
 
+    // never reuse an existing student id across schools; keep parent links on the final id
+    const existingStudents = await tx.list('students');
+    const withIds = assignStudentIds(students, { prefix: 'STU', existing: existingStudents.map((s) => s.student_id) });
+    const finalId = new Map(provisional.map((s, i) => [s.student_id, withIds[i].student_id]));
+    parentAccounts.forEach((a, i) => { a.student_id = finalId.get(parents[i].student_id); });
+
+    const teacherIdByName = new Map(teachers.map((t) => [t.name.toLowerCase(), t.teacher_id]));
+    const classIds = [];
+    for (const c of classes) classIds.push(await uniqueId('classes', c.class_id));
+    const finalClassId = new Map(classes.map((c, i) => [c.class_id, classIds[i]]));
     const studentRecords = withIds.map((s, i) => ({
       student_id: s.student_id,
       name: s.name,
       grade_level: s.grade_level,
-      class_id: s.class_id,
+      class_id: finalClassId.get(s.class_id) || s.class_id,
       school_id,
       uid: studentAccounts[i].user_id,
       created_at,
     }));
 
-    const teacherIdByName = new Map(teachers.map((t) => [t.name.toLowerCase(), t.teacher_id]));
-    const classRecords = classes.map((c) => ({
-      class_id: c.class_id,
+    const classRecords = classes.map((c, i) => ({
+      class_id: classIds[i],
       name: c.name,
       subject_id: 'general',
       teacher_id: teacherIdByName.get(c.homeroom_teacher.toLowerCase()) || '',
       grade_level: c.grade_level,
       room: '',
       school_id,
-      student_ids: studentRecords.filter((s) => s.class_id === c.class_id).map((s) => s.student_id),
+      student_ids: studentRecords.filter((s) => s.class_id === classIds[i]).map((s) => s.student_id),
       created_at,
     }));
 
-    const parentRecords = parents.map((p, i) => ({ parent_id: slug(p.name), name: p.name, student_id: p.student_id, school_id, uid: parentAccounts[i].user_id, created_at }));
+    const parentIds = [];
+    for (const p of parents) parentIds.push(await uniqueId('parents', slug(p.name)));
+    const parentRecords = parents.map((p, i) => ({ parent_id: parentIds[i], name: p.name, student_id: finalId.get(p.student_id), school_id, uid: parentAccounts[i].user_id, created_at }));
     await tx.put('schools', school_id, { school_id, name, city, created_at });
     await tx.put('users', schoolUser.user_id, schoolUser);
     for (const account of provisioned.accounts) await tx.put('users', account.user_id, account);

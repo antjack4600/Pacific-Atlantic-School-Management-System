@@ -46,6 +46,20 @@ copyDir(path.join(ROOT, 'website'), path.join(DIST, 'website'));
 fs.mkdirSync(path.join(DIST, 'app'), { recursive: true });
 for (const name of SHARED_APP_MODULES) fs.copyFileSync(path.join(ROOT, 'app', name), path.join(DIST, 'app', name));
 
+// Optional deployment endpoint: bake it into the copied config (never a secret).
+const endpoint = process.env.PASMS_ENROLL_ENDPOINT || '';
+if (endpoint) {
+  const url = new URL(endpoint);
+  fs.writeFileSync(path.join(DIST, 'website', 'enroll-config.js'),
+    `// Generated for deployment ${new Date().toISOString()}
+` +
+    `window.PASMS_ENROLL_ENDPOINT = ${JSON.stringify(endpoint)};
+` +
+    `window.PASMS_API_BASE = ${JSON.stringify(url.origin)};
+`);
+  console.log(`enrollment endpoint baked in: ${endpoint}`);
+}
+
 const files = [];
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
