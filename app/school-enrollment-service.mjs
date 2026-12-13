@@ -136,6 +136,16 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     return [n, String(src?.subject_hint ?? '').trim()];
   }));
 
+  const withIds = assignStudentIds(students, { prefix: 'STU' });
+  const studentIds = new Set(withIds.map((s) => s.student_id));
+  const parents = (Array.isArray(payload.parents) ? payload.parents : []).map((p, i) => {
+    const pname = String(p?.name ?? '').trim();
+    if (!pname) throw new EnrollmentError('invalid-argument', `parent ${i + 1} name required`);
+    const student_id = String(p?.student_id ?? '').trim();
+    if (!studentIds.has(student_id)) throw new EnrollmentError('invalid-argument', `parent ${pname} has no matching student`);
+    return { name: pname, student_id };
+  });
+
   const school_id = slug(`${name} ${city}`);
   const newUid = makeUid || (() => globalThis.crypto.randomUUID());
 
@@ -153,6 +163,7 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     const people = [
       ...teacherNames.map((n) => ({ first_name: n, role: 'teacher', enrolled_at: created_at })),
       ...students.map((s) => ({ first_name: s.name, role: 'student', enrolled_at: created_at })),
+      ...parents.map((p) => ({ first_name: p.name, role: 'parent', enrolled_at: created_at })),
     ];
     const provisioned = provisionPersonAccounts({
       actor: schoolUser,
@@ -165,7 +176,9 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     if (provisioned.errors.length) throw new EnrollmentError('invalid-argument', provisioned.errors.map((e) => e.error).join('; '));
 
     const teacherAccounts = provisioned.accounts.slice(0, teacherNames.length);
-    const studentAccounts = provisioned.accounts.slice(teacherNames.length);
+    const studentAccounts = provisioned.accounts.slice(teacherNames.length, teacherNames.length + students.length);
+    const parentAccounts = provisioned.accounts.slice(teacherNames.length + students.length);
+    parentAccounts.forEach((a, i) => { a.student_id = parents[i].student_id; });
 
     const teachers = teacherNames.map((n, i) => ({
       teacher_id: slug(n),
@@ -176,7 +189,6 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
       created_at,
     }));
 
-    const withIds = assignStudentIds(students, { prefix: 'STU' });
     const studentRecords = withIds.map((s, i) => ({
       student_id: s.student_id,
       name: s.name,
@@ -200,6 +212,7 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
       created_at,
     }));
 
+    const parentRecords = parents.map((p, i) => ({ parent_id: slug(p.name), name: p.name, student_id: p.student_id, school_id, uid: parentAccounts[i].user_id, created_at }));
     await tx.put('schools', school_id, { school_id, name, city, created_at });
     await tx.put('users', schoolUser.user_id, schoolUser);
     for (const account of provisioned.accounts) await tx.put('users', account.user_id, account);
@@ -208,14 +221,16 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     for (const t of teachers) await tx.put('teachers', t.teacher_id, t);
     for (const c of classRecords) await tx.put('classes', c.class_id, c);
     for (const s of studentRecords) await tx.put('students', s.student_id, s);
+    for (const p of parentRecords) await tx.put('parents', p.parent_id, p);
 
-    const credentials = provisioned.credentials.map((c, i) => ({
-      kind: i < teacherNames.length ? 'teacher' : 'student',
-      name: i < teacherNames.length ? teacherNames[i] : students[i - teacherNames.length].name,
-      user_id: c.user_id,
-      username: c.username,
-      password: c.password, // one-time; never stored
-    }));
+    const credentials = provisioned.credentials.map((c, i) => {
+      let kind = 'parent';
+      let personName = '';
+      if (i < teacherNames.length) { kind = 'teacher'; personName = teacherNames[i]; }
+      else if (i < teacherNames.length + students.length) { kind = 'student'; personName = students[i - teacherNames.length].name; }
+      else { personName = parents[i - teacherNames.length - students.length].name; }
+      return { kind, name: personName, user_id: c.user_id, username: c.username, password: c.password }; // password one-time; never stored
+    });
 
     return {
       status: 'enrolled',
@@ -224,7 +239,7 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
       school_user_id: schoolUser.user_id,
       counts: { teachers: teachers.length, classes: classRecords.length, students: studentRecords.length },
       credentials, // one-time person passwords; the school password is never returned
-      records: { school: { school_id, name, city, created_at }, teachers, classes: classRecords, students: studentRecords },
+      records: { school: { school_id, name, city, created_at }, teachers, classes: classRecords, students: studentRecords, parents: parentRecords },
     };
   });
 }

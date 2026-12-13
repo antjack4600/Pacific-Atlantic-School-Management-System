@@ -129,3 +129,21 @@ test('a failing write rolls back: nothing is reported enrolled', async () => {
   assert.equal(await store.findUserByUsername('StardomYangon'), null, 'no partial school account after rollback');
   assert.equal((await store.listUsers('teacher')).length, 0);
 });
+
+test('parents enroll linked to their student', async () => {
+  const store = createMemoryStore();
+  const out = await enrollSchool({ ...payload(), parents: [{ name: 'Daw Hla', student_id: 'STU-0001' }] }, { store, rng: () => 0.42, makeUid: seq() });
+  assert.equal(out.records.parents.length, 1);
+  const parentUser = (await store.listUsers('parent'))[0];
+  assert.equal(parentUser.student_id, 'STU-0001');
+  assert.equal(parentUser.linked_school_account, out.school_user_id);
+  assert.equal(parentUser.school_id, 'stardom-yangon');
+  const rec = await store.getDoc('parents', 'daw-hla');
+  assert.equal(rec.student_id, 'STU-0001');
+  assert.equal(rec.uid, parentUser.user_id);
+});
+
+test('a parent for an unknown student is rejected', async () => {
+  const bad = { ...payload(), parents: [{ name: 'X', student_id: 'STU-9999' }] };
+  await assert.rejects(enrollSchool(bad, { store: createMemoryStore() }), (e) => e.code === 'invalid-argument');
+});

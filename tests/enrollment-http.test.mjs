@@ -133,3 +133,23 @@ test('POST /v1/accounts/credentials: school account changes a person credential;
     assert.equal(conflict.status, 409);
   });
 });
+
+test('GET/POST /v1/profile: signed-in only, updates profile fields and never identity', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    assert.equal((await authGet(base, '/v1/profile')).status, 401);
+    const empty = await authGet(base, '/v1/profile', `uid:${school.user_id}`);
+    assert.equal(empty.status, 200);
+    assert.deepEqual(await empty.json(), { profile: {} });
+    const save = await authPost(base, '/v1/profile', `uid:${school.user_id}`, { birthday: '2010-05-01', bio: 'Hello' });
+    assert.equal(save.status, 200);
+    const doc = await store.getDoc('users', school.user_id);
+    assert.equal(doc.profile.bio, 'Hello');
+    assert.equal(doc.role, 'admin');
+    assert.equal(doc.username, 'StardomYangon');
+    const loaded = await (await authGet(base, '/v1/profile', `uid:${school.user_id}`)).json();
+    assert.equal(loaded.profile.birthday, '2010-05-01');
+    assert.equal((await authPost(base, '/v1/profile', `uid:${school.user_id}`, { password: 'x' })).status, 400);
+  });
+});

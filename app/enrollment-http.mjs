@@ -10,10 +10,13 @@
 // runs against local stores/emulators in development and Firestore/Auth in production.
 
 import { getSchoolSummary, changeAccountCredentials } from './school-dashboard.mjs';
+import { mergeProfile } from './profiles.mjs';
+import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
 export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
+export const PROFILE_PATH = '/v1/profile';
 
 export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null } = {}) {
   if (typeof service !== 'function') throw new Error('invalid-argument: service function required');
@@ -77,6 +80,33 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       try { send(200, await getSchoolSummary(store, { actor })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === PROFILE_PATH) {
+      if (!['GET', 'POST'].includes(req.method)) { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      if (req.method === 'GET') {
+        const doc = await store.getDoc('users', actor.user_id);
+        if (!doc) { send(404, { error: 'not_found' }); return; }
+        send(200, { profile: doc.profile || {} });
+        return;
+      }
+      const payload = await readBody();
+      if (payload === null) return;
+      try {
+        let profile;
+        await store.runTransaction(async (tx) => {
+          const doc = await tx.get('users', actor.user_id);
+          if (!doc) throw new EnrollmentError('not-found', 'user not found');
+          const merged = mergeProfile(doc.profile || {}, payload);
+          if (!merged.ok) throw new EnrollmentError('invalid-argument', merged.errors.join('; '));
+          await tx.update('users', actor.user_id, { profile: merged.profile });
+          profile = merged.profile;
+        });
+        send(200, { status: 'updated', profile });
+      } catch (e) { mapError(e); }
       return;
     }
 
