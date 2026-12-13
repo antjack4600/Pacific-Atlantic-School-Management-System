@@ -42,7 +42,7 @@ const rowValues = (row) => row.values.slice(1).map(text);
 
 /** Student identity from a workbook filename; `Name @ Nickname` splits the nickname. */
 export function parseStudentNameFromFilename(filename) {
-  const base = String(filename ?? '').replace(/\.(xlsx|xlsm|xls|csv|gsheet|ods)$/i, '').trim();
+  const base = String(filename ?? '').replace(/\.(xlsx|xlsm|xls|csv|ods)$/i, '').replace(/\.gsheet$/i, '').trim();
   const [full, nick = ''] = base.split('@');
   return { full_name: full.trim().replace(/\s+/g, ' '), nickname: nick.trim() };
 }
@@ -137,7 +137,7 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
   const students = [];
   const classMap = new Map();
   const issues = [];
-  const subjects = new Set();
+  const subjects = new Map(); // lowercase -> display name (first seen)
   let school_name = '';
 
   const classFor = (grade, section) => {
@@ -157,7 +157,11 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
   for (const file of gradebookFiles) {
     const parsed = await parseGradebookWorkbook(file.buffer, { filename: String(file.path).split('/').pop() });
     if (!school_name && parsed.school_name) school_name = parsed.school_name;
-    for (const s of Object.keys(parsed.subjects)) subjects.add(s);
+    for (const s of Object.keys(parsed.subjects)) {
+      const key = s.trim();
+      if (/^sheet\s*\d*$/i.test(key)) continue; // generic tab, not a subject
+      if (!subjects.has(key.toLowerCase())) subjects.set(key.toLowerCase(), key);
+    }
     const { grade, section } = gradeFromPath(file.path);
     if (!parsed.student_name) { issues.push({ type: 'student_without_name', path: file.path }); continue; }
     const cls = classFor(grade, section);
@@ -189,13 +193,15 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
       const t = parseTeacherFolderName(parsed.homeroom_teacher);
       if (t) { addTeacher(t); cls.homeroom_teacher = cls.homeroom_teacher || t.name; }
     }
-    if (parsed.student_name) {
-      const st = students.find((s) => s.name === parsed.student_name && s.class_id === cls.class_id);
+    const fileIdentity = parseStudentNameFromFilename(String(file.path).split('/').pop()).full_name;
+    const identities = [fileIdentity, parsed.student_name].filter(Boolean);
+    if (identities.length) {
+      const st = students.find((s) => identities.includes(s.name) && s.class_id === cls.class_id);
       if (st) {
         st.homeroom_teacher = parsed.homeroom_teacher;
         st.attendance = parsed.attendance;
       } else {
-        issues.push({ type: 'progress_without_gradebook', name: parsed.student_name, path: file.path });
+        issues.push({ type: 'progress_without_gradebook', name: identities[0], path: file.path });
       }
     }
   }
@@ -218,7 +224,7 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
     classes: [...classMap.values()],
     students,
     teachers: teacherList,
-    subjects: [...subjects].sort(),
+    subjects: [...subjects.values()].sort(),
     issues,
     totals: { students: students.length, teachers: teacherList.length, classes: classMap.size },
   };

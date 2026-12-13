@@ -163,3 +163,58 @@ test('flat files without folder structure are unassigned, not named after the fi
   assert.equal(out.classes.length, 1);
   assert.equal(out.classes[0].name, 'Unassigned');
 });
+
+test('progress report matches its gradebook by filename even when Student Name is blank', async () => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('ELA');
+  ws.addRow([null, SCHOOL, SCHOOL, SCHOOL, SCHOOL]);
+  ws.addRow(['Student Name', '', 'Semester', 'Term-1']);
+  ws.addRow(['Grade', 'Grade 1', 'Total Days', '70']);
+  ws.addRow(['Homeroom Teacher', 'Tr. Thuzar', 'Days Absent', '2']);
+  const blankName = Buffer.from(await wb.xlsx.writeBuffer());
+  const out = await collectSchoolEnrollment({
+    gradebookFiles: [{ path: 'Grade 1/Kangaroo/Grading System/Aung Min.xlsx', buffer: await gradebookBuffer() }],
+    progressFiles: [{ path: 'Grade 1/Kangaroo/Progress Report/Aung Min.xlsx', buffer: blankName }],
+  });
+  assert.equal(out.students[0].homeroom_teacher, 'Tr. Thuzar');
+  assert.equal(out.issues.filter((i) => i.type === 'progress_without_gradebook').length, 0);
+});
+
+test('filename identity strips multi-part extensions like .gsheet.xlsx', () => {
+  assert.deepEqual(parseStudentNameFromFilename('Abraham Thxasoe.gsheet.xlsx'), { full_name: 'Abraham Thxasoe', nickname: '' });
+});
+
+test('progress matching ignores case and spacing differences in names', async () => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('ELA');
+  ws.addRow([null, SCHOOL]);
+  ws.addRow(['Student Name', 'Wai lin Tun']);
+  ws.addRow(['Homeroom Teacher', 'Tr. Thuzar']);
+  const pr = Buffer.from(await wb.xlsx.writeBuffer());
+  const out = await collectSchoolEnrollment({
+    gradebookFiles: [{ path: 'Grade 5 ( Amazon )/Grading System/Wai Lin Tun.xlsx', buffer: await gradebookBuffer() }],
+    progressFiles: [{ path: 'Grade 5 ( Amazon )/Progress Report/Wai Lin Tun.xlsx', buffer: pr }],
+  });
+  assert.equal(out.students[0].homeroom_teacher, 'Tr. Thuzar');
+  assert.equal(out.issues.filter((i) => i.type === 'progress_without_gradebook').length, 0);
+});
+
+test('generic sheet tabs are not subjects; subject names are case-folded across workbooks', async () => {
+  const make = async (tabs) => {
+    const wb = new ExcelJS.Workbook();
+    for (const [i, name] of tabs.entries()) {
+      const ws = wb.addWorksheet(name);
+      ws.addRow([null, null, SCHOOL]);
+      ws.addRow([name, 'Type', 'TERM 1', 'T', 'T']);
+      ws.addRow([name, 'Type', `Quiz ${i}`, 5, 5]);
+    }
+    return Buffer.from(await wb.xlsx.writeBuffer());
+  };
+  const out = await collectSchoolEnrollment({
+    gradebookFiles: [
+      { path: 'KG/Panda/Grading System/X.xlsx', buffer: await make(['ELA', 'Language', 'Sheet1']) },
+      { path: 'KG/Panda/Grading System/Y.xlsx', buffer: await make(['language', 'Sheet 2']) },
+    ],
+  });
+  assert.deepEqual(out.subjects, ['ELA', 'Language']);
+});
