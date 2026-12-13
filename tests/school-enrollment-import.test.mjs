@@ -218,3 +218,18 @@ test('generic sheet tabs are not subjects; subject names are case-folded across 
   });
   assert.deepEqual(out.subjects, ['ELA', 'Language']);
 });
+
+test('progress matching ignores case differences in names', async () => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('ELA');
+  ws.addRow([null, SCHOOL]);
+  ws.addRow(['Student Name', '']);
+  ws.addRow(['Homeroom Teacher', 'Tr. Thuzar']);
+  const pr = Buffer.from(await wb.xlsx.writeBuffer());
+  const out = await collectSchoolEnrollment({
+    gradebookFiles: [{ path: 'Grade 5 ( Amazon )/Grading System/Wai Lin Tun.xlsx', buffer: await gradebookBuffer() }],
+    progressFiles: [{ path: 'Grade 5 ( Amazon )/Progress Report/Wai lin Tun.xlsx', buffer: pr }],
+  });
+  assert.equal(out.students[0].homeroom_teacher, 'Tr. Thuzar');
+  assert.equal(out.issues.filter((i) => i.type === 'progress_without_gradebook').length, 0);
+});

@@ -36,6 +36,7 @@ const number = (v) => {
   return Number.isFinite(n) ? n : t;
 };
 
+const normName = (v) => String(v ?? '').toLowerCase().replace(/\s+/g, ' ').replace(/\s*@\s*/g, '@').trim();
 const slug = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const rowValues = (row) => row.values.slice(1).map(text);
@@ -194,9 +195,9 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
       if (t) { addTeacher(t); cls.homeroom_teacher = cls.homeroom_teacher || t.name; }
     }
     const fileIdentity = parseStudentNameFromFilename(String(file.path).split('/').pop()).full_name;
-    const identities = [fileIdentity, parsed.student_name].filter(Boolean);
+    const identities = [fileIdentity, parsed.student_name].filter(Boolean).map(normName);
     if (identities.length) {
-      const st = students.find((s) => identities.includes(s.name) && s.class_id === cls.class_id);
+      const st = students.find((s) => identities.includes(normName(s.name)) && s.class_id === cls.class_id);
       if (st) {
         st.homeroom_teacher = parsed.homeroom_teacher;
         st.attendance = parsed.attendance;
