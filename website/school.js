@@ -30,6 +30,20 @@ function total(label, value) {
   return div;
 }
 
+const gradeMsg = (text, ok = false) => {
+  const node = $('gradeMsg');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+async function loadGrades() {
+  const res = await fetch(`${API}/v1/gradebook`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return;
+  const { grades } = await res.json();
+  $('dashGrades').replaceChildren(...grades.map((g) => row([g.student_id, g.subject_id, String(g.score_percent), g.letter, g.term || ''])));
+}
+
 const rosterMsg = (text, ok = false) => {
   const node = $('rosterMsg');
   node.textContent = text;
@@ -68,6 +82,8 @@ function render(summary) {
   }));
   const classSelect = $('newStudentClass');
   classSelect.replaceChildren(...summary.classes.map((c) => { const o = document.createElement('option'); o.value = c.class_id; o.textContent = c.name; return o; }));
+  const gradeStudent = $('gradeStudent');
+  gradeStudent.replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
   const target = $('credTarget');
   target.replaceChildren();
   const options = [
@@ -90,6 +106,7 @@ async function load() {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
+    await loadGrades();
   } catch (e) {
     $('notSignedIn').hidden = false;
     $('notSignedIn').querySelector('p').textContent = `Could not load your school: ${String(e?.message || e)}`;
@@ -136,6 +153,21 @@ $('addClassForm').addEventListener('submit', async (e) => {
     $('newClassName').value = ''; $('newClassGrade').value = '';
     await load();
   } catch (err) { rosterMsg(`Could not add class: ${String(err?.message || err)}`); }
+});
+
+$('gradeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const out = await api('/v1/gradebook/grades', {
+      student_id: $('gradeStudent').value,
+      subject_id: $('gradeSubject').value.trim(),
+      score_percent: Number($('gradeScore').value),
+      term: $('gradeTerm').value.trim(),
+    });
+    gradeMsg(`Grade recorded: ${out.score_percent}% -> ${out.letter} (${out.passed ? 'passed' : 'not passed'}).`, true);
+    $('gradeScore').value = '';
+    await loadGrades();
+  } catch (err) { gradeMsg(`Could not record grade: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

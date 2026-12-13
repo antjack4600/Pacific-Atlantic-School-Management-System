@@ -212,6 +212,8 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     const withIds = assignStudentIds(students, { prefix: 'STU', existing: existingStudents.map((s) => s.student_id) });
     const finalId = new Map(provisional.map((s, i) => [s.student_id, withIds[i].student_id]));
     parentAccounts.forEach((a, i) => { a.student_id = finalId.get(parents[i].student_id); });
+    teacherAccounts.forEach((a, i) => { a.teacher_id = teacherIds[i]; });
+    studentAccounts.forEach((a, i) => { a.student_id = withIds[i].student_id; });
 
     const teacherIdByName = new Map(teachers.map((t) => [t.name.toLowerCase(), t.teacher_id]));
     const classIds = [];

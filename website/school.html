@@ -53,6 +53,23 @@
   <p class="form-msg" id="rosterMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-grades">
+  <h2 id="h-grades">Gradebook</h2>
+  <table class="review"><thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Letter</th><th>Term</th></tr></thead><tbody id="dashGrades"></tbody></table>
+  <form id="gradeForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="gradeStudent">Student</label><select id="gradeStudent"></select></div>
+    <div class="field"><label for="gradeSubject">Subject</label><input id="gradeSubject" type="text" placeholder="math"></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="gradeScore">Score (%)</label><input id="gradeScore" type="number" min="0" max="100" step="0.1"></div>
+    <div class="field"><label for="gradeTerm">Term</label><input id="gradeTerm" type="text" placeholder="Term 1"></div>
+   </div>
+   <button class="btn" type="submit">Record grade</button>
+  </form>
+  <p class="form-msg" id="gradeMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-cred">
   <h2 id="h-cred">Change a username or password</h2>
   <form id="credForm" class="form" novalidate>

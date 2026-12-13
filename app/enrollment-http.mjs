@@ -12,6 +12,7 @@
 import { getSchoolSummary, changeAccountCredentials } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
 import { addStudent, removeStudent, addClass } from './roster-service.mjs';
+import { recordGrade, listGrades } from './gradebook-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -21,6 +22,8 @@ export const PROFILE_PATH = '/v1/profile';
 export const ROSTER_STUDENTS_PATH = '/v1/roster/students';
 export const ROSTER_STUDENT_REMOVE_PATH = '/v1/roster/students/remove';
 export const ROSTER_CLASSES_PATH = '/v1/roster/classes';
+export const GRADEBOOK_PATH = '/v1/gradebook';
+export const GRADEBOOK_GRADES_PATH = '/v1/gradebook/grades';
 
 const encoder = new TextEncoder();
 
@@ -139,6 +142,24 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
         });
         send(200, { status: 'updated', profile });
       } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === GRADEBOOK_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try { send(200, { grades: await listGrades({ actor, store }) }); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === GRADEBOOK_GRADES_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try { send(201, await recordGrade({ actor, store, ...payload })); } catch (e) { mapError(e); }
       return;
     }
 

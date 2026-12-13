@@ -207,3 +207,22 @@ test('roster endpoints: school account adds/removes a student; teacher gets 403;
     assert.equal(await store.getDoc('students', student_id), null);
   });
 });
+
+test('gradebook endpoints: staff record/list grades; student sees own; student cannot record; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    const token = `uid:${school.user_id}`;
+    assert.equal((await authGet(base, '/v1/gradebook')).status, 401);
+    const rec = await authPost(base, '/v1/gradebook/grades', token, { student_id: student.student_id, subject_id: 'math', score_percent: 85 });
+    assert.equal(rec.status, 201);
+    assert.equal((await rec.json()).letter, 'B');
+    const list = await authGet(base, '/v1/gradebook', token);
+    assert.equal(list.status, 200);
+    assert.equal((await list.json()).grades.length, 1);
+    const own = await authGet(base, '/v1/gradebook', `uid:${student.user_id}`);
+    assert.equal((await own.json()).grades.length, 1);
+    assert.equal((await authPost(base, '/v1/gradebook/grades', `uid:${student.user_id}`, { student_id: student.student_id, subject_id: 'math', score_percent: 90 })).status, 403);
+  });
+});
