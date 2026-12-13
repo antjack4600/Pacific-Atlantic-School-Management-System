@@ -153,3 +153,39 @@ test('GET/POST /v1/profile: signed-in only, updates profile fields and never ide
     assert.equal((await authPost(base, '/v1/profile', `uid:${school.user_id}`, { password: 'x' })).status, 400);
   });
 });
+
+// ---- protection: rate limit + enrollment secret ----
+
+async function withPlainServer(handlerOpts, fn) {
+  const server = http.createServer(createEnrollmentHandler({ service: () => ({ status: 'enrolled' }), ...handlerOpts }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try { return await fn(base); } finally { await new Promise((r) => server.close(r)); }
+}
+
+test('rate limiting returns 429 after the limit and is per client', async () => {
+  await withPlainServer({ rateLimit: { windowMs: 60000, max: 2 } }, async (base) => {
+    const call = (ip) => fetch(base + '/v1/schools/enroll', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: '{}' });
+    assert.equal((await call('1.1.1.1')).status, 201);
+    assert.equal((await call('1.1.1.1')).status, 201);
+    const third = await call('1.1.1.1');
+    assert.equal(third.status, 429);
+    assert.ok(Number(third.headers.get('retry-after')) > 0);
+    assert.equal((await call('2.2.2.2')).status, 201, 'other clients unaffected');
+  });
+});
+
+test('enrollment secret is required when configured', async () => {
+  await withPlainServer({ enrollmentSecret: 'S3cret-Enroll!' }, async (base) => {
+    const send = (secret) => fetch(base + '/v1/schools/enroll', { method: 'POST', headers: { 'content-type': 'application/json', ...(secret ? { 'x-enrollment-secret': secret } : {}) }, body: '{}' });
+    assert.equal((await send(null)).status, 403);
+    assert.equal((await send('wrong')).status, 403);
+    assert.equal((await send('S3cret-Enroll!')).status, 201);
+  });
+});
+
+test('no protection is applied when not configured', async () => {
+  await withPlainServer({}, async (base) => {
+    for (let i = 0; i < 5; i++) assert.equal((await post(base, payload())).status, 201);
+  });
+});

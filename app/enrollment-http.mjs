@@ -18,8 +18,33 @@ export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
 export const PROFILE_PATH = '/v1/profile';
 
-export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null } = {}) {
+const encoder = new TextEncoder();
+
+/** Length-independent constant-time string comparison. */
+function constantTimeEqual(a, b) {
+  const A = encoder.encode(String(a ?? ''));
+  const B = encoder.encode(String(b ?? ''));
+  if (A.length !== B.length) return false;
+  let diff = 0;
+  for (let i = 0; i < A.length; i++) diff |= A[i] ^ B[i];
+  return diff === 0;
+}
+
+export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null, rateLimit = null, enrollmentSecret = '' } = {}) {
   if (typeof service !== 'function') throw new Error('invalid-argument: service function required');
+  const buckets = new Map(); // client -> recent request timestamps (sliding window)
+
+  const rateLimited = (req) => {
+    if (!rateLimit) return null;
+    const key = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+    const nowMs = Date.now();
+    const recent = (buckets.get(key) || []).filter((t) => nowMs - t < rateLimit.windowMs);
+    if (recent.length >= rateLimit.max) { buckets.set(key, recent); return Math.max(1, Math.ceil((rateLimit.windowMs - (nowMs - recent[0])) / 1000)); }
+    recent.push(nowMs);
+    buckets.set(key, recent);
+    if (buckets.size > 10_000) for (const [k, v] of buckets) if (!v.some((t) => nowMs - t < rateLimit.windowMs)) buckets.delete(k);
+    return null;
+  };
 
   return async function enrollmentHandler(req, res) {
     const url = new URL(req.url || '/', 'http://localhost');
@@ -69,6 +94,9 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
 
     if (url.pathname === ENROLL_PATH) {
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const retryAfter = rateLimited(req);
+      if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
+      if (enrollmentSecret && !constantTimeEqual(req.headers['x-enrollment-secret'] || '', enrollmentSecret)) { send(403, { error: 'forbidden' }); return; }
       const payload = await readBody();
       if (payload === null) return;
       try { send(201, await service(payload)); } catch (e) { mapError(e); }
