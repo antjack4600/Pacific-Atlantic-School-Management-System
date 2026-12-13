@@ -16,7 +16,8 @@
 
 import http from 'node:http';
 import * as nodeCrypto from 'node:crypto';
-import { initializeApp } from 'firebase-admin/app';
+import fs from 'node:fs';
+import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { enrollSchool, createFileStore } from './school-enrollment-service.mjs';
 import { configureCrypto } from './school-accounts.mjs';
@@ -38,6 +39,15 @@ if (useEmulator) {
   process.env.FIREBASE_AUTH_EMULATOR_HOST ||= opt('--auth-emulator', '127.0.0.1:9099');
   const app = initializeApp({ projectId: opt('--project', 'pacific-atlantic-sms') });
   auth = getAuth(app);
+} else {
+  // Production mode: a service account enables real idToken verification and
+  // account creation. Without one the server only stores enrollment requests.
+  const serviceAccountPath = opt('--service-account', process.env.PASMS_SERVICE_ACCOUNT || '');
+  if (serviceAccountPath) {
+    const sa = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
+    const app = initializeApp({ credential: cert(sa), projectId: sa.project_id || opt('--project', 'pacific-atlantic-sms') });
+    auth = getAuth(app);
+  }
 }
 
 const store = createFileStore(dataPath);

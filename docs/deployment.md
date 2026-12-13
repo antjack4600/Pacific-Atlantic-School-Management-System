@@ -72,6 +72,23 @@ window.PASMS_AUTH_API_KEY = '<your web api key, set locally, never committed>';
 Without an API endpoint the enrollment page still analyzes spreadsheets and
 prepares the request; it just cannot create accounts.
 
+## Real (production) login
+
+The API verifies real Firebase id tokens when it runs with a service account:
+
+```bash
+node app/enrollment-server.mjs --port 8787 --data /path/enrollment-local.json \
+  --service-account /path/to/service-account.json
+```
+
+The website needs the project's Web API key at runtime (a public client key, never committed): set it in your local copy of `website/auth-config.js` or in the browser console before the module loads:
+
+```js
+window.PASMS_AUTH_API_KEY = '<web api key>';
+```
+
+Without `--service-account` (and without `--emulator`) the server only stores enrollment requests.
+
 ## Production notes
 
 - The API stores JSON data (mode 600) with salted password hashes only; put the
