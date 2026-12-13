@@ -1,0 +1,17 @@
+# PASMS enrollment API (local/self-hosted).
+#   docker build -f Dockerfile.enrollment -t pasms-enrollment .
+#   docker run -p 8787:8787 -v pasms-data:/data pasms-enrollment
+FROM node:24-alpine
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY app ./app
+COPY sms ./sms
+
+ENV PORT=8787 \
+    PASMS_ENROLL_DATA=/data/enrollment-local.json
+EXPOSE 8787
+VOLUME ["/data"]
+CMD ["node", "app/enrollment-server.mjs", "--port", "8787"]
