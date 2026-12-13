@@ -1,0 +1,44 @@
+<!doctype html><html lang="en" data-type="software" data-site-kind="software"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your portal — Pacific Atlantic School Management System</title><meta name="description" content="Teacher, student and parent portal.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="enroll.html">Enroll my school</a></div></nav>
+<main id="main" class="wrap">
+
+<div id="portalSignIn" class="auth" hidden>
+ <h1>Your portal</h1>
+ <p>You are not signed in.</p>
+ <p><a class="btn" href="login.html">Log in</a></p>
+</div>
+
+<div id="portal" hidden>
+ <section class="band">
+  <h1 id="portalTitle">Your portal</h1>
+  <p class="muted" id="portalSub"></p>
+  <div class="totals" id="portalTotals" aria-live="polite"></div>
+  <p id="portalStudent" class="lead" hidden></p>
+ </section>
+
+ <section class="band" id="portalClasses" hidden><h2>Classes</h2>
+  <table class="review"><thead><tr><th>Class</th><th>Grade</th><th>Students</th></tr></thead><tbody id="portalClassRows"></tbody></table>
+ </section>
+
+ <section class="band" id="portalStudents" hidden><h2>Students</h2>
+  <table class="review"><thead><tr><th>Name</th><th>Class</th><th>Username</th></tr></thead><tbody id="portalStudentRows"></tbody></table>
+ </section>
+
+ <section class="band" id="portalGrades" hidden><h2>Grades</h2>
+  <table class="review"><thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Letter</th><th>Term</th></tr></thead><tbody id="portalGradeRows"></tbody></table>
+ </section>
+
+ <section class="band" id="portalAttendance" hidden><h2>Attendance</h2>
+  <table class="review"><thead><tr><th>Date</th><th>Student</th><th>Status</th></tr></thead><tbody id="portalAttendanceRows"></tbody></table>
+ </section>
+</div>
+
+</main>
+<script src="auth-config.js"></script>
+<script src="enroll-config.js"></script>
+<script type="module" src="portal.js"></script>
+</body></html>

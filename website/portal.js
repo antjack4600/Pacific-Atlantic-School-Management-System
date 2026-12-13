@@ -1,0 +1,48 @@
+// Portal page: one role-scoped view for school, teacher, student and parent.
+// The server decides what each role may see; this page only renders it.
+const $ = (id) => document.getElementById(id);
+const API = window.PASMS_API_BASE || '';
+const token = sessionStorage.getItem('pasms_id_token');
+
+function row(cells) {
+  const tr = document.createElement('tr');
+  for (const value of cells) { const td = document.createElement('td'); td.textContent = value ?? ''; tr.append(td); }
+  return tr;
+}
+function total(label, value) {
+  const div = document.createElement('div'); div.className = 'total';
+  const span = document.createElement('span'); span.textContent = String(value);
+  div.append(span, document.createTextNode(label)); return div;
+}
+function show(id, rows) {
+  $(id).hidden = rows.length === 0;
+  return rows;
+}
+
+async function load() {
+  const res = await fetch(`${API}/v1/portal`, { headers: { authorization: `Bearer ${token}` } });
+  if (res.status === 401) { $('portalSignIn').hidden = false; return; }
+  const p = await res.json();
+  if (!res.ok) { $('portalSignIn').hidden = false; $('portalSignIn').querySelector('p').textContent = `Could not load your portal: ${p.error || res.status}`; return; }
+  $('portal').hidden = false;
+  const titles = { school: 'School portal', teacher: 'Teacher portal', student: 'Your portal', parent: "Your child's portal" };
+  $('portalTitle').textContent = titles[p.role] || 'Your portal';
+  $('portalSub').textContent = p.role === 'student' || p.role === 'parent' ? 'Only your own records are shown.' : 'Everything in your school.';
+  if (p.counts) $('portalTotals').replaceChildren(total('Students', p.counts.students), total('Teachers', p.counts.teachers), total('Classes', p.counts.classes));
+  if (p.student) {
+    $('portalStudent').hidden = false;
+    $('portalStudent').textContent = `Student: ${p.student.name} (${p.student.student_id}) · class ${p.student.class_id || '—'} · username ${p.student.username || '—'}`;
+  }
+  show('portalClasses', (p.classes || []).map((c) => row([c.name, c.grade_level || '', c.student_count ?? ''])));
+  $('portalClassRows').replaceChildren(...(p.classes || []).map((c) => row([c.name, c.grade_level || '', c.student_count ?? ''])));
+  if (p.students) {
+    $('portalStudents').hidden = false;
+    $('portalStudentRows').replaceChildren(...p.students.map((s) => row([s.name, s.class_id, s.username])));
+  }
+  $('portalGrades').hidden = (p.grades || []).length === 0;
+  $('portalGradeRows').replaceChildren(...(p.grades || []).map((g) => row([g.student_id, g.subject_id, String(g.score_percent), g.letter, g.term || ''])));
+  $('portalAttendance').hidden = (p.attendance || []).length === 0;
+  $('portalAttendanceRows').replaceChildren(...(p.attendance || []).map((a) => row([a.date, a.student_id, a.status])));
+}
+
+if (!token) $('portalSignIn').hidden = false; else load();

@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as nodeCrypto from 'node:crypto';
+import { createMemoryStore, enrollSchool } from '../app/school-enrollment-service.mjs';
+import { configureCrypto } from '../app/school-accounts.mjs';
+import { recordGrade } from '../app/gradebook-service.mjs';
+import { recordAttendance } from '../app/attendance-service.mjs';
+import { getPortal } from '../app/portal-service.mjs';
+
+configureCrypto(nodeCrypto);
+const seq = () => { let n = 0; return () => `uid-${++n}`; };
+
+async function seeded() {
+  const store = createMemoryStore();
+  const nextUid = seq();
+  await enrollSchool({
+    school: { name: 'Stardom', city: 'Yangon' }, account: { password: 'GoodPassw0rd!' },
+    teachers: [{ name: 'Thuzar', subject_hint: 'Math' }],
+    classes: [{ name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Thuzar' }],
+    students: [{ name: 'Aung Min', class_id: 'grade-1-kangaroo' }, { name: 'Thiri Win', class_id: 'grade-1-kangaroo' }],
+    parents: [{ name: 'Daw Hla', student_id: 'STU-0001' }],
+  }, { store, rng: () => 0.42, makeUid: nextUid });
+  const school = await store.findUserByUsername('StardomYangon');
+  const teacher = (await store.listUsers('teacher'))[0];
+  const student = (await store.listUsers('student')).find((u) => u.student_id === 'STU-0001');
+  const parent = (await store.listUsers('parent'))[0];
+  await recordGrade({ actor: school, store, student_id: 'STU-0001', subject_id: 'math', score_percent: 85 });
+  await recordGrade({ actor: school, store, student_id: 'STU-0002', subject_id: 'math', score_percent: 60 });
+  await recordAttendance({ actor: teacher, store, class_id: 'grade-1-kangaroo', student_id: 'STU-0001', status: 'present', date: '2026-12-13' });
+  await recordAttendance({ actor: teacher, store, class_id: 'grade-1-kangaroo', student_id: 'STU-0002', status: 'absent', date: '2026-12-13' });
+  return { store, school, teacher, student, parent };
+}
+
+test('teacher portal sees the whole school', async () => {
+  const { store, teacher } = await seeded();
+  const out = await getPortal({ actor: teacher, store });
+  assert.equal(out.role, 'teacher');
+  assert.deepEqual(out.counts, { teachers: 1, classes: 1, students: 2 });
+  assert.equal(out.grades.length, 2);
+  assert.equal(out.attendance.length, 2);
+  assert.ok(!JSON.stringify(out).includes('password'));
+});
+
+test('student portal sees only themselves', async () => {
+  const { store, student } = await seeded();
+  const out = await getPortal({ actor: student, store });
+  assert.equal(out.role, 'student');
+  assert.equal(out.student.student_id, 'STU-0001');
+  assert.equal(out.grades.length, 1);
+  assert.equal(out.grades[0].student_id, 'STU-0001');
+  assert.equal(out.attendance.length, 1);
+  assert.equal(out.attendance[0].status, 'present');
+  assert.equal(out.students, undefined, 'no roster in the student portal');
+});
+
+test('parent portal sees their linked child only', async () => {
+  const { store, parent } = await seeded();
+  const out = await getPortal({ actor: parent, store });
+  assert.equal(out.role, 'parent');
+  assert.equal(out.student.student_id, 'STU-0001');
+  assert.equal(out.grades.length, 1);
+  assert.equal(out.attendance.length, 1);
+});
+
+test('portal requires a school-scoped actor', async () => {
+  await assert.rejects(getPortal({ actor: { role: 'student' }, store: createMemoryStore() }), (e) => e.code === 'permission-denied');
+});

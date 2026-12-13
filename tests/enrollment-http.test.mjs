@@ -243,3 +243,17 @@ test('attendance endpoints: staff marks/lists; student sees own; student cannot 
     assert.equal((await authPost(base, '/v1/attendance', `uid:${student.user_id}`, { class_id: 'grade-1-kangaroo', student_id: student.student_id, status: 'present', date: '2026-12-13' })).status, 403);
   });
 });
+
+test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    assert.equal((await authGet(base, '/v1/portal')).status, 401);
+    const res = await authGet(base, '/v1/portal', `uid:${school.user_id}`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.role, 'school');
+    assert.deepEqual(body.counts, { teachers: 1, classes: 1, students: 1 });
+    assert.ok(!JSON.stringify(body).includes('password'));
+  });
+});

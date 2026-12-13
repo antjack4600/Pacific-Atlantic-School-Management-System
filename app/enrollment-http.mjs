@@ -14,6 +14,7 @@ import { mergeProfile } from './profiles.mjs';
 import { addStudent, removeStudent, addClass } from './roster-service.mjs';
 import { recordGrade, listGrades } from './gradebook-service.mjs';
 import { recordAttendance, listAttendance } from './attendance-service.mjs';
+import { getPortal } from './portal-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -26,6 +27,7 @@ export const ROSTER_CLASSES_PATH = '/v1/roster/classes';
 export const GRADEBOOK_PATH = '/v1/gradebook';
 export const GRADEBOOK_GRADES_PATH = '/v1/gradebook/grades';
 export const ATTENDANCE_PATH = '/v1/attendance';
+export const PORTAL_PATH = '/v1/portal';
 
 const encoder = new TextEncoder();
 
@@ -144,6 +146,14 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
         });
         send(200, { status: 'updated', profile });
       } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === PORTAL_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try { send(200, await getPortal({ actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
