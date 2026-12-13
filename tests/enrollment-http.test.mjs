@@ -189,3 +189,21 @@ test('no protection is applied when not configured', async () => {
     for (let i = 0; i < 5; i++) assert.equal((await post(base, payload())).status, 201);
   });
 });
+
+test('roster endpoints: school account adds/removes a student; teacher gets 403; no token 401', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const teacher = (await store.listUsers('teacher'))[0];
+    const token = `uid:${school.user_id}`;
+    assert.equal((await authPost(base, '/v1/roster/students', null, { name: 'X' })).status, 401);
+    assert.equal((await authPost(base, '/v1/roster/students', `uid:${teacher.user_id}`, { name: 'X' })).status, 403);
+    const add = await authPost(base, '/v1/roster/students', token, { name: 'Thiri Win', class_id: 'grade-1-kangaroo' });
+    assert.equal(add.status, 201);
+    const { student_id } = await add.json();
+    const cls = await store.getDoc('classes', 'grade-1-kangaroo');
+    assert.ok(cls.student_ids.includes(student_id));
+    assert.equal((await authPost(base, '/v1/roster/students/remove', token, { student_id })).status, 200);
+    assert.equal(await store.getDoc('students', student_id), null);
+  });
+});

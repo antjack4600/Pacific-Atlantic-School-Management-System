@@ -30,13 +30,44 @@ function total(label, value) {
   return div;
 }
 
+const rosterMsg = (text, ok = false) => {
+  const node = $('rosterMsg');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+async function api(path, body) {
+  const res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`HTTP ${res.status}${out.error ? ': ' + out.error : ''}`);
+  return out;
+}
+
 function render(summary) {
   $('dashboard').hidden = false;
   $('schoolLine').textContent = `Signed in as ${sessionStorage.getItem('pasms_username') || ''} · school ${summary.school_id}`;
   $('schoolTotals').replaceChildren(total('Students', summary.counts.students), total('Teachers', summary.counts.teachers), total('Classes', summary.counts.classes));
   $('dashTeachers').replaceChildren(...summary.teachers.map((t) => row([t.name, t.subject_id, t.username])));
   $('dashClasses').replaceChildren(...summary.classes.map((c) => row([c.name, c.grade_level || '', c.student_count ?? ''])));
-  $('dashStudents').replaceChildren(...summary.students.map((s) => row([s.name, s.class_id, s.username])));
+  $('dashStudents').replaceChildren(...summary.students.map((s) => {
+    const tr = row([s.name, s.class_id, s.username]);
+    const td = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn ghost btn-sm'; btn.textContent = 'Remove';
+    btn.addEventListener('click', async () => {
+      try { await api('/v1/roster/students/remove', { student_id: s.student_id }); rosterMsg(`Removed ${s.name}.`, true); await load(); }
+      catch (e) { rosterMsg(`Could not remove: ${String(e?.message || e)}`); }
+    });
+    td.append(btn); tr.append(td);
+    return tr;
+  }));
+  const classSelect = $('newStudentClass');
+  classSelect.replaceChildren(...summary.classes.map((c) => { const o = document.createElement('option'); o.value = c.class_id; o.textContent = c.name; return o; }));
   const target = $('credTarget');
   target.replaceChildren();
   const options = [
@@ -85,6 +116,26 @@ $('credForm').addEventListener('submit', async (e) => {
   } catch (err) {
     msg(`Could not reach the server: ${String(err?.message || err)}`);
   }
+});
+
+$('addStudentForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/v1/roster/students', { name: $('newStudentName').value.trim(), class_id: $('newStudentClass').value });
+    rosterMsg('Student added.', true);
+    $('newStudentName').value = '';
+    await load();
+  } catch (err) { rosterMsg(`Could not add student: ${String(err?.message || err)}`); }
+});
+
+$('addClassForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/v1/roster/classes', { name: $('newClassName').value.trim(), grade_level: $('newClassGrade').value.trim() });
+    rosterMsg('Class added.', true);
+    $('newClassName').value = ''; $('newClassGrade').value = '';
+    await load();
+  } catch (err) { rosterMsg(`Could not add class: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

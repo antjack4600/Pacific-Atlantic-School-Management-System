@@ -34,6 +34,25 @@
   <table class="review"><thead><tr><th>Name</th><th>Class</th><th>Username</th></tr></thead><tbody id="dashStudents"></tbody></table>
  </section>
 
+ <section class="band" aria-labelledby="h-roster">
+  <h2 id="h-roster">Manage roster</h2>
+  <form id="addStudentForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="newStudentName">Student name</label><input id="newStudentName" type="text" required></div>
+    <div class="field"><label for="newStudentClass">Class</label><select id="newStudentClass"></select></div>
+   </div>
+   <button class="btn" type="submit">Add student</button>
+  </form>
+  <form id="addClassForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="newClassName">New class name</label><input id="newClassName" type="text" required></div>
+    <div class="field"><label for="newClassGrade">Grade level</label><input id="newClassGrade" type="text"></div>
+   </div>
+   <button class="btn ghost" type="submit">Add class</button>
+  </form>
+  <p class="form-msg" id="rosterMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-cred">
   <h2 id="h-cred">Change a username or password</h2>
   <form id="credForm" class="form" novalidate>

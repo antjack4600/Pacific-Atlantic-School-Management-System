@@ -53,6 +53,10 @@ export function createMemoryStore(initial = {}) {
           draft[collection][id] = { ...draft[collection][id], ...clone(patch) };
           return { id, ...clone(draft[collection][id]) };
         },
+        async remove(collection, id) {
+          if (!draft[collection]?.[id]) throw new EnrollmentError('not-found', `${collection}/${id} missing`);
+          delete draft[collection][id];
+        },
       };
       const out = await fn(tx);
       state = draft; // commit only on success

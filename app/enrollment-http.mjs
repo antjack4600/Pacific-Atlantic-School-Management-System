@@ -11,12 +11,16 @@
 
 import { getSchoolSummary, changeAccountCredentials } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
+import { addStudent, removeStudent, addClass } from './roster-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
 export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
 export const PROFILE_PATH = '/v1/profile';
+export const ROSTER_STUDENTS_PATH = '/v1/roster/students';
+export const ROSTER_STUDENT_REMOVE_PATH = '/v1/roster/students/remove';
+export const ROSTER_CLASSES_PATH = '/v1/roster/classes';
 
 const encoder = new TextEncoder();
 
@@ -134,6 +138,20 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
           profile = merged.profile;
         });
         send(200, { status: 'updated', profile });
+      } catch (e) { mapError(e); }
+      return;
+    }
+
+    if ([ROSTER_STUDENTS_PATH, ROSTER_STUDENT_REMOVE_PATH, ROSTER_CLASSES_PATH].includes(url.pathname)) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try {
+        if (url.pathname === ROSTER_STUDENTS_PATH) send(201, await addStudent({ actor, store, ...payload }));
+        else if (url.pathname === ROSTER_STUDENT_REMOVE_PATH) send(200, await removeStudent({ actor, store, ...payload }));
+        else send(201, await addClass({ actor, store, ...payload }));
       } catch (e) { mapError(e); }
       return;
     }
