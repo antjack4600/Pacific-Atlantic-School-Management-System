@@ -80,3 +80,56 @@ test('oversized bodies are rejected with 413', async () => {
     } finally { await new Promise((r) => server.close(r)); }
   });
 });
+
+// ---- authenticated school API ----
+
+async function withSchoolApi(fn) {
+  const store = createMemoryStore();
+  let n = 0;
+  const service = (p) => enrollSchool(p, { store, rng: () => 0.42, makeUid: () => `uid-${++n}` });
+  const auth = {
+    verifyIdToken: async (t) => {
+      const m = String(t).match(/^uid:(.+)$/);
+      if (!m) throw new Error('invalid token');
+      return { uid: m[1] };
+    },
+    updateUser: async () => {},
+  };
+  const server = http.createServer(createEnrollmentHandler({ service, corsOrigin: 'http://127.0.0.1:8123', store, auth }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try { return await fn(base, store); } finally { await new Promise((r) => server.close(r)); }
+}
+
+const authGet = (base, path, token) => fetch(base + path, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+const authPost = (base, path, token, body) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+
+test('GET /v1/schools/summary requires a bearer token and returns the school summary', async () => {
+  await withSchoolApi(async (base, store) => {
+    assert.equal((await authGet(base, '/v1/schools/summary')).status, 401);
+    assert.equal((await authGet(base, '/v1/schools/summary', 'bad-token')).status, 401);
+    const enrolled = await post(base, payload());
+    assert.equal(enrolled.status, 201);
+    const school = await store.findUserByUsername('StardomYangon');
+    const res = await authGet(base, '/v1/schools/summary', `uid:${school.user_id}`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.counts, { teachers: 1, classes: 1, students: 1 });
+    assert.ok(!JSON.stringify(body).includes('password'));
+  });
+});
+
+test('POST /v1/accounts/credentials: school account changes a person credential; teacher gets 403; conflict 409', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const teacher = (await store.listUsers('teacher'))[0];
+    const ok = await authPost(base, '/v1/accounts/credentials', `uid:${school.user_id}`, { target_user_id: teacher.user_id, new_username: 'ThuzarMath', new_password: 'AnotherPassw0rd!' });
+    assert.equal(ok.status, 200);
+    assert.equal((await store.getDoc('users', teacher.user_id)).username, 'ThuzarMath');
+    const forbidden = await authPost(base, '/v1/accounts/credentials', `uid:${teacher.user_id}`, { target_user_id: teacher.user_id, new_username: 'Other1', new_password: 'AnotherPassw0rd!' });
+    assert.equal(forbidden.status, 403);
+    const conflict = await authPost(base, '/v1/accounts/credentials', `uid:${school.user_id}`, { target_user_id: teacher.user_id, new_username: school.username, new_password: 'AnotherPassw0rd!' });
+    assert.equal(conflict.status, 409);
+  });
+});

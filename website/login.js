@@ -37,6 +37,7 @@ $('loginForm').addEventListener('submit', async (e) => {
     $('loginForm').hidden = true;
     $('sessionOut').hidden = false;
     $('sessionName').textContent = username;
+    $('dashboardLink').hidden = false;
   } catch (err) {
     msg(`Could not reach the sign-in service: ${String(err?.message || err)}`);
   }
@@ -47,6 +48,7 @@ if (existing) {
   $('loginForm').hidden = true;
   $('sessionOut').hidden = false;
   $('sessionName').textContent = existing;
+  $('dashboardLink').hidden = false;
 }
 
 $('logoutBtn')?.addEventListener('click', () => {

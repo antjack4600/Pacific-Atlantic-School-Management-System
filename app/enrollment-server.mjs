@@ -42,10 +42,11 @@ if (useEmulator) {
 
 const store = createFileStore(dataPath);
 
-async function ensureLoginUser(username, password) {
+async function ensureLoginUser(username, password, uid) {
   if (!auth) return;
   try {
-    await auth.createUser({ email: schoolLoginEmail(username), password, displayName: username });
+    // same uid as the stored account so the id token resolves to the PASMS profile
+    await auth.createUser({ uid, email: schoolLoginEmail(username), password, displayName: username });
   } catch (e) {
     if (e?.code !== 'auth/email-already-exists') throw e;
   }
@@ -53,12 +54,12 @@ async function ensureLoginUser(username, password) {
 
 const service = async (payload) => {
   const out = await enrollSchool(payload, { store });
-  await ensureLoginUser(out.school_username, payload.account.password);
-  for (const c of out.credentials) await ensureLoginUser(c.username, c.password);
+  await ensureLoginUser(out.school_username, payload.account.password, out.school_user_id);
+  for (const c of out.credentials) await ensureLoginUser(c.username, c.password, c.user_id);
   return out;
 };
 
-const server = http.createServer(createEnrollmentHandler({ service, corsOrigin }));
+const server = http.createServer(createEnrollmentHandler({ service, corsOrigin, store, auth }));
 
 server.listen(port, '127.0.0.1', () => {
   console.log(`PASMS enrollment server: http://127.0.0.1:${port}${ENROLL_PATH}`);

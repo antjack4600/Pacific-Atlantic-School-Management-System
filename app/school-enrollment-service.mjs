@@ -19,6 +19,7 @@ import {
   provisionPersonAccounts,
 } from './school-accounts.mjs';
 import { assignStudentIds } from './school-enrollment-import.mjs';
+import { syncIdentityLinks } from './identity-registry.mjs';
 
 export class EnrollmentError extends Error {
   constructor(code, message) {
@@ -47,12 +48,18 @@ export function createMemoryStore(initial = {}) {
           draft[collection][id] = clone(data);
           return { id, ...clone(data) };
         },
+        async update(collection, id, patch) {
+          if (!draft[collection]?.[id]) throw new EnrollmentError('not-found', `${collection}/${id} missing`);
+          draft[collection][id] = { ...draft[collection][id], ...clone(patch) };
+          return { id, ...clone(draft[collection][id]) };
+        },
       };
       const out = await fn(tx);
       state = draft; // commit only on success
       return out;
     },
     async getDoc(collection, id) { const d = state[collection]?.[id]; return d ? { id, ...clone(d) } : null; },
+    async list(collection) { return Object.entries(state[collection] || {}).map(([id, d]) => ({ id, ...clone(d) })); },
     async findUserByUsername(username) { return Object.values(state.users || {}).find((u) => u.username === username) || null; },
     async listUsers(role) { return Object.values(state.users || {}).filter((u) => !role || u.role === role).map(clone); },
     async snapshot() { return clone(state); },
@@ -68,6 +75,7 @@ export function createFileStore(filePath = 'enrollment-local.json') {
   return {
     async runTransaction(fn) { const out = await memory.runTransaction(fn); save(await memory.snapshot()); return out; },
     getDoc: (c, id) => memory.getDoc(c, id),
+    list: (c) => memory.list(c),
     findUserByUsername: (u) => memory.findUserByUsername(u),
     listUsers: (r) => memory.listUsers(r),
     snapshot: () => memory.snapshot(),
@@ -195,6 +203,8 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
     await tx.put('schools', school_id, { school_id, name, city, created_at });
     await tx.put('users', schoolUser.user_id, schoolUser);
     for (const account of provisioned.accounts) await tx.put('users', account.user_id, account);
+    // one ecosystem identity per account: PASMS, Pedalion, Skorz, Class Glasses
+    await syncIdentityLinks(tx, [schoolUser, ...provisioned.accounts], { now: () => created_at });
     for (const t of teachers) await tx.put('teachers', t.teacher_id, t);
     for (const c of classRecords) await tx.put('classes', c.class_id, c);
     for (const s of studentRecords) await tx.put('students', s.student_id, s);
@@ -211,6 +221,7 @@ export async function enrollSchool(payload = {}, { store, rng = Math.random, mak
       status: 'enrolled',
       school_id,
       school_username: username,
+      school_user_id: schoolUser.user_id,
       counts: { teachers: teachers.length, classes: classRecords.length, students: studentRecords.length },
       credentials, // one-time person passwords; the school password is never returned
       records: { school: { school_id, name, city, created_at }, teachers, classes: classRecords, students: studentRecords },

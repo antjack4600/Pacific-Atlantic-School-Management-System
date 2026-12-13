@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as nodeCrypto from 'node:crypto';
+import { createMemoryStore } from '../app/school-enrollment-service.mjs';
+import { enrollSchool } from '../app/school-enrollment-service.mjs';
+import { getSchoolSummary, changeAccountCredentials } from '../app/school-dashboard.mjs';
+import { configureCrypto, verifyPassword } from '../app/school-accounts.mjs';
+
+configureCrypto(nodeCrypto);
+
+const seq = () => { let n = 0; return () => `uid-${++n}`; };
+
+async function enrolled() {
+  const store = createMemoryStore();
+  const out = await enrollSchool({
+    school: { name: 'Stardom', city: 'Yangon' },
+    account: { password: 'GoodPassw0rd!' },
+    teachers: [{ name: 'Thuzar', subject_hint: 'Math' }],
+    classes: [{ name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Thuzar' }],
+    students: [{ name: 'Aung Min', class_id: 'grade-1-kangaroo' }, { name: 'Thiri Win', class_id: 'grade-1-kangaroo' }],
+  }, { store, rng: () => 0.42, makeUid: seq() });
+  const schoolUser = await store.findUserByUsername('StardomYangon');
+  return { store, out, schoolUser };
+}
+
+test('school account sees the whole school summary', async () => {
+  const { store, schoolUser } = await enrolled();
+  const summary = await getSchoolSummary(store, { actor: schoolUser });
+  assert.equal(summary.school_id, 'stardom-yangon');
+  assert.deepEqual(summary.counts, { teachers: 1, classes: 1, students: 2 });
+  assert.equal(summary.students.length, 2);
+  assert.equal(summary.classes[0].student_count, 2);
+  assert.ok(summary.teachers[0].username);
+  assert.ok(!JSON.stringify(summary).includes('password'));
+});
+
+test('student actor sees only their own record', async () => {
+  const { store, schoolUser } = await enrolled();
+  const students = await store.listUsers('student');
+  const me = students[0];
+  const summary = await getSchoolSummary(store, { actor: { ...me, school_id: schoolUser.school_id } });
+  assert.equal(summary.students.length, 1);
+  assert.equal(summary.students[0].user_id, me.user_id);
+  assert.deepEqual(summary.counts, { teachers: 0, classes: 0, students: 1 });
+});
+
+test('school account can change its own username and password', async () => {
+  const { store, schoolUser } = await enrolled();
+  const calls = [];
+  const auth = { updateUser: async (uid, patch) => { calls.push({ uid, patch }); } };
+  const out = await changeAccountCredentials({
+    actor: schoolUser, store, auth, target_user_id: schoolUser.user_id,
+    new_username: 'StardomYangon2', new_password: 'NewGoodPassw0rd!',
+  });
+  assert.equal(out.status, 'updated');
+  assert.equal(out.username, 'StardomYangon2');
+  const updated = await store.getDoc('users', schoolUser.user_id);
+  assert.equal(updated.username, 'StardomYangon2');
+  assert.equal(verifyPassword(updated, 'NewGoodPassw0rd!'), true);
+  assert.equal(await store.findUserByUsername('StardomYangon'), null, 'old username freed');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].patch.email, 'stardomyangon2@schools.pasms.local');
+});
+
+test('school account can change a linked person credential; other schools cannot', async () => {
+  const { store, schoolUser } = await enrolled();
+  const teacher = (await store.listUsers('teacher'))[0];
+  const auth = { updateUser: async () => {} };
+  const out = await changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: teacher.user_id, new_username: 'ThuzarMath', new_password: 'AnotherPassw0rd!' });
+  assert.equal(out.status, 'updated');
+  const otherSchool = { ...schoolUser, user_id: 'uid-other', school_id: 'other-school', username: 'OtherYangon' };
+  await assert.rejects(changeAccountCredentials({ actor: otherSchool, store, auth, target_user_id: teacher.user_id, new_username: 'Hijack1', new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'permission-denied');
+});
+
+test('credential changes reject non-school actors, taken usernames and weak passwords', async () => {
+  const { store, schoolUser } = await enrolled();
+  const teacher = (await store.listUsers('teacher'))[0];
+  const auth = { updateUser: async () => {} };
+  await assert.rejects(changeAccountCredentials({ actor: teacher, store, auth, target_user_id: teacher.user_id, new_username: 'X1', new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'permission-denied');
+  await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: teacher.user_id, new_username: schoolUser.username, new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'conflict');
+  await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: teacher.user_id, new_username: 'OkName1', new_password: 'short' }), (e) => e.code === 'invalid-argument');
+  await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: 'uid-missing', new_username: 'OkName1', new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'not-found');
+});
