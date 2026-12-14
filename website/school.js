@@ -65,6 +65,23 @@ const rosterMsg = (text, ok = false) => {
   node.classList.toggle('msg-err', Boolean(text) && !ok);
 };
 
+const messageStatus = (text, ok = false) => {
+  const node = $('msgStatus');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+const userLabels = new Map();
+const labelFor = (id) => userLabels.get(id) || id;
+
+async function loadMessages() {
+  const res = await fetch(`${API}/v1/messages`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return;
+  const { messages } = await res.json();
+  $('dashMessages').replaceChildren(...messages.map((m) => row([m.created_at, labelFor(m.from), labelFor(m.to), m.kind, m.subject || '', m.body])));
+}
+
 async function api(path, body) {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
@@ -114,6 +131,14 @@ function render(summary) {
     opt.textContent = o.label;
     target.append(opt);
   }
+  userLabels.clear();
+  userLabels.set(summary.school_account_id || '', 'School account');
+  for (const t of summary.teachers) userLabels.set(t.user_id, `Teacher: ${t.name}`);
+  for (const s of summary.students) userLabels.set(s.user_id, `Student: ${s.name}`);
+  for (const p of summary.parents || []) userLabels.set(p.user_id, `Parent: ${p.name}`);
+  $('msgTo').replaceChildren(...[...userLabels].filter(([id]) => id).map(([id, label]) => { const o = document.createElement('option'); o.value = id; o.textContent = label; return o; }));
+  const noStudent = document.createElement('option'); noStudent.value = ''; noStudent.textContent = 'No student';
+  $('msgStudent').replaceChildren(noStudent, ...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
 }
 
 async function load() {
@@ -123,7 +148,7 @@ async function load() {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
-    await Promise.all([loadGrades(), loadAttendance()]);
+    await Promise.all([loadGrades(), loadAttendance(), loadMessages()]);
   } catch (e) {
     $('notSignedIn').hidden = false;
     $('notSignedIn').querySelector('p').textContent = `Could not load your school: ${String(e?.message || e)}`;
@@ -197,6 +222,23 @@ $('gradeForm').addEventListener('submit', async (e) => {
     $('gradeScore').value = '';
     await loadGrades();
   } catch (err) { gradeMsg(`Could not record grade: ${String(err?.message || err)}`); }
+});
+
+$('messageForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const out = await api('/v1/messages', {
+      to_user_id: $('msgTo').value,
+      kind: $('msgKind').value,
+      subject: $('msgSubject').value.trim(),
+      body: $('msgBody').value.trim(),
+      student_id: $('msgStudent').value || undefined,
+    });
+    messageStatus(`Message sent (${out.message_id}).`, true);
+    $('msgSubject').value = '';
+    $('msgBody').value = '';
+    await loadMessages();
+  } catch (err) { messageStatus(`Could not send: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

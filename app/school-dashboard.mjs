@@ -16,11 +16,12 @@ const isStaffView = (actor) => actor?.account_kind === 'school' || actor?.role =
 export async function getSchoolSummary(store, { actor } = {}) {
   if (!actor || typeof actor.school_id !== 'string' || !actor.school_id) throw new EnrollmentError('permission-denied', 'school account required');
   const school_id = actor.school_id;
-  const [users, teachers, classes, students] = await Promise.all(['users', 'teachers', 'classes', 'students'].map((c) => store.list(c)));
+  const [users, teachers, classes, students, parents] = await Promise.all(['users', 'teachers', 'classes', 'students', 'parents'].map((c) => store.list(c)));
   const usernameById = new Map(users.map((u) => [u.user_id, u.username]));
   const schoolTeachers = teachers.filter((t) => t.school_id === school_id);
   const schoolClasses = classes.filter((c) => c.school_id === school_id);
   const schoolStudents = students.filter((s) => s.school_id === school_id);
+  const schoolParents = parents.filter((p) => p.school_id === school_id);
 
   if (!isStaffView(actor)) {
     // student/parent: only their own linked record, and only its class link.
@@ -42,6 +43,7 @@ export async function getSchoolSummary(store, { actor } = {}) {
     teachers: schoolTeachers.map((t) => ({ teacher_id: t.teacher_id, name: t.name, subject_id: t.subject_id, user_id: t.uid || '', username: usernameById.get(t.uid) || '' })),
     classes: schoolClasses.map((c) => ({ class_id: c.class_id, name: c.name, grade_level: c.grade_level, teacher_id: c.teacher_id, student_count: Array.isArray(c.student_ids) ? c.student_ids.length : 0 })),
     students: schoolStudents.map((s) => ({ student_id: s.student_id, name: s.name, class_id: s.class_id, user_id: s.uid || s.user_id || '', username: usernameById.get(s.uid || s.user_id) || '' })),
+    parents: schoolParents.map((p) => ({ parent_id: p.parent_id, name: p.name, student_id: p.student_id, user_id: p.uid || '', username: usernameById.get(p.uid) || '' })),
   };
 }
 

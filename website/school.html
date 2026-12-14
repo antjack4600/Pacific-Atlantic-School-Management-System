@@ -87,6 +87,24 @@
   <p class="form-msg" id="gradeMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-messages">
+  <h2 id="h-messages">Messages</h2>
+  <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>
+  <form id="messageForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="msgTo">To</label><select id="msgTo"></select></div>
+    <div class="field"><label for="msgKind">Kind</label><select id="msgKind"><option value="parent">parent</option><option value="teacher">teacher</option></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="msgSubject">Subject</label><input id="msgSubject" type="text"></div>
+    <div class="field"><label for="msgStudent">About student (optional)</label><select id="msgStudent"></select></div>
+   </div>
+   <div class="field"><label for="msgBody">Message</label><textarea id="msgBody" rows="3" required></textarea></div>
+   <button class="btn" type="submit">Send message</button>
+  </form>
+  <p class="form-msg" id="msgStatus" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-cred">
   <h2 id="h-cred">Change a username or password</h2>
   <form id="credForm" class="form" novalidate>

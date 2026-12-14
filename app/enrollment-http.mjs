@@ -15,6 +15,7 @@ import { addStudent, removeStudent, addClass } from './roster-service.mjs';
 import { recordGrade, listGrades } from './gradebook-service.mjs';
 import { recordAttendance, listAttendance } from './attendance-service.mjs';
 import { getPortal } from './portal-service.mjs';
+import { sendMessage, listMessages } from './messaging-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -28,6 +29,7 @@ export const GRADEBOOK_PATH = '/v1/gradebook';
 export const GRADEBOOK_GRADES_PATH = '/v1/gradebook/grades';
 export const ATTENDANCE_PATH = '/v1/attendance';
 export const PORTAL_PATH = '/v1/portal';
+export const MESSAGES_PATH = '/v1/messages';
 
 const encoder = new TextEncoder();
 
@@ -154,6 +156,20 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       try { send(200, await getPortal({ actor, store })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === MESSAGES_PATH) {
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      if (req.method === 'GET') {
+        try { send(200, { messages: await listMessages({ actor, store }) }); } catch (e) { mapError(e); }
+        return;
+      }
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try { send(201, await sendMessage({ actor, store, ...payload })); } catch (e) { mapError(e); }
       return;
     }
 

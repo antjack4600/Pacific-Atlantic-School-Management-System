@@ -6,6 +6,7 @@ import { configureCrypto } from '../app/school-accounts.mjs';
 import { recordGrade } from '../app/gradebook-service.mjs';
 import { recordAttendance } from '../app/attendance-service.mjs';
 import { getPortal } from '../app/portal-service.mjs';
+import { sendMessage } from '../app/messaging-service.mjs';
 
 configureCrypto(nodeCrypto);
 const seq = () => { let n = 0; return () => `uid-${++n}`; };
@@ -60,6 +61,15 @@ test('parent portal sees their linked child only', async () => {
   assert.equal(out.student.student_id, 'STU-0001');
   assert.equal(out.grades.length, 1);
   assert.equal(out.attendance.length, 1);
+});
+
+test('portal includes role-scoped messages', async () => {
+  const { store, school, teacher, student, parent } = await seeded();
+  await sendMessage({ actor: teacher, store, to_user_id: parent.user_id, kind: 'parent', body: 'For the parent' });
+  await sendMessage({ actor: teacher, store, to_user_id: school.user_id, kind: 'teacher', body: 'For the school' });
+  assert.equal((await getPortal({ actor: school, store })).messages.length, 2);
+  assert.deepEqual((await getPortal({ actor: parent, store })).messages.map((m) => m.body), ['For the parent']);
+  assert.equal((await getPortal({ actor: student, store })).messages.length, 0);
 });
 
 test('portal requires a school-scoped actor', async () => {

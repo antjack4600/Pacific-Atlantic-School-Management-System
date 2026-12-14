@@ -244,6 +244,27 @@ test('attendance endpoints: staff marks/lists; student sees own; student cannot 
   });
 });
 
+test('messages endpoints: staff sends/lists; parent sees own; student reads but cannot send; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    const p = payload(); p.parents = [{ name: 'Daw Hla', student_id: 'STU-0001' }];
+    await post(base, p);
+    const school = await store.findUserByUsername('StardomYangon');
+    const teacher = (await store.listUsers('teacher'))[0];
+    const student = (await store.listUsers('student'))[0];
+    const parent = (await store.listUsers('parent'))[0];
+    assert.equal((await authGet(base, '/v1/messages')).status, 401);
+    assert.equal((await authPost(base, '/v1/messages', null, { to_user_id: parent.user_id, body: 'x' })).status, 401);
+    const sent = await authPost(base, '/v1/messages', `uid:${teacher.user_id}`, { to_user_id: parent.user_id, kind: 'parent', subject: 'Hello', body: 'Welcome', student_id: student.student_id });
+    assert.equal(sent.status, 201);
+    assert.equal((await sent.json()).from, teacher.user_id);
+    assert.equal((await authPost(base, '/v1/messages', `uid:${teacher.user_id}`, { to_user_id: parent.user_id, body: '   ' })).status, 400);
+    assert.equal((await (await authGet(base, '/v1/messages', `uid:${parent.user_id}`)).json()).messages.length, 1);
+    assert.equal((await (await authGet(base, '/v1/messages', `uid:${student.user_id}`)).json()).messages.length, 0);
+    assert.equal((await (await authGet(base, '/v1/messages', `uid:${school.user_id}`)).json()).messages.length, 1);
+    assert.equal((await authPost(base, '/v1/messages', `uid:${student.user_id}`, { to_user_id: teacher.user_id, body: 'x' })).status, 403);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());

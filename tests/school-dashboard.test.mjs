@@ -18,6 +18,7 @@ async function enrolled() {
     teachers: [{ name: 'Thuzar', subject_hint: 'Math' }],
     classes: [{ name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Thuzar' }],
     students: [{ name: 'Aung Min', class_id: 'grade-1-kangaroo' }, { name: 'Thiri Win', class_id: 'grade-1-kangaroo' }],
+    parents: [{ name: 'Daw Hla', student_id: 'STU-0001' }],
   }, { store, rng: () => 0.42, makeUid: seq() });
   const schoolUser = await store.findUserByUsername('StardomYangon');
   return { store, out, schoolUser };
@@ -42,6 +43,20 @@ test('student actor sees only their own record', async () => {
   assert.equal(summary.students.length, 1);
   assert.equal(summary.students[0].user_id, me.user_id);
   assert.deepEqual(summary.counts, { teachers: 0, classes: 0, students: 1 });
+});
+
+test('staff summary lists parents as message recipients; student view does not', async () => {
+  const { store, schoolUser } = await enrolled();
+  const summary = await getSchoolSummary(store, { actor: schoolUser });
+  assert.equal(summary.parents.length, 1);
+  assert.equal(summary.parents[0].name, 'Daw Hla');
+  assert.equal(summary.parents[0].student_id, 'STU-0001');
+  assert.ok(summary.parents[0].user_id);
+  assert.ok(summary.parents[0].username);
+  assert.ok(!JSON.stringify(summary.parents).includes('password'));
+  const student = (await store.listUsers('student'))[0];
+  const own = await getSchoolSummary(store, { actor: { ...student, school_id: schoolUser.school_id } });
+  assert.equal(own.parents, undefined);
 });
 
 test('school account can change its own username and password', async () => {

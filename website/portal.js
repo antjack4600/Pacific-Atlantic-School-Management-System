@@ -43,6 +43,8 @@ async function load() {
   $('portalGradeRows').replaceChildren(...(p.grades || []).map((g) => row([g.student_id, g.subject_id, String(g.score_percent), g.letter, g.term || ''])));
   $('portalAttendance').hidden = (p.attendance || []).length === 0;
   $('portalAttendanceRows').replaceChildren(...(p.attendance || []).map((a) => row([a.date, a.student_id, a.status])));
+  $('portalMessages').hidden = (p.messages || []).length === 0;
+  $('portalMessageRows').replaceChildren(...(p.messages || []).map((m) => row([m.created_at, m.from, m.to, m.kind, m.subject || '', m.body])));
 }
 
 if (!token) $('portalSignIn').hidden = false; else load();
