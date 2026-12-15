@@ -52,6 +52,9 @@ async function load() {
   const pay = p.payroll || [];
   $('portalPayroll').hidden = pay.length === 0;
   $('portalPayrollRows').replaceChildren(...pay.map((r) => row([r.payroll_id, r.staff_name || r.staff_id, r.period_label || '', r.pay_type, String(r.gross_pay), String(r.net_pay), r.approval_status])));
+  const sa = p.staff_attendance || [];
+  $('portalStaffAttendance').hidden = sa.length === 0;
+  $('portalStaffAttRows').replaceChildren(...sa.map((a) => row([a.staff_id, a.check_in_at, a.check_out_at || 'open', String(a.hours)])));
 }
 
 if (!token) $('portalSignIn').hidden = false; else load();

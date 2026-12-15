@@ -127,6 +127,16 @@
   <p class="form-msg" id="payMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-staff-att">
+  <h2 id="h-staff-att">Staff attendance</h2>
+  <table class="review"><thead><tr><th>Staff</th><th>Check in</th><th>Check out</th><th>Hours</th><th></th></tr></thead><tbody id="dashStaffAtt"></tbody></table>
+  <form id="staffAttForm" class="form" novalidate>
+   <div class="field"><label for="saStaff">Staff</label><select id="saStaff"></select></div>
+   <button class="btn" type="submit">Check in</button>
+  </form>
+  <p class="form-msg" id="saMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-messages">
   <h2 id="h-messages">Messages</h2>
   <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>

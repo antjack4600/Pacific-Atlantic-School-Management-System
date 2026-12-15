@@ -18,6 +18,7 @@ import { getPortal } from './portal-service.mjs';
 import { sendMessage, listMessages } from './messaging-service.mjs';
 import { recordFinanceEntry, listFinanceEntries } from './finance-service.mjs';
 import { recordPayroll, listPayroll } from './payroll-service.mjs';
+import { checkInStaff, checkOutStaff, listStaffAttendance } from './staff-attendance-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -34,6 +35,9 @@ export const PORTAL_PATH = '/v1/portal';
 export const MESSAGES_PATH = '/v1/messages';
 export const FINANCE_PATH = '/v1/finance';
 export const PAYROLL_PATH = '/v1/payroll';
+export const STAFF_ATTENDANCE_PATH = '/v1/staff-attendance';
+export const STAFF_CHECK_IN_PATH = '/v1/staff-attendance/check-in';
+export const STAFF_CHECK_OUT_PATH = '/v1/staff-attendance/check-out';
 
 const encoder = new TextEncoder();
 
@@ -202,6 +206,27 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try { send(201, await recordPayroll({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === STAFF_ATTENDANCE_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try { send(200, { staff_attendance: await listStaffAttendance({ actor, store }) }); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if ([STAFF_CHECK_IN_PATH, STAFF_CHECK_OUT_PATH].includes(url.pathname)) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try {
+        if (url.pathname === STAFF_CHECK_IN_PATH) send(201, await checkInStaff({ actor, store, ...payload }));
+        else send(200, await checkOutStaff({ actor, store, ...payload }));
+      } catch (e) { mapError(e); }
       return;
     }
 

@@ -107,6 +107,37 @@ async function loadPayroll() {
   $('dashPayroll').replaceChildren(...payroll.map((r) => row([r.payroll_id, r.staff_name || r.staff_id, r.period_label || '', r.pay_type, String(r.gross_pay), String(r.net_pay), r.approval_status])));
 }
 
+const saMsg = (text, ok = false) => {
+  const node = $('saMsg');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+async function loadStaffAttendance() {
+  const res = await fetch(`${API}/v1/staff-attendance`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return;
+  const { staff_attendance } = await res.json();
+  $('dashStaffAtt').replaceChildren(...staff_attendance.map((a) => {
+    const tr = row([labelFor(a.staff_id), a.check_in_at, a.check_out_at || 'open', String(a.hours)]);
+    const td = document.createElement('td');
+    if (!a.check_out_at) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'btn ghost btn-sm'; btn.textContent = 'Check out';
+      btn.addEventListener('click', async () => {
+        try {
+          const out = await api('/v1/staff-attendance/check-out', { attendance_id: a.attendance_id });
+          saMsg(out.status === 'duplicate' ? 'Already checked out (duplicate).' : `Checked out: ${out.hours} hours.`, out.status !== 'duplicate');
+          await loadStaffAttendance();
+        } catch (e) { saMsg(`Could not check out: ${String(e?.message || e)}`); }
+      });
+      td.append(btn);
+    }
+    tr.append(td);
+    return tr;
+  }));
+}
+
 async function loadMessages() {
   const res = await fetch(`${API}/v1/messages`, { headers: { authorization: `Bearer ${token}` } });
   if (!res.ok) return;
@@ -175,6 +206,11 @@ function render(summary) {
   for (const s of summary.students) studentLabels.set(s.student_id, s.name);
   $('finStudent').replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
   $('payStaff').replaceChildren(...summary.teachers.filter((t) => t.user_id).map((t) => { const o = document.createElement('option'); o.value = t.user_id; o.textContent = `${t.name} (${t.username || t.user_id})`; return o; }));
+  const saOptions = [
+    ...(summary.school_account_id ? [{ id: summary.school_account_id, label: 'School account' }] : []),
+    ...summary.teachers.filter((t) => t.user_id).map((t) => ({ id: t.user_id, label: `Teacher: ${t.name}` })),
+  ];
+  $('saStaff').replaceChildren(...saOptions.map((o) => { const opt = document.createElement('option'); opt.value = o.id; opt.textContent = o.label; return opt; }));
 }
 
 async function load() {
@@ -184,7 +220,7 @@ async function load() {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
-    await Promise.all([loadGrades(), loadAttendance(), loadMessages(), loadFinance(), loadPayroll()]);
+    await Promise.all([loadGrades(), loadAttendance(), loadMessages(), loadFinance(), loadPayroll(), loadStaffAttendance()]);
   } catch (e) {
     $('notSignedIn').hidden = false;
     $('notSignedIn').querySelector('p').textContent = `Could not load your school: ${String(e?.message || e)}`;
@@ -310,6 +346,15 @@ $('payrollForm').addEventListener('submit', async (e) => {
     $('payBase').value = ''; $('payHours').value = '';
     await loadPayroll();
   } catch (err) { payMsg(`Could not record pay: ${String(err?.message || err)}`); }
+});
+
+$('staffAttForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const out = await api('/v1/staff-attendance/check-in', { staff_id: $('saStaff').value });
+    saMsg(out.status === 'duplicate' ? 'Already checked in (duplicate).' : 'Checked in.', out.status !== 'duplicate');
+    await loadStaffAttendance();
+  } catch (err) { saMsg(`Could not check in: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

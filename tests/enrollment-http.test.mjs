@@ -299,6 +299,22 @@ test('payroll endpoints: school records/lists; teacher sees own; teacher cannot 
   });
 });
 
+test('staff attendance endpoints: teacher checks in/out; school lists; student cannot; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const teacher = (await store.listUsers('teacher'))[0];
+    const student = (await store.listUsers('student'))[0];
+    assert.equal((await authGet(base, '/v1/staff-attendance')).status, 401);
+    const inn = await authPost(base, '/v1/staff-attendance/check-in', `uid:${teacher.user_id}`, {});
+    assert.equal(inn.status, 201);
+    const { attendance_id } = await inn.json();
+    assert.equal((await authPost(base, '/v1/staff-attendance/check-out', `uid:${teacher.user_id}`, { attendance_id })).status, 200);
+    assert.equal((await (await authGet(base, '/v1/staff-attendance', `uid:${school.user_id}`)).json()).staff_attendance.length, 1);
+    assert.equal((await authPost(base, '/v1/staff-attendance/check-in', `uid:${student.user_id}`, {})).status, 403);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());
