@@ -35,6 +35,16 @@
   </ul>
  </section>
 
+ <section class="band" aria-labelledby="h-password">
+  <h2 id="h-password">Change your password</h2>
+  <form id="passwordForm" class="form" novalidate>
+   <div class="field"><label for="curPass">Current password</label><input id="curPass" type="password" autocomplete="current-password"></div>
+   <div class="field"><label for="newPass">New password</label><input id="newPass" type="password" autocomplete="new-password"></div>
+   <button class="btn" type="submit">Change password</button>
+  </form>
+  <p class="form-msg" id="passMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-session">
   <h2 id="h-session">Session</h2>
   <p><button class="btn ghost" type="button" id="logoutBtn">Log out</button></p>

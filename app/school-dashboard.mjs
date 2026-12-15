@@ -8,7 +8,7 @@
 //    login (synthetic email) in sync through an injected auth adapter.
 
 import { EnrollmentError } from './school-enrollment-service.mjs';
-import { canManageUsers, hashPassword, validatePassword, validateSchoolUsername } from './school-accounts.mjs';
+import { canManageUsers, hashPassword, validatePassword, validateSchoolUsername, verifyPassword } from './school-accounts.mjs';
 import { schoolLoginEmail } from './school-auth.mjs';
 
 const isStaffView = (actor) => actor?.account_kind === 'school' || actor?.role === 'teacher' || actor?.role === 'admin';
@@ -55,7 +55,7 @@ export async function changeAccountCredentials({ actor, store, auth, target_user
   const passwordCheck = validatePassword(new_password);
   if (!passwordCheck.ok) throw new EnrollmentError('invalid-argument', passwordCheck.errors.join('; '));
 
-  await store.runTransaction(async (tx) => {
+  const previous = await store.runTransaction(async (tx) => {
     const target = await tx.get('users', target_user_id);
     if (!target) throw new EnrollmentError('not-found', 'user not found');
     const mine = target.user_id === actor.user_id || (target.linked_school_account && target.linked_school_account === actor.user_id);
@@ -63,11 +63,36 @@ export async function changeAccountCredentials({ actor, store, auth, target_user
     const users = await tx.list('users');
     if (users.some((u) => u.username === new_username && u.user_id !== target_user_id)) throw new EnrollmentError('conflict', `username ${new_username} already exists`);
     const { password_hash, password_salt } = hashPassword(new_password);
+    const prev = { username: target.username, password_hash: target.password_hash, password_salt: target.password_salt };
     await tx.update('users', target_user_id, { username: new_username, password_hash, password_salt });
+    return prev;
   });
 
   if (auth && typeof auth.updateUser === 'function') {
-    await auth.updateUser(target_user_id, { email: schoolLoginEmail(new_username), password: new_password });
+    try {
+      await auth.updateUser(target_user_id, { email: schoolLoginEmail(new_username), password: new_password });
+    } catch {
+      // No divergence: the system of record keeps the old credentials if Auth could not change.
+      await store.runTransaction(async (tx) => { await tx.update('users', target_user_id, previous); });
+      throw new EnrollmentError('conflict', 'auth update failed; the stored change was reverted');
+    }
   }
   return { status: 'updated', user_id: target_user_id, username: new_username };
+}
+
+/** A signed-in account changes its OWN password (current password required); clears must_change_password. */
+export async function changeOwnPassword({ actor, store, auth, current_password, new_password } = {}) {
+  if (!actor || !actor.school_id || !actor.user_id) throw new EnrollmentError('permission-denied', 'signed-in account required');
+  const check = validatePassword(new_password);
+  if (!new_password || !check.ok) throw new EnrollmentError('invalid-argument', check.errors.join('; ') || 'new password required');
+
+  await store.runTransaction(async (tx) => {
+    const doc = await tx.get('users', actor.user_id);
+    if (!doc) throw new EnrollmentError('not-found', 'user not found');
+    if (!verifyPassword(doc, String(current_password ?? ''))) throw new EnrollmentError('permission-denied', 'current password is wrong');
+    await tx.update('users', actor.user_id, { ...hashPassword(new_password), must_change_password: false });
+  });
+
+  if (auth && typeof auth.updateUser === 'function') await auth.updateUser(actor.user_id, { password: new_password });
+  return { status: 'updated' };
 }

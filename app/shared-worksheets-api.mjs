@@ -25,6 +25,7 @@ import {
   updateSharedWorksheet,
 } from './shared-worksheets-trusted.mjs';
 import { listQuestionResults } from '../sms/worksheet-store.mjs';
+import { resolveTrustedActor } from './firebase-trusted.mjs';
 
 const VERSION_PREFIX = '/v1';
 const METHODS = new Set(['GET', 'POST', 'PATCH']);
@@ -110,8 +111,13 @@ export async function handleSharedWorksheetsRequest(db, adminApp, request = {}, 
     }
     if (method === 'GET' && path === `${VERSION_PREFIX}/worksheets`) return response(200, await listSharedWorksheets(db, adminApp, idToken, listQuery(request)));
     if (method === 'GET' && path === `${VERSION_PREFIX}/sync/status`) return response(200, { sync_pending: null, sync_status: 'unknown', note: 'call POST /v1/sync to process; no invented synced' });
-    if (method === 'POST' && path === `${VERSION_PREFIX}/sync`) return response(200, await processSharedWorksheetOutbox(db, { handler: opts.syncHandler, limit: body.limit || opts.limit }));
+    if (method === 'POST' && path === `${VERSION_PREFIX}/sync`) {
+      await resolveTrustedActor(adminApp, idToken, db); // verified token required, even though the outbox itself is server-side
+      return response(200, await processSharedWorksheetOutbox(db, { handler: opts.syncHandler, limit: body.limit || opts.limit }));
+    }
     if (method === 'POST' && path === `${VERSION_PREFIX}/worksheets/events`) { // not canonical route; retained only explicit server event trigger under versioned prefix.
+      const actor = await resolveTrustedActor(adminApp, idToken, db);
+      if (!['admin', 'teacher'].includes(actor.role)) return response(403, { error_code: 'permission-denied' });
       const result = await publishSharedWorksheetEvent(db, body); return response(result.status === 'created' ? 201 : 200, result);
     }
 
@@ -123,6 +129,8 @@ export async function handleSharedWorksheetsRequest(db, adminApp, request = {}, 
 
     const publish = matchWorksheetRoute(path, 'publish');
     if (method === 'POST' && publish) {
+      const actor = await resolveTrustedActor(adminApp, idToken, db);
+      if (!['admin', 'teacher'].includes(actor.role)) return response(403, { error_code: 'permission-denied' });
       const result = await publishSharedWorksheetEvent(db, { event_id: `event-${publish.worksheet_id}-published`, event_type: 'worksheet.published', worksheet_id: publish.worksheet_id, source_app: 'pedalion', sync_pending: true, sync_status: 'pending' });
       return response(200, result);
     }

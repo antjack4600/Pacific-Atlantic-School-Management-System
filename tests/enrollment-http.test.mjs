@@ -163,15 +163,15 @@ async function withPlainServer(handlerOpts, fn) {
   try { return await fn(base); } finally { await new Promise((r) => server.close(r)); }
 }
 
-test('rate limiting returns 429 after the limit and is per client', async () => {
+test('rate limiting returns 429 after the limit; a spoofed x-forwarded-for does not reset it', async () => {
   await withPlainServer({ rateLimit: { windowMs: 60000, max: 2 } }, async (base) => {
-    const call = (ip) => fetch(base + '/v1/schools/enroll', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: '{}' });
+    const call = (ip) => fetch(base + '/v1/schools/enroll', { method: 'POST', headers: { 'content-type': 'application/json', ...(ip ? { 'x-forwarded-for': ip } : {}) }, body: '{}' });
     assert.equal((await call('1.1.1.1')).status, 201);
     assert.equal((await call('1.1.1.1')).status, 201);
     const third = await call('1.1.1.1');
     assert.equal(third.status, 429);
     assert.ok(Number(third.headers.get('retry-after')) > 0);
-    assert.equal((await call('2.2.2.2')).status, 201, 'other clients unaffected');
+    assert.equal((await call('2.2.2.2')).status, 429, 'a spoofed header does not get a fresh bucket');
   });
 });
 
@@ -389,6 +389,31 @@ test('onboarding endpoints: template CSV, preview dry-run, import creates staff;
     const body = await imp.json();
     assert.equal(body.added, 1);
     assert.ok(body.credentials[0].username && body.credentials[0].password);
+  });
+});
+
+test('a client-supplied actor in the body never overrides the authenticated actor', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    const forged = { role: 'admin', account_kind: 'school', school_id: school.school_id, user_id: school.user_id, username: school.username };
+    const grade = await authPost(base, '/v1/gradebook/grades', `uid:${student.user_id}`, { actor: forged, student_id: student.student_id, subject_id: 'math', score_percent: 90 });
+    assert.equal(grade.status, 403);
+    assert.equal((await store.list('grades')).length, 0);
+    const reset = await authPost(base, '/v1/accounts/credentials', `uid:${student.user_id}`, { actor: forged, target_user_id: school.user_id, new_username: 'Pwned1', new_password: 'AnotherPassw0rd!' });
+    assert.equal(reset.status, 403);
+    assert.equal((await store.getDoc('users', school.user_id)).username, school.username);
+  });
+});
+
+test('POST /v1/account/password: signed-in user changes own password; wrong current 403; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    assert.equal((await authPost(base, '/v1/account/password', null, { current_password: 'x', new_password: 'NewGoodPassw0rd!' })).status, 401);
+    assert.equal((await authPost(base, '/v1/account/password', `uid:${school.user_id}`, { current_password: 'wrong', new_password: 'NewGoodPassw0rd!' })).status, 403);
+    assert.equal((await authPost(base, '/v1/account/password', `uid:${school.user_id}`, { current_password: 'GoodPassw0rd!', new_password: 'NewGoodPassw0rd!' })).status, 200);
   });
 });
 

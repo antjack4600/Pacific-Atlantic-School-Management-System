@@ -9,7 +9,7 @@
 
 import { EnrollmentError } from './school-enrollment-service.mjs';
 import { normalizeStaff, validateStaff, staffTemplateCsv } from './onboarding.mjs';
-import { provisionPersonAccounts, canManageUsers } from './school-accounts.mjs';
+import { provisionPersonAccounts, canManageUsers, secureRng } from './school-accounts.mjs';
 import { syncIdentityLinks } from './identity-registry.mjs';
 import { parseCsv } from './data-import.mjs';
 
@@ -50,7 +50,7 @@ export async function previewStaffCsv({ actor, store, csv } = {}) {
   return { rows: out, valid: out.filter((r) => r.ok).length, errors: out.filter((r) => !r.ok).length, total: out.length };
 }
 
-export async function importStaffCsv({ actor, store, csv, rng = Math.random, makeUid = null, now = () => new Date() } = {}) {
+export async function importStaffCsv({ actor, store, csv, rng = secureRng, makeUid = null, now = () => new Date() } = {}) {
   requireManager(actor);
   const preview = await previewStaffCsv({ actor, store, csv });
   const bad = preview.rows.filter((r) => !r.ok);

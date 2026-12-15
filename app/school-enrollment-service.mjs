@@ -17,6 +17,7 @@ import {
   makeSchoolAccount,
   hashPassword,
   provisionPersonAccounts,
+  secureRng,
 } from './school-accounts.mjs';
 import { assignStudentIds } from './school-enrollment-import.mjs';
 import { syncIdentityLinks } from './identity-registry.mjs';
@@ -73,11 +74,31 @@ export function createMemoryStore(initial = {}) {
 
 /** JSON-file store (mode 600) for local development; same interface as createMemoryStore. */
 export function createFileStore(filePath = 'enrollment-local.json') {
-  const load = () => { try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return {}; } };
-  const save = (state) => { fs.writeFileSync(filePath, JSON.stringify(state, null, 2), { mode: 0o600 }); fs.chmodSync(filePath, 0o600); };
+  const load = () => {
+    if (!fs.existsSync(filePath)) return {};
+    const raw = fs.readFileSync(filePath, 'utf8');
+    try { return JSON.parse(raw); } catch {
+      // Never silently discard data: keep the bad file and refuse to continue.
+      const backup = `${filePath}.corrupt-${Date.now()}`;
+      fs.copyFileSync(filePath, backup);
+      fs.chmodSync(backup, 0o600);
+      throw new Error(`invalid-argument: store file is corrupt (${filePath}); kept a copy at ${backup}`);
+    }
+  };
+  const save = (state) => {
+    const tmp = `${filePath}.tmp-${process.pid}`;
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
+    fs.renameSync(tmp, filePath); // atomic replace: no truncated file on a crash
+  };
   const memory = createMemoryStore(load());
+  // The file store has no real isolation, so serialize transactions (one at a time).
+  let queue = Promise.resolve();
   return {
-    async runTransaction(fn) { const out = await memory.runTransaction(fn); save(await memory.snapshot()); return out; },
+    runTransaction(fn) {
+      const run = queue.then(async () => { const out = await memory.runTransaction(fn); save(await memory.snapshot()); return out; });
+      queue = run.catch(() => {}); // a failed transaction must not wedge the queue
+      return run;
+    },
     getDoc: (c, id) => memory.getDoc(c, id),
     list: (c) => memory.list(c),
     findUserByUsername: (u) => memory.findUserByUsername(u),
@@ -90,7 +111,7 @@ export function createFileStore(filePath = 'enrollment-local.json') {
  * Enroll one school. All-or-nothing. Returns one-time credentials for the
  * created person accounts (never the school password, never a hash).
  */
-export async function enrollSchool(payload = {}, { store, rng = Math.random, makeUid = null, now = () => new Date() } = {}) {
+export async function enrollSchool(payload = {}, { store, rng = secureRng, makeUid = null, now = () => new Date() } = {}) {
   if (!store || typeof store.runTransaction !== 'function') throw new EnrollmentError('invalid-argument', 'store required');
 
   const name = String(payload?.school?.name ?? '').trim();

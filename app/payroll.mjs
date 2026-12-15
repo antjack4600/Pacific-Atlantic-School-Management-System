@@ -191,7 +191,7 @@ export function payStub(pay) {
 // CSV export (spreadsheet-compatible) of payroll rows (flat scalars + allowance/deduction summaries).
 export function payrollToCsv(rows) {
   const cols = ['payroll_id', 'staff_id', 'staff_name', 'pay_type', 'period_label', 'base_amount', 'hours', 'overtime_hours', 'regular_pay', 'overtime_pay', 'allowance_total', 'deduction_total', 'gross_pay', 'net_pay', 'paid_at', 'disbursement', 'tax_withholding'];
-  const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const esc = (v) => { const s0 = v == null ? '' : String(v); const s = /^[=+\-@\t\r]/.test(s0) ? "'" + s0 : s0; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const out = [cols.join(',')];
   for (const r of rows || []) out.push(cols.map((c) => esc(r[c])).join(','));
   return out.join('\r\n') + '\r\n';

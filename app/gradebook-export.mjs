@@ -8,7 +8,8 @@ function cell(v) { return v == null ? '' : v; }
 
 // RFC-4180-style CSV cell escaping; flat scalar cells.
 export function csvEscape(v) {
- const s = String(cell(v))
+ const s0 = String(cell(v))
+ const s = /^[=+\-@\t\r]/.test(s0) ? "'" + s0 : s0 // no formula injection in spreadsheet apps
  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
 }
 

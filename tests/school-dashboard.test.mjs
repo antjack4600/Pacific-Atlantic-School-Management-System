@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as nodeCrypto from 'node:crypto';
 import { createMemoryStore } from '../app/school-enrollment-service.mjs';
 import { enrollSchool } from '../app/school-enrollment-service.mjs';
-import { getSchoolSummary, changeAccountCredentials } from '../app/school-dashboard.mjs';
+import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from '../app/school-dashboard.mjs';
 import { configureCrypto, verifyPassword } from '../app/school-accounts.mjs';
 
 configureCrypto(nodeCrypto);
@@ -85,6 +85,33 @@ test('school account can change a linked person credential; other schools cannot
   assert.equal(out.status, 'updated');
   const otherSchool = { ...schoolUser, user_id: 'uid-other', school_id: 'other-school', username: 'OtherYangon' };
   await assert.rejects(changeAccountCredentials({ actor: otherSchool, store, auth, target_user_id: teacher.user_id, new_username: 'Hijack1', new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'permission-denied');
+});
+
+test('a failed Auth update reverts the stored credential change (no divergence)', async () => {
+  const { store, schoolUser } = await enrolled();
+  const teacher = (await store.listUsers('teacher'))[0];
+  const before = await store.getDoc('users', teacher.user_id);
+  const auth = { updateUser: async () => { throw new Error('auth down'); } };
+  await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: teacher.user_id, new_username: 'ThuzarMath', new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'conflict');
+  const after = await store.getDoc('users', teacher.user_id);
+  assert.equal(after.username, before.username);
+  assert.equal(after.password_hash, before.password_hash);
+  assert.equal(after.password_salt, before.password_salt);
+});
+
+test('a signed-in account changes its own password; wrong current and weak new are rejected', async () => {
+  const { store, schoolUser } = await enrolled();
+  const calls = [];
+  const auth = { updateUser: async (uid, patch) => { calls.push({ uid, patch }); } };
+  await assert.rejects(changeOwnPassword({ actor: schoolUser, store, auth, current_password: 'WrongPassw0rd!', new_password: 'NewGoodPassw0rd!' }), (e) => e.code === 'permission-denied');
+  await assert.rejects(changeOwnPassword({ actor: schoolUser, store, auth, current_password: 'GoodPassw0rd!', new_password: 'short' }), (e) => e.code === 'invalid-argument');
+  const out = await changeOwnPassword({ actor: schoolUser, store, auth, current_password: 'GoodPassw0rd!', new_password: 'NewGoodPassw0rd!' });
+  assert.equal(out.status, 'updated');
+  const updated = await store.getDoc('users', schoolUser.user_id);
+  assert.equal(verifyPassword(updated, 'NewGoodPassw0rd!'), true);
+  assert.equal(updated.must_change_password, false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].patch.password, 'NewGoodPassw0rd!');
 });
 
 test('credential changes reject non-school actors, taken usernames and weak passwords', async () => {

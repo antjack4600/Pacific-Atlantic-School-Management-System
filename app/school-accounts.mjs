@@ -68,8 +68,16 @@ const DIGITS = '23456789';
 const SYMBOLS = '!@#$%^&*';
 const ALL = UPPER + LOWER + DIGITS + SYMBOLS;
 
+/** Secure default RNG (injected crypto first, Web Crypto fallback). Tests inject their own. */
+export function secureRng() {
+  const c = cryptoImpl();
+  if (c && typeof c.randomBytes === 'function') return c.randomBytes(4).readUInt32BE(0) / 0x100000000;
+  if (globalThis.crypto?.getRandomValues) { const a = new Uint32Array(1); globalThis.crypto.getRandomValues(a); return a[0] / 0x100000000; }
+  throw new Error('no secure random source available');
+}
+
 /** Generated one-time password: 14 chars with upper/lower/digit (and a symbol). */
-export function makeGeneratedPassword(rng = Math.random) {
+export function makeGeneratedPassword(rng = secureRng) {
   const pick = (chars) => chars[Math.floor(rng() * chars.length) % chars.length];
   const chars = [pick(UPPER), pick(LOWER), pick(DIGITS), pick(SYMBOLS)];
   while (chars.length < 14) chars.push(pick(ALL));
@@ -143,7 +151,7 @@ export const SCHOOL_PEOPLE_ROLES = ['teacher', 'student', 'parent'];
  * returned ONCE in `credentials`; only salted hashes are stored in `accounts`.
  * Every account is linked to the school account and covers the whole ecosystem.
  */
-export function provisionPersonAccounts({ actor, people = [], existingUsernames = [], rng = Math.random, makeUid = null, now = () => new Date() } = {}) {
+export function provisionPersonAccounts({ actor, people = [], existingUsernames = [], rng = secureRng, makeUid = null, now = () => new Date() } = {}) {
   if (!canManageUsers(actor)) throw new Error('permission-denied: school account required');
   const rows = Array.isArray(people) ? people : [];
   for (const person of rows) {

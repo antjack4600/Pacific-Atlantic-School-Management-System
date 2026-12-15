@@ -13,11 +13,19 @@ service cloud.firestore {
  return request.auth != null;
  }
 
+ function isSchoolAccount() {
+ return isSignedIn()
+  && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+  && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['account_kind'])
+  && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.account_kind == 'school';
+ }
+
  function isAdmin() {
  return isSignedIn() && (
    exists(/databases/$(database)/documents/admins/$(request.auth.uid))
    || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
-       && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+       && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+       && !isSchoolAccount()) // a school account is school-scoped, never a platform admin
  );
  }
 

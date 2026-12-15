@@ -11,6 +11,7 @@ COPY app ./app
 COPY sms ./sms
 
 ENV PORT=8787 \
+    HOST=0.0.0.0 \
     PASMS_ENROLL_DATA=/data/enrollment-local.json
 EXPOSE 8787
 VOLUME ["/data"]

@@ -64,7 +64,7 @@ export function financeColumns(rows) {
 }
 
 /** RFC-4180 CSV cell escaping. */
-function csvEscape(v) { const s = v === true ? 'true' : v === false ? 'false' : String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function csvEscape(v) { const s0 = v === true ? 'true' : v === false ? 'false' : String(v == null ? '' : v); const s = /^[=+\-@\t\r]/.test(s0) ? "'" + s0 : s0; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 
 /**
  * Flat scalar CSV. no nested cells; no secrets; round money 2. Empty -> header-less empty + CRLF.

@@ -9,7 +9,7 @@
 // No framework, no secrets in errors. Dependencies are injected so the handler
 // runs against local stores/emulators in development and Firestore/Auth in production.
 
-import { getSchoolSummary, changeAccountCredentials } from './school-dashboard.mjs';
+import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
 import { addStudent, removeStudent, addClass } from './roster-service.mjs';
 import { recordGrade, listGrades } from './gradebook-service.mjs';
@@ -30,6 +30,7 @@ import { EnrollmentError } from './school-enrollment-service.mjs';
 export const ENROLL_PATH = '/v1/schools/enroll';
 export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
+export const OWN_PASSWORD_PATH = '/v1/account/password';
 export const PROFILE_PATH = '/v1/profile';
 export const ROSTER_STUDENTS_PATH = '/v1/roster/students';
 export const ROSTER_STUDENT_REMOVE_PATH = '/v1/roster/students/remove';
@@ -70,7 +71,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
 
   const rateLimited = (req) => {
     if (!rateLimit) return null;
-    const key = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+    const key = req.socket?.remoteAddress || 'unknown'; // never trust a client-sent proxy header for the bucket
     const nowMs = Date.now();
     const recent = (buckets.get(key) || []).filter((t) => nowMs - t < rateLimit.windowMs);
     if (recent.length >= rateLimit.max) { buckets.set(key, recent); return Math.max(1, Math.ceil((rateLimit.windowMs - (nowMs - recent[0])) / 1000)); }
@@ -190,7 +191,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(201, await sendMessage({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      try { send(201, await sendMessage({ ...payload, actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -204,7 +205,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(201, await recordFinanceEntry({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      try { send(201, await recordFinanceEntry({ ...payload, actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -218,7 +219,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(201, await recordPayroll({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      try { send(201, await recordPayroll({ ...payload, actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -237,8 +238,8 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try {
-        if (url.pathname === STAFF_CHECK_IN_PATH) send(201, await checkInStaff({ actor, store, ...payload }));
-        else send(200, await checkOutStaff({ actor, store, ...payload }));
+        if (url.pathname === STAFF_CHECK_IN_PATH) send(201, await checkInStaff({ ...payload, actor, store }));
+        else send(200, await checkOutStaff({ ...payload, actor, store }));
       } catch (e) { mapError(e); }
       return;
     }
@@ -279,7 +280,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(201, await importGradesCsv({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      try { send(201, await importGradesCsv({ ...payload, actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -300,8 +301,8 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try {
-        if (url.pathname === ONBOARDING_PREVIEW_PATH) send(200, await previewStaffCsv({ actor, store, ...payload }));
-        else send(201, await (onboardingService || importStaffCsv)({ actor, store, ...payload }));
+        if (url.pathname === ONBOARDING_PREVIEW_PATH) send(200, await previewStaffCsv({ ...payload, actor, store }));
+        else send(201, await (onboardingService || importStaffCsv)({ ...payload, actor, store }));
       } catch (e) { mapError(e); }
       return;
     }
@@ -316,7 +317,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(201, await recordAttendance({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      try { send(201, await recordAttendance({ ...payload, actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -334,7 +335,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(201, await recordGrade({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      try { send(201, await recordGrade({ ...payload, actor, store })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -345,10 +346,20 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try {
-        if (url.pathname === ROSTER_STUDENTS_PATH) send(201, await addStudent({ actor, store, ...payload }));
-        else if (url.pathname === ROSTER_STUDENT_REMOVE_PATH) send(200, await removeStudent({ actor, store, ...payload }));
-        else send(201, await addClass({ actor, store, ...payload }));
+        if (url.pathname === ROSTER_STUDENTS_PATH) send(201, await addStudent({ ...payload, actor, store }));
+        else if (url.pathname === ROSTER_STUDENT_REMOVE_PATH) send(200, await removeStudent({ ...payload, actor, store }));
+        else send(201, await addClass({ ...payload, actor, store }));
       } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === OWN_PASSWORD_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try { send(200, await changeOwnPassword({ ...payload, actor, store, auth })); } catch (e) { mapError(e); }
       return;
     }
 
@@ -358,7 +369,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(200, await changeAccountCredentials({ actor, store, auth, ...payload })); } catch (e) { mapError(e); }
+      try { send(200, await changeAccountCredentials({ ...payload, actor, store, auth })); } catch (e) { mapError(e); }
       return;
     }
 

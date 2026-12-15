@@ -119,3 +119,15 @@ test('POST /printed verified printed key + answer_sheet + rendered + QR per page
  const retry=await call(); assert.equal(retry.body.status,'duplicate',JSON.stringify(retry.body)); assert.equal(retry.body.duplicate,true); assert.equal(retry.body.printed_qr_payload,worksheet_id); assert.equal(retry.body.no_correct_answers,true); assert.equal(retry.body.printed_render.questions.q1.correct,undefined); assert.equal(retry.body.printed_render.answer_key,undefined); assert.equal(retry.body.printed_render.answer_sheet,undefined); assert.equal(retry.body.printed_render.rendered,undefined); assert.equal(JSON.stringify(retry.body).includes('rendered printed student-safe content'),false);
  const outbox=(await db.collection('sync_outbox').get()).docs.map((d)=>d.data()); const printedEvents=outbox.filter((e)=>e.event_type==='worksheet.printed'&&e.worksheet_id===worksheet_id); assert.equal(printedEvents.length,1); const printedReady=outbox.filter((e)=>e.event_type==='printed.ready'&&e.worksheet_id===worksheet_id); assert.equal(printedReady.length,1); assert.ok(outbox.some((e)=>e.event_type==='answer_key.ready'&&e.worksheet_id===worksheet_id)); // verified key ready at printed registration; no key contents.
 });
+test('sync, event and publish routes reject an unverified bearer token', async () => {
+  const db = await seededDb();
+  const routes = [
+    ['POST', '/v1/sync', {}],
+    ['POST', '/v1/worksheets/events', { event_type: 'worksheet.published', worksheet_id: 'w-1' }],
+    ['POST', '/v1/worksheets/100001/publish', {}],
+  ];
+  for (const [method, path, body] of routes) {
+    const res = await handleSharedWorksheetsRequest(db, adminApp, request(method, path, body, { token: 'anything' }));
+    assert.equal(res.status, 401, `${method} ${path} must reject an unverified token (got ${res.status})`);
+  }
+});

@@ -40,7 +40,7 @@ export function buildReportCard(grades, student_id, term = null) {
 // Report-card CSV (spreadsheet-compatible) — flat scalar rows per subject + overall row.
 export function reportCardToCsv(rc) {
   const cols = ['student_id', 'term', 'subject_id', 'count', 'accumulative_score_percent', 'letter', 'passed', 'level'];
-  const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const esc = (v) => { const s0 = v == null ? '' : String(v); const s = /^[=+\-@\t\r]/.test(s0) ? "'" + s0 : s0; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const rows = [cols.join(',')];
   for (const s of rc.subjects || []) rows.push([rc.student_id, rc.term, s.subject_id, s.count, s.accumulative_score_percent, s.letter, s.passed, s.level].map(esc).join(','));
   rows.push([rc.student_id, rc.term, 'OVERALL', rc.overall.grades_counted, rc.overall.accumulative_score_percent, rc.overall.letter, rc.overall.passed, rc.overall.level].map(esc).join(','));

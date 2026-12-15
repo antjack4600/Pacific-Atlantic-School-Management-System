@@ -59,6 +59,9 @@ async function ensureLoginUser(username, password, uid) {
     await auth.createUser({ uid, email: schoolLoginEmail(username), password, displayName: username });
   } catch (e) {
     if (e?.code !== 'auth/email-already-exists') throw e;
+    // Never silently bind a person to another account's login.
+    const existing = await auth.getUserByEmail(schoolLoginEmail(username));
+    if (existing.uid !== uid) throw new Error(`conflict: auth email ${schoolLoginEmail(username)} already belongs to another user`);
   }
 }
 
@@ -76,10 +79,16 @@ const onboardingService = async (payload) => {
   return out;
 };
 
-const server = http.createServer(createEnrollmentHandler({ service, corsOrigin, store, auth, onboardingService }));
+const server = http.createServer(createEnrollmentHandler({
+  service, corsOrigin, store, auth, onboardingService,
+  rateLimit: { windowMs: Number(process.env.PASMS_ENROLL_RATE_WINDOW_MS || 60000), max: Number(process.env.PASMS_ENROLL_RATE_MAX || 30) },
+  enrollmentSecret: process.env.PASMS_ENROLLMENT_SECRET || '',
+}));
+if (!process.env.PASMS_ENROLLMENT_SECRET) console.log('warning: PASMS_ENROLLMENT_SECRET not set; the public enrollment endpoint relies on rate limiting only');
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`PASMS enrollment server: http://127.0.0.1:${port}${ENROLL_PATH}`);
+const host = process.env.HOST || '127.0.0.1'; // containers set HOST=0.0.0.0
+server.listen(port, host, () => {
+  console.log(`PASMS enrollment server: http://${host}:${port}${ENROLL_PATH}`);
   console.log(`data file: ${dataPath} (local only; no production writes)`);
   if (useEmulator) console.log(`auth emulator: ${process.env.FIREBASE_AUTH_EMULATOR_HOST}`);
 });
