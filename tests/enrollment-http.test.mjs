@@ -315,6 +315,24 @@ test('staff attendance endpoints: teacher checks in/out; school lists; student c
   });
 });
 
+test('analytics endpoint: staff gets school breakdown; student gets own comparison; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    assert.equal((await authGet(base, '/v1/analytics')).status, 401);
+    await authPost(base, '/v1/gradebook/grades', `uid:${school.user_id}`, { student_id: student.student_id, subject_id: 'math', score_percent: 85 });
+    const staff = await authGet(base, '/v1/analytics', `uid:${school.user_id}`);
+    assert.equal(staff.status, 200);
+    const sbody = await staff.json();
+    assert.equal(sbody.role, 'school');
+    assert.equal(sbody.school.average, 85);
+    const own = await (await authGet(base, '/v1/analytics', `uid:${student.user_id}`)).json();
+    assert.equal(own.role, 'student');
+    assert.equal(own.me.average, 85);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());

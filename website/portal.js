@@ -55,6 +55,18 @@ async function load() {
   const sa = p.staff_attendance || [];
   $('portalStaffAttendance').hidden = sa.length === 0;
   $('portalStaffAttRows').replaceChildren(...sa.map((a) => row([a.staff_id, a.check_in_at, a.check_out_at || 'open', String(a.hours)])));
+  const an = p.analytics || {};
+  $('portalAnalytics').hidden = !an.role;
+  if (an.role === 'student' || an.role === 'parent') {
+    const me = an.me || {};
+    $('portalAnalyticsSummary').textContent = `Average ${me.average ?? '—'} · percentile ${me.percentile ?? '—'} · class average ${me.classAverage ?? '—'} · school average ${me.schoolAverage ?? '—'}`;
+    $('portalAnalyticsTerms').hidden = (me.terms || []).length === 0;
+    $('portalAnalyticsTermRows').replaceChildren(...(me.terms || []).map((t) => row([t.term, String(t.student ?? '—'), String(t.classAverage ?? '—'), String(t.schoolAverage ?? '—')])));
+  } else if (an.role) {
+    $('portalAnalyticsSummary').textContent = `School average ${an.school?.average ?? '—'} · pass rate ${an.school?.passRate ?? '—'} · attendance ${an.attendance?.presentRate ?? '—'}% · staffing ratio ${an.staffingRatio ?? '—'}`;
+    $('portalAnalyticsClasses').hidden = (an.classes || []).length === 0;
+    $('portalAnalyticsClassRows').replaceChildren(...(an.classes || []).map((c) => row([c.name, String(c.studentCount), String(c.gradeCount), String(c.average ?? '—'), String(c.passRate ?? '—')])));
+  }
 }
 
 if (!token) $('portalSignIn').hidden = false; else load();

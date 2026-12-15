@@ -99,6 +99,16 @@ test('portal includes role-scoped staff attendance', async () => {
   assert.equal((await getPortal({ actor: student, store })).staff_attendance.length, 0);
 });
 
+test('portal includes role-scoped analytics', async () => {
+  const { store, teacher, student } = await seeded();
+  const staff = await getPortal({ actor: teacher, store });
+  assert.equal(staff.analytics.role, 'teacher');
+  assert.equal(staff.analytics.school.average, 72.5);
+  const own = await getPortal({ actor: student, store });
+  assert.equal(own.analytics.role, 'student');
+  assert.equal(own.analytics.me.average, 85);
+});
+
 test('portal requires a school-scoped actor', async () => {
   await assert.rejects(getPortal({ actor: { role: 'student' }, store: createMemoryStore() }), (e) => e.code === 'permission-denied');
 });
