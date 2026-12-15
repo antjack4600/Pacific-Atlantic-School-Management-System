@@ -11,14 +11,16 @@ import { getSchoolSummary } from './school-dashboard.mjs';
 import { listGrades } from './gradebook-service.mjs';
 import { listAttendance } from './attendance-service.mjs';
 import { listMessages } from './messaging-service.mjs';
+import { listFinanceEntries } from './finance-service.mjs';
 
 export async function getPortal({ actor, store } = {}) {
   if (!actor || typeof actor.school_id !== 'string' || !actor.school_id) throw new EnrollmentError('permission-denied', 'school scope required');
   const summary = await getSchoolSummary(store, { actor });
-  const [grades, attendance, messages] = await Promise.all([
+  const [grades, attendance, messages, finance] = await Promise.all([
     listGrades({ actor, store }),
     listAttendance({ actor, store }),
     listMessages({ actor, store }),
+    listFinanceEntries({ actor, store }),
   ]);
 
   const isStaff = actor.account_kind === 'school' || actor.role === 'teacher' || actor.role === 'admin';
@@ -32,6 +34,7 @@ export async function getPortal({ actor, store } = {}) {
       grades,
       attendance,
       messages,
+      finance,
     };
   }
 
@@ -43,5 +46,6 @@ export async function getPortal({ actor, store } = {}) {
     grades,
     attendance,
     messages,
+    finance,
   };
 }

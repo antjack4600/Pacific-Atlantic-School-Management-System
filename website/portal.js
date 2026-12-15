@@ -45,6 +45,10 @@ async function load() {
   $('portalAttendanceRows').replaceChildren(...(p.attendance || []).map((a) => row([a.date, a.student_id, a.status])));
   $('portalMessages').hidden = (p.messages || []).length === 0;
   $('portalMessageRows').replaceChildren(...(p.messages || []).map((m) => row([m.created_at, m.from, m.to, m.kind, m.subject || '', m.body])));
+  const fin = p.finance || { entries: [], totals: {} };
+  $('portalFinance').hidden = (fin.entries || []).length === 0;
+  $('portalFinanceTotals').textContent = `Charged ${fin.totals.charged ?? 0} · Paid ${fin.totals.paid ?? 0} · Balance ${fin.totals.balance ?? 0}`;
+  $('portalFinanceRows').replaceChildren(...(fin.entries || []).map((r) => row([r.recorded_at, r.student_id, r.type, String(r.amount), r.category || '', r.note || ''])));
 }
 
 if (!token) $('portalSignIn').hidden = false; else load();

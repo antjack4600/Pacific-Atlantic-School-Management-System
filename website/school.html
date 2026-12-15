@@ -87,6 +87,28 @@
   <p class="form-msg" id="gradeMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-finance">
+  <h2 id="h-finance">Finance</h2>
+  <p class="muted" id="financeTotals"></p>
+  <table class="review"><thead><tr><th>When</th><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th><th>Note</th></tr></thead><tbody id="dashFinance"></tbody></table>
+  <form id="financeForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="finStudent">Student</label><select id="finStudent"></select></div>
+    <div class="field"><label for="finType">Type</label><select id="finType"><option value="charge">charge</option><option value="payment">payment</option><option value="credit">credit</option><option value="refund">refund</option></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="finAmount">Amount</label><input id="finAmount" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="finCategory">Category</label><input id="finCategory" type="text" placeholder="tuition"></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="finTerm">Term</label><input id="finTerm" type="text" placeholder="Term 1"></div>
+    <div class="field"><label for="finNote">Note</label><input id="finNote" type="text"></div>
+   </div>
+   <button class="btn" type="submit">Record entry</button>
+  </form>
+  <p class="form-msg" id="finMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-messages">
   <h2 id="h-messages">Messages</h2>
   <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>

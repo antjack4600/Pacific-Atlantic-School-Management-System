@@ -74,6 +74,24 @@ const messageStatus = (text, ok = false) => {
 
 const userLabels = new Map();
 const labelFor = (id) => userLabels.get(id) || id;
+const studentLabels = new Map();
+const labelStudent = (id) => studentLabels.get(id) || id;
+
+const finMsg = (text, ok = false) => {
+  const node = $('finMsg');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+async function loadFinance() {
+  const res = await fetch(`${API}/v1/finance`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return;
+  const out = await res.json();
+  const t = out.totals || {};
+  $('financeTotals').textContent = `Charged ${t.charged ?? 0} · Paid ${t.paid ?? 0} · Credited ${t.credited ?? 0} · Refunded ${t.refunded ?? 0} · Balance ${t.balance ?? 0}`;
+  $('dashFinance').replaceChildren(...(out.entries || []).map((r) => row([r.recorded_at, labelStudent(r.student_id), r.type, String(r.amount), r.category || '', r.term || '', r.note || ''])));
+}
 
 async function loadMessages() {
   const res = await fetch(`${API}/v1/messages`, { headers: { authorization: `Bearer ${token}` } });
@@ -139,6 +157,9 @@ function render(summary) {
   $('msgTo').replaceChildren(...[...userLabels].filter(([id]) => id).map(([id, label]) => { const o = document.createElement('option'); o.value = id; o.textContent = label; return o; }));
   const noStudent = document.createElement('option'); noStudent.value = ''; noStudent.textContent = 'No student';
   $('msgStudent').replaceChildren(noStudent, ...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
+  studentLabels.clear();
+  for (const s of summary.students) studentLabels.set(s.student_id, s.name);
+  $('finStudent').replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
 }
 
 async function load() {
@@ -148,7 +169,7 @@ async function load() {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
-    await Promise.all([loadGrades(), loadAttendance(), loadMessages()]);
+    await Promise.all([loadGrades(), loadAttendance(), loadMessages(), loadFinance()]);
   } catch (e) {
     $('notSignedIn').hidden = false;
     $('notSignedIn').querySelector('p').textContent = `Could not load your school: ${String(e?.message || e)}`;
@@ -239,6 +260,24 @@ $('messageForm').addEventListener('submit', async (e) => {
     $('msgBody').value = '';
     await loadMessages();
   } catch (err) { messageStatus(`Could not send: ${String(err?.message || err)}`); }
+});
+
+$('financeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const out = await api('/v1/finance', {
+      student_id: $('finStudent').value,
+      amount: Number($('finAmount').value),
+      type: $('finType').value,
+      category: $('finCategory').value.trim(),
+      term: $('finTerm').value.trim(),
+      note: $('finNote').value.trim(),
+    });
+    finMsg(`Recorded ${out.type} ${out.amount}.`, true);
+    $('finAmount').value = '';
+    $('finNote').value = '';
+    await loadFinance();
+  } catch (err) { finMsg(`Could not record: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

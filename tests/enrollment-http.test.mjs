@@ -265,6 +265,25 @@ test('messages endpoints: staff sends/lists; parent sees own; student reads but 
   });
 });
 
+test('finance endpoints: staff records/lists; student sees own; student cannot record; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    assert.equal((await authGet(base, '/v1/finance')).status, 401);
+    assert.equal((await authPost(base, '/v1/finance', `uid:${school.user_id}`, { student_id: student.student_id, amount: 100, type: 'charge', category: 'tuition' })).status, 201);
+    assert.equal((await authPost(base, '/v1/finance', `uid:${school.user_id}`, { student_id: student.student_id, amount: 40, type: 'payment' })).status, 201);
+    const list = await authGet(base, '/v1/finance', `uid:${school.user_id}`);
+    assert.equal(list.status, 200);
+    const body = await list.json();
+    assert.equal(body.entries.length, 2);
+    assert.equal(body.totals.balance, 60);
+    assert.equal((await (await authGet(base, '/v1/finance', `uid:${student.user_id}`)).json()).entries.length, 2);
+    assert.equal((await authPost(base, '/v1/finance', `uid:${student.user_id}`, { student_id: student.student_id, amount: 1 })).status, 403);
+    assert.equal((await authPost(base, '/v1/finance', `uid:${school.user_id}`, { student_id: student.student_id, amount: 'x' })).status, 400);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());
