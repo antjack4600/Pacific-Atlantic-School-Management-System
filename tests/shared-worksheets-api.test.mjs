@@ -7,6 +7,7 @@ import { handleSharedWorksheetsRequest, renderSharedWorksheetResponse } from '..
 async function seededDb() {
   const db = await createLocalFirestore('');
   await db.collection('users').doc('teacher-1').set({ user_id: 'teacher-1', email: 't@example.test', role: 'teacher', school_id: 'school-1', teacher_id: 'teacher-1' });
+  await db.collection('classes').doc('class-1').set({ class_id: 'class-1', school_id: 'school-1', teacher_id: 'teacher-1', student_ids: ['student-1'] });
   return db;
 }
 
@@ -53,7 +54,7 @@ test('versioned routes: register + read + list + key + per-question + printed + 
   assert.equal(key.body.total_points, 1);
 
   const perQuestion = await handleSharedWorksheetsRequest(db, adminApp, request('POST', `/v1/worksheets/${worksheet_id}/question-results`, {
-    student_id: 'student-1', external_ref_id: 'scan-1', results: [{ question_id: 'q1', correct: true, points_awarded: 1, points_possible: 1, response: 'a', external_ref_id: 'scan-1-q1' }],
+    class_id: 'class-1', student_id: 'student-1', external_ref_id: 'scan-1', results: [{ question_id: 'q1', correct: true, points_awarded: 1, points_possible: 1, response: 'a', external_ref_id: 'scan-1-q1' }],
   }));
   assert.equal(perQuestion.status, 201, JSON.stringify(perQuestion.body));
   const perQuestionRead = await handleSharedWorksheetsRequest(db, adminApp, request('GET', `/v1/worksheets/${worksheet_id}/question-results`));

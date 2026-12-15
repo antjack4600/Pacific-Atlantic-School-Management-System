@@ -12,6 +12,9 @@ import { mintPrintedQrPayload, rejectSharedWorksheetSecrets } from '../../sms/sh
 import { safeRenderWorksheet } from '../shared-worksheets-trusted.mjs';
 import { gradeFromPercent } from '../../sms/grading.mjs';
 import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { can } from '../roles.mjs';
+import os from 'node:os';
 
 const WORKSHEET_ID_RE = /^\d{6}$/;
 const SOURCE_APP_PEDALION = 'pedalion';
@@ -82,7 +85,7 @@ async function withSharedResultLock(db, key, fn) { const dbKey=db||{}; let perDb
 
 async function addIfAbsent(createIfAbsent, db, collection, id, doc) { rejectSharedWorksheetSecrets(doc); const content_hash=resultContentHash(doc); const docWithHash={...doc,content_hash}; try { return await createIfAbsent(db,collection,id,docWithHash); } catch(e) { if(String(e?.message||e).includes('already exists')) { const snap=db?.collection?.(collection)?.doc?.(id); const existing=snap?.get ? await snap.get() : null; const old=existing?.exists ? (existing.data()||{}) : null; if(old?.content_hash===content_hash) return null; let readRows=[]; try{ readRows=await db?.readJson?.(collection) || []; }catch{ readRows=[]; }  if(Array.isArray(readRows)&&readRows.some((row)=>row?.content_hash===content_hash)) return null; throw new Error(`conflict: ${collection}/${id} already exists; changed payload; no silently overwriting + no silently lost + no duplicate`); } throw e; } }
 
-export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR }) { if(db && typeof db==='object' && !db.readJson){ try{ db.readJson=readJson; }catch{ /* cloud db can rely on `.collection`. */ } }
+export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR, backupDir = path.join(os.tmpdir(), 'pasms-backups') }) { if(db && typeof db==='object' && !db.readJson){ try{ db.readJson=readJson; }catch{ /* cloud db can rely on `.collection`. */ } }
  const handleClassGlasses = async (_e, args = {}) => {
   args=args||{}; rejectSharedWorksheetSecrets(args); if(JSON.stringify(args).includes('__unreviewed__')) throw new Error('invalid-argument: __unreviewed__ blocks confirm');
   const rawRecords=Array.isArray(args.records)?args.records:[]; const isTerm3=(term)=>/^term\s*3$/i.test(String(term||''))||/^term3$/i.test(String(term||''));
@@ -102,6 +105,7 @@ export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, cr
  };
 
  ipcMain.handle('sms:importClassGlasses', async (_e,args={}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   const class_glasses_args=args||{}; const class_glasses_external=Array.isArray(class_glasses_args.records)&&class_glasses_args.records.length ? String(class_glasses_args.records[0]?.external_ref_id ?? class_glasses_args.records[0]?.assessment_id ?? class_glasses_args.records[0]?.record_id ?? '') : String(class_glasses_args.external_ref_id ?? class_glasses_args.id ?? class_glasses_args.record_id ?? ''); return withSharedResultLock(db,`class-glasses:${class_glasses_external}`,()=>handleClassGlasses(_e,class_glasses_args));
  });
 
@@ -140,18 +144,20 @@ export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, cr
  };
 
  ipcMain.handle('sms:importSkorzScan', async (_e,args={}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   const scan_args=args||{}; const scan_external_ref_id=String(scan_args.external_ref_id ?? scan_args.scan_id ?? scan_args.id ?? scan_args.result_id ?? ''); return withSharedResultLock(db,`skorz:${scan_external_ref_id}`,()=>handleSkorzScan(_e,scan_args));
  });
 
  ipcMain.handle('sms:importPedalionWorksheet', async (_e,args={}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   args=args||{}; return registerPedalionWorksheet(db,args,pedalionActor(ACTOR)); // `answer_key` not echoed; no renderer key; `sync_pending`.
  });
 
- ipcMain.handle('sms:importPedalionQuiz', async (_e,args={}) => { args=args||{}; return registerPedalionQuiz(db,args,pedalionActor(ACTOR)); });
- ipcMain.handle('sms:importWorksheets', async (_e,args={}) => { args=args||{}; return migratePedalionWorksheets(db,{...args,created_by:args.created_by || pedalionActor(ACTOR).uid,teacher_id:pedalionActor(ACTOR).teacher_id,school_id:pedalionActor(ACTOR).school_id}); });
- ipcMain.handle('sms:getWorksheets', async (_e,args={}) => { const worksheets=await listWorksheets(db); return { worksheets:worksheets.map(safeRenderWorksheet) }; }); // no key + no correct + no rendered printed + no secrets
- ipcMain.handle('sms:getQuestionResults', async (_e,args={}) => { args=args||{}; return { question_results:await listQuestionResults(db,{worksheet_id:typeof args.worksheet_id==='string'?args.worksheet_id:''}) }; });
- ipcMain.handle('sms:recordQuestionResults', async (_e,args={}) => { args=args||{}; return recordQuestionResults(db,args.results || args.question_results || [], { graded_by:pedalionActor(ACTOR).uid }); });
+ ipcMain.handle('sms:importPedalionQuiz', async (_e,args={}) => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); args=args||{}; return registerPedalionQuiz(db,args,pedalionActor(ACTOR)); });
+ ipcMain.handle('sms:importWorksheets', async (_e,args={}) => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); args=args||{}; const { backupPath, backup_path, ...rest } = args; return migratePedalionWorksheets(db,{...rest,backupPath:path.join(backupDir, `worksheets-backup-${Date.now()}.json`),created_by:args.created_by || pedalionActor(ACTOR).uid,teacher_id:pedalionActor(ACTOR).teacher_id,school_id:pedalionActor(ACTOR).school_id}); });
+ ipcMain.handle('sms:getWorksheets', async (_e,args={}) => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); const worksheets=await listWorksheets(db); return { worksheets:worksheets.map(safeRenderWorksheet) }; }); // no key + no correct + no rendered printed + no secrets
+ ipcMain.handle('sms:getQuestionResults', async (_e,args={}) => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); args=args||{}; return { question_results:await listQuestionResults(db,{worksheet_id:typeof args.worksheet_id==='string'?args.worksheet_id:''}) }; });
+ ipcMain.handle('sms:recordQuestionResults', async (_e,args={}) => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); args=args||{}; return recordQuestionResults(db,args.results || args.question_results || [], { graded_by:pedalionActor(ACTOR).uid }); });
 
  const handlePedalionScore = async (_e,args={}) => {
   args=args||{}; rejectSharedWorksheetSecrets(args); if(JSON.stringify(args).includes('__unreviewed__')) throw new Error('invalid-argument: __unreviewed__ blocks confirm');
@@ -176,8 +182,9 @@ export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, cr
  };
 
  ipcMain.handle('sms:importPedalionScore', async (_e,args={}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   const score_args=args||{}; const score_external_ref_id=String(score_args.external_ref_id ?? score_args.id ?? score_args.record_id ?? ''); return withSharedResultLock(db,`pedalion:${score_external_ref_id}`,()=>handlePedalionScore(_e,score_args));
  });
 
- ipcMain.handle('sms:getQuestionMissStats', async (_e,args={}) => { const question_results=await readJson('question_results'); return {questionMissStats:questionMissStats(question_results,{worksheet_id:typeof args.worksheet_id==='string'?args.worksheet_id:''}),worksheetAnalytics:worksheetAnalytics(await readJson('worksheets'),question_results,await readJson('assessment_results'))}; });
+ ipcMain.handle('sms:getQuestionMissStats', async (_e,args={}) => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); const question_results=await readJson('question_results'); return {questionMissStats:questionMissStats(question_results,{worksheet_id:typeof args.worksheet_id==='string'?args.worksheet_id:''}),worksheetAnalytics:worksheetAnalytics(await readJson('worksheets'),question_results,await readJson('assessment_results'))}; });
 }

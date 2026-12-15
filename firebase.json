@@ -5,7 +5,13 @@
  "hosting": {
  "public": "dist",
  "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
- "headers": [{ "source": "**/*.@(mjs|js)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+ "headers": [
+  { "source": "**", "headers": [
+   { "key": "X-Frame-Options", "value": "DENY" },
+   { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" }
+  ] },
+  { "source": "**/*.@(mjs|js)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+ ]
  },
  "emulators": {
  "auth": {

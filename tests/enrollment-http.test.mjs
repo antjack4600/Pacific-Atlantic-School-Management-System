@@ -417,6 +417,16 @@ test('POST /v1/account/password: signed-in user changes own password; wrong curr
   });
 });
 
+test('a suspended account token is unauthorized', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const teacher = (await store.listUsers('teacher'))[0];
+    assert.equal((await authGet(base, '/v1/portal', `uid:${teacher.user_id}`)).status, 200);
+    await store.runTransaction(async (tx) => { await tx.update('users', teacher.user_id, { status: 'suspended' }); });
+    assert.equal((await authGet(base, '/v1/portal', `uid:${teacher.user_id}`)).status, 401);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());

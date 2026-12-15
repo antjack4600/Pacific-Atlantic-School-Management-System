@@ -81,6 +81,9 @@ $('chooseManual').addEventListener('click', () => choose('manual'));
 async function readSelectedFiles() {
   const folder = $('folderInput').files;
   const files = folder.length ? [...folder] : [...$('filesInput').files];
+  const MAX_FILES = 60;
+  const MAX_FILE_BYTES = 20 * 1024 * 1024;
+  if (files.length > MAX_FILES) throw new Error(`too many files selected (max ${MAX_FILES})`);
   const gradebookFiles = [];
   const progressFiles = [];
   const teacherFolderNames = new Set();
@@ -89,6 +92,7 @@ async function readSelectedFiles() {
     const top = String(path).split('/')[0];
     if (/^(tr|teacher|sayar|saya)[. ]/i.test(top)) teacherFolderNames.add(top);
     if (!/\.(xlsx|xlsm)$/i.test(f.name)) continue;
+    if (f.size > MAX_FILE_BYTES) throw new Error(`${f.name} is too large (max 20 MB per workbook)`);
     const buffer = new Uint8Array(await f.arrayBuffer());
     if (/progress\s*report/i.test(path)) progressFiles.push({ path, buffer });
     else gradebookFiles.push({ path, buffer });
@@ -274,6 +278,16 @@ $('requestBtn').addEventListener('click', async () => {
   const summary = cell('p', { class: 'msg-ok', text: `Request ready: ${downloadPayload.students.length} students, ${downloadPayload.teachers.length} teachers, ${downloadPayload.classes.length} classes. The school password is not included.` });
   $('requestOut').replaceChildren(summary, a);
   if (!window.PASMS_ENROLL_ENDPOINT) return;
+  try {
+    const u = new URL(window.PASMS_ENROLL_ENDPOINT, location.href);
+    if (u.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(u.hostname)) {
+      $('requestOut').append(cell('p', { class: 'msg-err', text: 'Refusing to send the school password over plain HTTP. Use an https endpoint (http is allowed only for localhost).' }));
+      return;
+    }
+  } catch {
+    $('requestOut').append(cell('p', { class: 'msg-err', text: 'The enrollment endpoint is not a valid URL.' }));
+    return;
+  }
   try {
     const res = await fetch(window.PASMS_ENROLL_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(buildPayload({ includePassword: true })) });
     const body = await res.json().catch(() => ({}));

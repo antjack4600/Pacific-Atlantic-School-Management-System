@@ -84,7 +84,10 @@ const server = http.createServer(createEnrollmentHandler({
   rateLimit: { windowMs: Number(process.env.PASMS_ENROLL_RATE_WINDOW_MS || 60000), max: Number(process.env.PASMS_ENROLL_RATE_MAX || 30) },
   enrollmentSecret: process.env.PASMS_ENROLLMENT_SECRET || '',
 }));
-if (!process.env.PASMS_ENROLLMENT_SECRET) console.log('warning: PASMS_ENROLLMENT_SECRET not set; the public enrollment endpoint relies on rate limiting only');
+if (!process.env.PASMS_ENROLLMENT_SECRET) {
+  if (process.env.NODE_ENV === 'production') { console.error('PASMS_ENROLLMENT_SECRET is required in production'); process.exit(1); }
+  console.log('warning: PASMS_ENROLLMENT_SECRET not set; the public enrollment endpoint relies on rate limiting only');
+}
 
 const host = process.env.HOST || '127.0.0.1'; // containers set HOST=0.0.0.0
 server.listen(port, host, () => {

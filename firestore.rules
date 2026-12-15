@@ -88,10 +88,10 @@ service cloud.firestore {
  allow create, update, delete: if isAdmin();
  }
 
- // Parents: own doc; child linkage used by SMS parent reads.
+ // Parents: own doc readable; the child linkage is server-written only (enrollment/admin flow).
  match /parents/{parentId} {
  allow read: if isOwner(parentId) || isAdmin();
- allow create, update: if isOwner(parentId) || isAdmin();
+ allow create, update: if isAdmin();
  allow delete: if isAdmin();
  }
 
@@ -104,6 +104,8 @@ service cloud.firestore {
  isSignedIn()
  && request.auth.uid == userId
  && request.resource.data.role in ['teacher', 'student', 'parent']
+ // authorization fields are server-assigned, never client-written
+ && !request.resource.data.keys().hasAny(['school_id', 'student_id', 'teacher_id', 'account_kind', 'trusted_apps', 'user_id', 'class_id', 'pasms_user_id'])
  );
  allow update: if isAdmin() || (
  isOwner(userId) &&
@@ -120,9 +122,18 @@ service cloud.firestore {
  // classes they teach (teacher_id == auth.uid).
  // Roster is a top-level doc; membership lives in the class doc's student_ids.
  match /classes/{classId} {
- allow read: if isSignedIn();
+ allow read: if isAdmin() || (isSignedIn() && (
+   schoolMatches(resource.data)
+   || resource.data.teacher_id == request.auth.uid
+   || request.auth.uid in resource.data.student_ids
+ ));
  allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
- allow update, delete: if isAdmin() || resource.data.teacher_id == request.auth.uid;
+ allow update: if isAdmin() || (
+   resource.data.teacher_id == request.auth.uid
+   // identity/roster are immutable from the client; only cosmetic fields may change
+   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'grade_level', 'subject_id', 'homeroom_teacher', 'updated_at'])
+ );
+ allow delete: if isAdmin();
  }
 
  // SMS subjects: public catalog read; admin-only writes.
@@ -169,6 +180,9 @@ service cloud.firestore {
  && resource.data.teacher_id == request.auth.uid
  && exists(/databases/$(database)/documents/classes/$(resource.data.class_id))
  && get(/databases/$(database)/documents/classes/$(resource.data.class_id)).teacher_id == request.auth.uid
+ // a mark can change its status/date/notes only: never who or which class it belongs to
+ && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'date', 'taken_at', 'notes'])
+ && request.resource.data.status in ['present', 'absent', 'tardy', 'leave']
  );
  allow read: if isAdmin()
  || (isSignedIn() && resource.data.teacher_id == request.auth.uid)

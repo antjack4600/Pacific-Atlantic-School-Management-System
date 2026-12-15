@@ -358,6 +358,7 @@ export async function recordSharedQuestionResults(db, adminApp, idToken, input =
   if (!student_id) invalid('student_id required');
   const class_id = text(input.class_id ?? input.classId, '');
   if (class_id) await assertClassScopeAndRoster(db, actor, class_id, student_id);
+  else if (actor.role !== 'admin') invalid('class_id required; the student must be on the class roster');
   const scan_ref_input = input.external_ref_id ?? input.scan_id ?? input.result_id; if (typeof scan_ref_input !== 'string' || !scan_ref_input.trim()) invalid('external_ref_id required; no invented'); const scan_ref = scan_ref_input.trim();
   const rawResults = Array.isArray(input.results) ? input.results : (Array.isArray(input.question_results) ? input.question_results : (Array.isArray(input.detections) ? input.detections : (Array.isArray(input.answers) ? input.answers : [])));
   if (!rawResults.length) invalid('results required');

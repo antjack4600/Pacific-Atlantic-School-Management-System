@@ -9,6 +9,7 @@
 // No framework, no secrets in errors. Dependencies are injected so the handler
 // runs against local stores/emulators in development and Firestore/Auth in production.
 
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
 import { addStudent, removeStudent, addClass } from './roster-service.mjs';
@@ -53,16 +54,12 @@ export const ONBOARDING_TEMPLATE_PATH = '/v1/onboarding/staff/template';
 export const ONBOARDING_PREVIEW_PATH = '/v1/onboarding/staff/preview';
 export const ONBOARDING_IMPORT_PATH = '/v1/onboarding/staff';
 
-const encoder = new TextEncoder();
-
-/** Length-independent constant-time string comparison. */
+/** Length-independent constant-time string comparison (fixed-length digests). */
 function constantTimeEqual(a, b) {
-  const A = encoder.encode(String(a ?? ''));
-  const B = encoder.encode(String(b ?? ''));
-  if (A.length !== B.length) return false;
-  let diff = 0;
-  for (let i = 0; i < A.length; i++) diff |= A[i] ^ B[i];
-  return diff === 0;
+  const key = new Uint8Array(32); // fixed key: only equalizes lengths, not a secret
+  const A = createHmac('sha256', key).update(String(a ?? '')).digest();
+  const B = createHmac('sha256', key).update(String(b ?? '')).digest();
+  return timingSafeEqual(A, B);
 }
 
 export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null, rateLimit = null, enrollmentSecret = '', onboardingService = null } = {}) {
@@ -121,7 +118,10 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       try {
         const { uid } = await auth.verifyIdToken(token);
         const doc = await store.getDoc('users', uid);
-        return doc ? { ...doc, user_id: doc.user_id || uid } : null;
+        if (!doc) return null;
+        const status = String(doc.status || 'active');
+        if (['suspended', 'inactive', 'archived'].includes(status)) return null; // a suspended account has no access
+        return { ...doc, user_id: doc.user_id || uid };
       } catch { return null; }
     };
 
@@ -355,6 +355,8 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
 
     if (url.pathname === OWN_PASSWORD_PATH) {
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const retryAfter = rateLimited(req);
+      if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       const payload = await readBody();
@@ -365,6 +367,8 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
 
     if (url.pathname === CREDENTIALS_PATH) {
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const retryAfter = rateLimited(req);
+      if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       const payload = await readBody();

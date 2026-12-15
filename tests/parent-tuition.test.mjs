@@ -14,8 +14,9 @@ test('parent without linked child may NOT record', () => {
  assert.equal(parentMayRecordFor({ name: 'NoChild' }, 's1'), false);
 });
 
-test('no parent context (admin) may record for any student', () => {
- assert.equal(parentMayRecordFor(null, 's9'), true);
+test('no parent context: only an explicit admin may record for any student', () => {
+ assert.equal(parentMayRecordFor(null, 's9'), false, 'no implicit admin from a missing parent doc');
+ assert.equal(parentMayRecordFor(null, 's9', { isAdmin: true }), true);
 });
 
 test('linkedStudentId extracts the linked child id', () => {

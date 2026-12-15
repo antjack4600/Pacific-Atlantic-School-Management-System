@@ -112,8 +112,9 @@ export async function handleSharedWorksheetsRequest(db, adminApp, request = {}, 
     if (method === 'GET' && path === `${VERSION_PREFIX}/worksheets`) return response(200, await listSharedWorksheets(db, adminApp, idToken, listQuery(request)));
     if (method === 'GET' && path === `${VERSION_PREFIX}/sync/status`) return response(200, { sync_pending: null, sync_status: 'unknown', note: 'call POST /v1/sync to process; no invented synced' });
     if (method === 'POST' && path === `${VERSION_PREFIX}/sync`) {
-      await resolveTrustedActor(adminApp, idToken, db); // verified token required, even though the outbox itself is server-side
-      return response(200, await processSharedWorksheetOutbox(db, { handler: opts.syncHandler, limit: body.limit || opts.limit }));
+      const syncActor = await resolveTrustedActor(adminApp, idToken, db); // verified token required
+      if (!['admin', 'teacher'].includes(syncActor.role)) return response(403, { error_code: 'permission-denied' });
+      return response(200, await processSharedWorksheetOutbox(db, { handler: opts.syncHandler, limit: opts.limit || 50 })); // server limit; caller cannot widen
     }
     if (method === 'POST' && path === `${VERSION_PREFIX}/worksheets/events`) { // not canonical route; retained only explicit server event trigger under versioned prefix.
       const actor = await resolveTrustedActor(adminApp, idToken, db);

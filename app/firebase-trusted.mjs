@@ -103,6 +103,23 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
     return a
   }
 
+  /** The actor's own school for school-scoped accounts; null for platform admins. */
+  async function schoolScope(a) {
+    const snap = await db.collection('users').doc(a.uid).get()
+    const me = snap.exists ? (snap.data() || {}) : {}
+    if (me.account_kind !== 'school') return null
+    if (!me.school_id) throw new Error('permission-denied')
+    return me.school_id
+  }
+
+  /** Client filters are intersected with the actor's school; a cross-school filter is denied. */
+  function scopedFilters(filters, scope) {
+    const f = (filters && typeof filters === 'object') ? filters : {}
+    if (!scope) return f
+    if (f.school_id != null && f.school_id !== '' && f.school_id !== scope) throw new Error('permission-denied: cross-school filter')
+    return { ...f, school_id: scope }
+  }
+
   async function appendAudit(entry) {
     // append-only `/audit`; no silent; no-overwrite; no secrets
     const rec = createFinanceAudit(entry)
@@ -126,8 +143,8 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
 
     // ---- Task 5 trusted server-only finance (/finance; can; no payment; no tax; no client role) ----
     async getFinance(filters, idToken) {
-      await actor(idToken, 'finance.read', { type: 'finance' })
-      const f = (filters && typeof filters === 'object') ? filters : {}
+      const a = await actor(idToken, 'finance.read', { type: 'finance' })
+      const f = scopedFilters(filters, await schoolScope(a))
       const rows = await readCollection(db, 'finance', { school_id: f.school_id, student_id: f.student_id, account_tag: f.account_tag, period: f.period })
       const scoped = rows
       return { records: scoped, totals: totals(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true }
@@ -147,7 +164,7 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
       if (a.role === 'parent') {
         const parentDoc = await db.collection('parents').doc(a.uid).get();
         const parent = parentDoc.exists ? (parentDoc.data() || {}) : null;
-        if (!parentMayRecordFor(parent, rec.student_id)) throw new Error('permission-denied: parent may record only for their linked child');
+        if (!parentMayRecordFor(parent, rec.student_id, { isAdmin: a.role === 'admin' })) throw new Error('permission-denied: parent may record only for their linked child');
       }
       // referential integrity is enforced at app-layer/import when a db reference set is supplied; trusted createFinance preserves existing minimal schema
       // trusted rejects honest-flag overrides before createFinanceRecord (defense in depth)
@@ -159,57 +176,62 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
 
     // ---- trusted server-only /payroll ----
     async getPayroll(filters, idToken) {
-      await actor(idToken, 'payroll.read', { type: 'payroll' })
-      const f = (filters && typeof filters === 'object') ? filters : {}
+      const a = await actor(idToken, 'payroll.read', { type: 'payroll' })
+      const f = scopedFilters(filters, await schoolScope(a))
       const rows = await readCollection(db, 'payroll', { school_id: f.school_id, staff_id: f.staff_id })
       return scrubFinance({ payroll: rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true })
     },
 
     // ---- trusted server-only /staff_attendance ----
     async getStaffAttendance(filters, idToken) {
-      await actor(idToken, 'staff_attendance.read', { type: 'staff_attendance' })
-      const f = (filters && typeof filters === 'object') ? filters : {}
+      const a = await actor(idToken, 'staff_attendance.read', { type: 'staff_attendance' })
+      const f = scopedFilters(filters, await schoolScope(a))
       const rows = await readCollection(db, 'staff_attendance', { school_id: f.school_id, staff_id: f.staff_id })
       return scrubFinance({ staff_attendance: rows, attendance: rows })
     },
 
     // ---- trusted server-only /audit ----
     async getAudit(filters, idToken) {
-      await actor(idToken, 'audit.read', { type: 'audit' })
-      const f = (filters && typeof filters === 'object') ? filters : {}
+      const a = await actor(idToken, 'audit.read', { type: 'audit' })
+      const f = scopedFilters(filters, await schoolScope(a))
       const rows = await readCollection(db, 'audit', { school_id: f.school_id, entity: f.entity })
       return { audit: rows }
     },
 
     // ---- trusted server-only /organizations ----
     async getOrganizations(filters, idToken) {
-      await actor(idToken, 'organizations.read', { type: 'organizations' })
-      const rows = await readCollection(db, 'organizations', {})
+      const a = await actor(idToken, 'organizations.read', { type: 'organizations' })
+      const scope = await schoolScope(a)
+      const rows = (await readCollection(db, 'organizations', {})).filter((r) => !scope || r.school_id === scope)
       return { organizations: rows, schools: rows }
     },
 
     // ---- Task 5 reconciliation (server-only; verified actor; can; no double count; not forced zero; no payment/tax) ----
     async getReconciliation(args, idToken) {
-      await actor(idToken, 'finance.read', { type: 'finance' })
-      const a = (args && typeof args === 'object' && !Array.isArray(args)) ? args : {}
+      const a = await actor(idToken, 'finance.read', { type: 'finance' })
+      const raw = (args && typeof args === 'object' && !Array.isArray(args)) ? args : {}
+      const a2 = scopedFilters(raw, await schoolScope(a))
       // ledger lines from trusted /finance (server-only); source lines are caller DATA (not authority); no client role
       // SECURITY (fix round 1/5 finding #1): ledger is ALWAYS server-only /finance; client `ledgerLines`/`ledger_lines` IGNORED.
-      const financeRows = await readCollection(db, 'finance', { school_id: a.school_id })
+      const financeRows = await readCollection(db, 'finance', { school_id: a2.school_id })
       const ledgerLines = financeRows
       return reconcile({
-        account: a.account, opening: a.opening, closing: a.closing,
-        sourceLines: Array.isArray(a.sourceLines) ? a.sourceLines : [],
+        account: raw.account, opening: raw.opening, closing: raw.closing,
+        sourceLines: Array.isArray(raw.sourceLines) ? raw.sourceLines : [],
         ledgerLines,
-        period_start: a.period_start, period_end: a.period_end,
+        period_start: raw.period_start, period_end: raw.period_end,
       })
     },
 
     // ---- Task 5 export (server-only; can; flat scalar; no secrets; CSV/XLSX built by app/finance-export.mjs) ----
     async exportData(args, idToken) {
-      await actor(idToken, 'admin', { type: 'export' })
-      const a = (args && typeof args === 'object') ? args : {}
-      const type = typeof a.type === 'string' && a.type.trim() ? safeCollectionName(a.type.trim()) : 'finance'
-      const rows = (await readCollection(db, type, {})).map((r) => scrubFinance(r)).map((r) => scrub(r))
+      const a = await actor(idToken, 'admin', { type: 'export' })
+      const arg = (args && typeof args === 'object') ? args : {}
+      const type = typeof arg.type === 'string' && arg.type.trim() ? safeCollectionName(arg.type.trim()) : 'finance'
+      const EXPORTABLE = ['finance', 'payroll', 'staff_attendance', 'audit']
+      if (!EXPORTABLE.includes(type)) throw new Error(`invalid-argument: export type not allowed (${EXPORTABLE.join('|')})`)
+      const scope = await schoolScope(a)
+      const rows = (await readCollection(db, type, scope ? { school_id: scope } : {})).map((r) => scrubFinance(r)).map((r) => scrub(r))
       return { type, count: rows.length, rows, disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true }
     },
   }

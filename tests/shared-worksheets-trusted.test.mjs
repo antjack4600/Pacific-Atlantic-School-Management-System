@@ -19,6 +19,7 @@ import {
 async function seededDb(role = 'teacher', user = {}) {
   const db = await createLocalFirestore('');
   await db.collection('users').doc('teacher-1').set({ user_id: 'teacher-1', email: 't@example.test', role, school_id: 'school-1', teacher_id: 'teacher-1', ...user });
+  await db.collection('classes').doc('class-1').set({ class_id: 'class-1', school_id: 'school-1', teacher_id: 'teacher-1', student_ids: ['student-1'] });
   return db;
 }
 
@@ -132,7 +133,7 @@ test('recordSharedQuestionResults + trusted + school + no duplicate + conflict +
   const db = await seededDb();
   const { worksheet_id } = await registerSharedWorksheet(db, adminApp(), 'valid-token', validWorksheet());
   const input = {
-    worksheet_id, student_id: 'student-1', class_id: '', source_app: 'skorz', external_ref_id: 'scan-1',
+    worksheet_id, student_id: 'student-1', class_id: 'class-1', source_app: 'skorz', external_ref_id: 'scan-1',
     results: [{ question_id: 'q1', correct: false, points_awarded: 0, points_possible: 1, response: 'x', external_ref_id: 'scan-1-q1' }],
   };
   const first = await recordSharedQuestionResults(db, adminApp(), 'valid-token', input);

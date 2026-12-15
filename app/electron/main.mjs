@@ -3,7 +3,7 @@
 // content, permission requests denied, no secrets exposed, IPC validated.
 import { app, BrowserWindow, ipcMain, session, dialog } from 'electron';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import { createLocalFirestore } from '../local-firestore.mjs';
 import { createGradeStore } from '../../sms/sms-store.mjs';
@@ -77,7 +77,7 @@ async function init() {
  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 
  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
- registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR });
+ registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR, backupDir: path.join(app.getPath('userData'), 'backups') });
 
  const icon = logoPath();
  mainWindow = new BrowserWindow({
@@ -98,8 +98,11 @@ async function init() {
  },
  });
 
- // Never navigate away; no new windows.
- mainWindow.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+ // Never navigate away from our own renderer page; no new windows. Redirects are checked too.
+ const appRoot = pathToFileURL(path.join(__dirname, 'renderer.html')).href;
+ const blockNavigation = (e, url) => { if (String(url).split('#')[0] !== appRoot) e.preventDefault(); };
+ mainWindow.webContents.on('will-navigate', blockNavigation);
+ mainWindow.webContents.on('will-redirect', blockNavigation);
  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
  // SMOKE mode: verify render + IPC, capture screenshot, print, quit.
@@ -127,6 +130,7 @@ async function init() {
 
 function registerIpc() {
  ipcMain.handle('sms:snapshot', async () => {
+ if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
  const [classes, students, teachers, grades] = await Promise.all([
  readJson('classes'), readJson('students'), readJson('teachers'), readJson('grades'),
  ]);
@@ -520,25 +524,22 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  ipcMain.handle('sms:importSpreadsheet', async (_e, args = {}) => {
    if (!can(ACTOR, 'admin', { type: 'import' })) throw new Error('permission-denied: server-side admin required');
    const type = requireString(args.type, 'type');
-   let filePath = args.filePath;
-   if (!filePath) {
-     const res = await dialog.showOpenDialog(mainWindow, { title: `Import ${type}`, filters: [{ name: 'Spreadsheet', extensions: ['csv','xlsx','xlsm'] }], properties: ['openFile'] });
-     if (res.canceled || !res.filePaths?.[0]) return { canceled: true };
-     filePath = res.filePaths[0];
-   }
+   const res = await dialog.showOpenDialog(mainWindow, { title: `Import ${type}`, filters: [{ name: 'Spreadsheet', extensions: ['csv','xlsx','xlsm'] }], properties: ['openFile'] });
+   if (res.canceled || !res.filePaths?.[0]) return { canceled: true };
+   const filePath = res.filePaths[0]; // never a renderer-supplied path
    const buf = await fs.promises.readFile(filePath);
    const fileName = String(filePath).split(/[\\/]/).pop() || 'import';
    const dryRun = args.dryRun === true;
    const mode = args.mode === 'partial' ? 'partial' : 'reject-on-error'; // 'partial' only explicit
-   let backup; // backup before write ALWAYS; no secrets
-   if (typeof args.backup === 'string' && args.backup.trim()) backup = args.backup.trim();
-   else backup = path.join(app.getPath('userData'), 'backups');
+   const backup = path.join(app.getPath('userData'), 'backups'); // never a renderer-supplied path
    const result = await importSpreadsheetAtomic(type, fileName, buf, { db, backup, dryRun, mode });
    return { canceled: false, ...result, fileName };
  });
 
  // Generate report card: accumulative term score, ACADEMIC ONLY. + optional CSV export.
  ipcMain.handle('sms:generateReportCard', async (_e, args = {}) => {
+   if (!can(ACTOR, 'grade.read', { type: 'grade' })) throw new Error('permission-denied');
+   args = (args && typeof args === 'object' && !Array.isArray(args)) ? args : {};
    const student_id = requireString(args.student_id, 'student_id');
    const term = typeof args.term === 'string' ? args.term : null;
    const snap = await db.collection('grades').get();

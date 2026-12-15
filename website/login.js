@@ -33,6 +33,7 @@ $('loginForm').addEventListener('submit', async (e) => {
     }
     sessionStorage.setItem('pasms_id_token', body.idToken);
     sessionStorage.setItem('pasms_username', username);
+    $('li-pass').value = '';
     msg(`Welcome ${username}.`, true);
     $('loginForm').hidden = true;
     $('sessionOut').hidden = false;

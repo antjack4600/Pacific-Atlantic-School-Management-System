@@ -21,6 +21,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { safeDocId } from '../app/referential-integrity.mjs';
 import { rejectSharedWorksheetSecrets } from './shared-worksheets.mjs';
@@ -528,15 +529,19 @@ function listItems(value) { return Array.isArray(value) ? value : (Array.isArray
 
 async function backupDatabaseBeforeMigration(db, backupPath) {
   if (!backupPath) return;
+  // Containment: a backup may only be written inside the app backup directory (never an arbitrary path).
+  const target = path.resolve(String(backupPath));
+  const base = path.resolve(process.env.PASMS_BACKUP_DIR || os.tmpdir());
+  if (target !== base && !target.startsWith(base + path.sep)) throw new Error('invalid-argument: backup path must stay inside the app backup directory');
   let snapshot;
   if (typeof db.snapshot === 'function') snapshot = db.snapshot();
   else {
     const worksheets = await listWorksheets(db); // listWorksheets hoisted; backup current shared registry.
     snapshot = { data: { worksheets: Object.fromEntries(worksheets.map((w) => [w.worksheet_id || w.id, w])) } };
   }
-  await fs.mkdir(path.dirname(String(backupPath)), { recursive: true });
-  await fs.writeFile(String(backupPath), JSON.stringify(snapshot, null, 2), { encoding: 'utf8', mode: 0o600 });
-  await fs.chmod(String(backupPath), 0o600);
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.writeFile(target, JSON.stringify(snapshot, null, 2), { encoding: 'utf8', mode: 0o600 });
+  await fs.chmod(target, 0o600);
 }
 
 function sourceQuestionId(q, i) { return text(q?.question_id ?? q?.questionId ?? q?.id, `q${i + 1}`); }
