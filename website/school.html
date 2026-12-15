@@ -152,6 +152,19 @@
   <p class="form-msg" id="rcMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-io">
+  <h2 id="h-io">Data import / export</h2>
+  <form id="exportForm" class="form" novalidate>
+   <div class="field"><label for="exportType">Export</label><select id="exportType"><option value="grades">grades</option><option value="attendance">attendance</option><option value="finance">finance</option><option value="payroll">payroll</option><option value="staff_attendance">staff attendance</option></select></div>
+   <button class="btn" type="submit">Download CSV</button>
+  </form>
+  <form id="importForm" class="form" novalidate>
+   <div class="field"><label for="importFile">Import grades CSV (columns: student_id, subject_id, score_percent, term)</label><input id="importFile" type="file" accept=".csv,text/csv"></div>
+   <button class="btn ghost" type="submit">Import grades</button>
+  </form>
+  <p class="form-msg" id="ioMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-messages">
   <h2 id="h-messages">Messages</h2>
   <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>

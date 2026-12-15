@@ -377,6 +377,36 @@ $('reportForm').addEventListener('submit', async (e) => {
   } catch (err) { rcMsg(`Could not reach the server: ${String(err?.message || err)}`); }
 });
 
+$('exportForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ioMsg = (text, ok = false) => { const n = $('ioMsg'); n.textContent = text; n.classList.toggle('msg-ok', Boolean(ok)); n.classList.toggle('msg-err', Boolean(text) && !ok); };
+  try {
+    const type = $('exportType').value;
+    const res = await fetch(`${API}/v1/export?type=${encodeURIComponent(type)}`, { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    a.download = `${type}.csv`;
+    a.click();
+    ioMsg('Export ready.', true);
+  } catch (err) { ioMsg(`Could not export: ${String(err?.message || err)}`); }
+});
+
+$('importForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ioMsg = (text, ok = false) => { const n = $('ioMsg'); n.textContent = text; n.classList.toggle('msg-ok', Boolean(ok)); n.classList.toggle('msg-err', Boolean(text) && !ok); };
+  const file = $('importFile').files[0];
+  if (!file) { ioMsg('Choose a CSV file first.'); return; }
+  try {
+    const csv = await file.text();
+    const out = await api('/v1/import/grades', { csv });
+    ioMsg(`Imported ${out.imported} grades.`, true);
+    $('importFile').value = '';
+    await loadGrades();
+  } catch (err) { ioMsg(`Could not import: ${String(err?.message || err)}`); }
+});
+
 $('logoutBtn').addEventListener('click', () => {
   sessionStorage.removeItem('pasms_id_token');
   sessionStorage.removeItem('pasms_username');

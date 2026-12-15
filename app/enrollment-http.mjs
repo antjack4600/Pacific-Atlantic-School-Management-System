@@ -21,6 +21,8 @@ import { recordPayroll, listPayroll } from './payroll-service.mjs';
 import { checkInStaff, checkOutStaff, listStaffAttendance } from './staff-attendance-service.mjs';
 import { getAnalytics } from './analytics-service.mjs';
 import { getReportCard } from './report-card-service.mjs';
+import { exportCsv } from './export-service.mjs';
+import { importGradesCsv } from './import-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -42,6 +44,8 @@ export const STAFF_CHECK_IN_PATH = '/v1/staff-attendance/check-in';
 export const STAFF_CHECK_OUT_PATH = '/v1/staff-attendance/check-out';
 export const ANALYTICS_PATH = '/v1/analytics';
 export const REPORT_CARD_PATH = '/v1/report-card';
+export const EXPORT_PATH = '/v1/export';
+export const IMPORT_GRADES_PATH = '/v1/import/grades';
 
 const encoder = new TextEncoder();
 
@@ -249,6 +253,28 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       try {
         send(200, await getReportCard({ actor, store, student_id: url.searchParams.get('student_id') || '', term: url.searchParams.get('term') || '' }));
       } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === EXPORT_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try {
+        const csv = await exportCsv({ actor, store, type: url.searchParams.get('type') || '' });
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', ...cors });
+        res.end(csv);
+      } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === IMPORT_GRADES_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try { send(201, await importGradesCsv({ actor, store, ...payload })); } catch (e) { mapError(e); }
       return;
     }
 

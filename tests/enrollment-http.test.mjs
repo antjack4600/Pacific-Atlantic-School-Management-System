@@ -349,6 +349,27 @@ test('report card endpoint: staff builds for a student; student own only; 401 wi
   });
 });
 
+test('export/import endpoints: CSV export, grades import, 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    await authPost(base, '/v1/gradebook/grades', `uid:${school.user_id}`, { student_id: student.student_id, subject_id: 'math', score_percent: 80 });
+    assert.equal((await authGet(base, '/v1/export?type=grades')).status, 401);
+    const res = await authGet(base, '/v1/export?type=grades', `uid:${school.user_id}`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/csv/);
+    const text = await res.text();
+    assert.ok(text.startsWith('student_id,subject_id,term,score_percent'));
+    assert.ok(text.includes(student.student_id));
+    assert.equal((await authGet(base, '/v1/export?type=nope', `uid:${school.user_id}`)).status, 400);
+    const imp = await authPost(base, '/v1/import/grades', `uid:${school.user_id}`, { csv: `student_id,subject_id,score_percent\r\n${student.student_id},english,70\r\n` });
+    assert.equal(imp.status, 201);
+    assert.equal((await imp.json()).imported, 1);
+    assert.equal((await authPost(base, '/v1/import/grades', `uid:${student.user_id}`, { csv: 'student_id,subject_id,score_percent\nx,math,1\n' })).status, 403);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());
