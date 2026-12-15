@@ -23,6 +23,8 @@ import { getAnalytics } from './analytics-service.mjs';
 import { getReportCard } from './report-card-service.mjs';
 import { exportCsv } from './export-service.mjs';
 import { importGradesCsv } from './import-service.mjs';
+import { staffTemplate, previewStaffCsv, importStaffCsv } from './onboarding-service.mjs';
+import { canManageUsers } from './school-accounts.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -46,6 +48,9 @@ export const ANALYTICS_PATH = '/v1/analytics';
 export const REPORT_CARD_PATH = '/v1/report-card';
 export const EXPORT_PATH = '/v1/export';
 export const IMPORT_GRADES_PATH = '/v1/import/grades';
+export const ONBOARDING_TEMPLATE_PATH = '/v1/onboarding/staff/template';
+export const ONBOARDING_PREVIEW_PATH = '/v1/onboarding/staff/preview';
+export const ONBOARDING_IMPORT_PATH = '/v1/onboarding/staff';
 
 const encoder = new TextEncoder();
 
@@ -59,7 +64,7 @@ function constantTimeEqual(a, b) {
   return diff === 0;
 }
 
-export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null, rateLimit = null, enrollmentSecret = '' } = {}) {
+export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null, rateLimit = null, enrollmentSecret = '', onboardingService = null } = {}) {
   if (typeof service !== 'function') throw new Error('invalid-argument: service function required');
   const buckets = new Map(); // client -> recent request timestamps (sliding window)
 
@@ -275,6 +280,29 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try { send(201, await importGradesCsv({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === ONBOARDING_TEMPLATE_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      if (!canManageUsers(actor)) { send(403, { error: 'permission_denied' }); return; }
+      res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', ...cors });
+      res.end(staffTemplate());
+      return;
+    }
+
+    if ([ONBOARDING_PREVIEW_PATH, ONBOARDING_IMPORT_PATH].includes(url.pathname)) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try {
+        if (url.pathname === ONBOARDING_PREVIEW_PATH) send(200, await previewStaffCsv({ actor, store, ...payload }));
+        else send(201, await (onboardingService || importStaffCsv)({ actor, store, ...payload }));
+      } catch (e) { mapError(e); }
       return;
     }
 

@@ -20,10 +20,10 @@ import fs from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { enrollSchool, createFileStore } from './school-enrollment-service.mjs';
+import { importStaffCsv } from './onboarding-service.mjs';
 import { configureCrypto } from './school-accounts.mjs';
 import { schoolLoginEmail } from './school-auth.mjs';
 import { createEnrollmentHandler, ENROLL_PATH } from './enrollment-http.mjs';
-
 configureCrypto(nodeCrypto); // Node entry injects crypto; the modules stay browser-safe.
 
 const args = process.argv.slice(2);
@@ -69,7 +69,14 @@ const service = async (payload) => {
   return out;
 };
 
-const server = http.createServer(createEnrollmentHandler({ service, corsOrigin, store, auth }));
+// Staff onboarding writes real accounts too; create their Auth logins in the same server.
+const onboardingService = async (payload) => {
+  const out = await importStaffCsv(payload);
+  for (const c of out.credentials) await ensureLoginUser(c.username, c.password, c.user_id);
+  return out;
+};
+
+const server = http.createServer(createEnrollmentHandler({ service, corsOrigin, store, auth, onboardingService }));
 
 server.listen(port, '127.0.0.1', () => {
   console.log(`PASMS enrollment server: http://127.0.0.1:${port}${ENROLL_PATH}`);

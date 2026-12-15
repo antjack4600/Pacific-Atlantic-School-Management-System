@@ -1,0 +1,51 @@
+<!doctype html><html lang="en" data-type="software" data-site-kind="software"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff onboarding — Pacific Atlantic School Management System</title><meta name="description" content="Onboard staff with the CSV template, a dry-run preview and an all-or-nothing import.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="school.html">Your school</a></div></nav>
+<main id="main" class="wrap">
+
+<div id="notSignedIn" class="auth" hidden>
+ <h1>Staff onboarding</h1>
+ <p>You are not signed in.</p>
+ <p><a class="btn" href="login.html">Log in</a></p>
+</div>
+
+<div id="onboarding" hidden>
+ <section class="band" aria-labelledby="h-onb">
+  <h1 id="h-onb">Staff onboarding</h1>
+  <p class="muted">Add teachers with the staff template. Preview is a dry-run (nothing written); the import is all-or-nothing and returns one-time credentials. Only the school account can onboard. <span id="schoolLine"></span></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-template">
+  <h2 id="h-template">1. Template</h2>
+  <p class="muted">Download, fill one row per teacher (teacher_id optional; uid is assigned by the server).</p>
+  <button class="btn ghost" type="button" id="templateBtn">Download staff template (CSV)</button>
+ </section>
+
+ <section class="band" aria-labelledby="h-file">
+  <h2 id="h-file">2. Preview</h2>
+  <form id="previewForm" class="form" novalidate>
+   <div class="field"><label for="staffFile">Staff CSV file</label><input id="staffFile" type="file" accept=".csv,text/csv"></div>
+   <button class="btn" type="submit">Preview (dry run)</button>
+  </form>
+  <p class="muted" id="previewTotals" aria-live="polite"></p>
+  <table class="review"><thead><tr><th>Line</th><th>Teacher ID</th><th>Name</th><th>Subject</th><th>OK</th><th>Errors</th></tr></thead><tbody id="previewRows"></tbody></table>
+ </section>
+
+ <section class="band" aria-labelledby="h-commit">
+  <h2 id="h-commit">3. Import</h2>
+  <p class="muted">All rows must be valid first. The import creates a staff account for every row and shows each one-time password once.</p>
+  <button class="btn" type="button" id="importBtn">Import staff</button>
+  <table class="review"><thead><tr><th>Name</th><th>Username</th><th>One-time password</th></tr></thead><tbody id="credRows"></tbody></table>
+  <p class="form-msg" id="onbMsg" role="status" aria-live="polite"></p>
+ </section>
+</div>
+
+</main>
+<footer class="foot grad-dark"><div class="wrap muted small">© Pacific Atlantic School Management System · local-first · optional trusted backend · no secrets in app</div></footer>
+<script src="auth-config.js"></script>
+<script src="enroll-config.js"></script>
+<script type="module" src="onboarding.js"></script>
+</body></html>

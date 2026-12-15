@@ -1,0 +1,49 @@
+<!doctype html><html lang="en" data-type="software" data-site-kind="software"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — Pacific Atlantic School Management System</title><meta name="description" content="Account, session and data safety settings.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="school.html">Your school</a></div></nav>
+<main id="main" class="wrap">
+
+<div id="notSignedIn" class="auth" hidden>
+ <h1>Settings</h1>
+ <p>You are not signed in.</p>
+ <p><a class="btn" href="login.html">Log in</a></p>
+</div>
+
+<div id="settings" hidden>
+ <section class="band" aria-labelledby="h-account">
+  <h1 id="h-account">Settings</h1>
+  <p class="muted" id="accountLine"></p>
+  <div class="totals" id="accountTotals" aria-live="polite"></div>
+ </section>
+
+ <section class="band" aria-labelledby="h-links">
+  <h2 id="h-links">Account pages</h2>
+  <p><a class="btn ghost" href="school.html">Your school dashboard</a> <a class="btn ghost" href="portal.html">Portal</a> <a class="btn ghost" href="profile.html">Profile</a> <a class="btn ghost" href="onboarding.html">Staff onboarding</a></p>
+  <p class="muted">Username and password changes are on the school dashboard ("Change a username or password"), for the school account only.</p>
+ </section>
+
+ <section class="band" aria-labelledby="h-data">
+  <h2 id="h-data">Data safety</h2>
+  <ul class="muted">
+   <li>Imports are preview-first (dry run) and reject on error - no partial writes.</li>
+   <li>Exports are scoped to what your account can already read.</li>
+   <li>Messages and records are stored in PASMS only; nothing is sent externally.</li>
+   <li>No secrets are stored in the app; passwords are hashed server-side.</li>
+  </ul>
+ </section>
+
+ <section class="band" aria-labelledby="h-session">
+  <h2 id="h-session">Session</h2>
+  <p><button class="btn ghost" type="button" id="logoutBtn">Log out</button></p>
+ </section>
+</div>
+
+</main>
+<footer class="foot grad-dark"><div class="wrap muted small">© Pacific Atlantic School Management System · local-first · optional trusted backend · no secrets in app</div></footer>
+<script src="auth-config.js"></script>
+<script src="enroll-config.js"></script>
+<script type="module" src="settings.js"></script>
+</body></html>

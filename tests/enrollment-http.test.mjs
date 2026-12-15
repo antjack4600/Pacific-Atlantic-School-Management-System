@@ -370,6 +370,28 @@ test('export/import endpoints: CSV export, grades import, 401 without token', as
   });
 });
 
+test('onboarding endpoints: template CSV, preview dry-run, import creates staff; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const teacher = (await store.listUsers('teacher'))[0];
+    assert.equal((await authGet(base, '/v1/onboarding/staff/template')).status, 401);
+    const tpl = await authGet(base, '/v1/onboarding/staff/template', `uid:${school.user_id}`);
+    assert.equal(tpl.status, 200);
+    assert.match(tpl.headers.get('content-type'), /text\/csv/);
+    assert.ok((await tpl.text()).startsWith('teacher_id,name'));
+    assert.equal((await authPost(base, '/v1/onboarding/staff/preview', `uid:${teacher.user_id}`, { csv: 'name\nKo Ko\n' })).status, 403);
+    const preview = await authPost(base, '/v1/onboarding/staff/preview', `uid:${school.user_id}`, { csv: 'name,subject_id\nKo Ko,math\n' });
+    assert.equal(preview.status, 200);
+    assert.equal((await preview.json()).valid, 1);
+    const imp = await authPost(base, '/v1/onboarding/staff', `uid:${school.user_id}`, { csv: 'name,subject_id\nKo Ko,math\n' });
+    assert.equal(imp.status, 201);
+    const body = await imp.json();
+    assert.equal(body.added, 1);
+    assert.ok(body.credentials[0].username && body.credentials[0].password);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());
