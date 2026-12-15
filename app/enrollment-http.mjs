@@ -17,6 +17,7 @@ import { recordAttendance, listAttendance } from './attendance-service.mjs';
 import { getPortal } from './portal-service.mjs';
 import { sendMessage, listMessages } from './messaging-service.mjs';
 import { recordFinanceEntry, listFinanceEntries } from './finance-service.mjs';
+import { recordPayroll, listPayroll } from './payroll-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -32,6 +33,7 @@ export const ATTENDANCE_PATH = '/v1/attendance';
 export const PORTAL_PATH = '/v1/portal';
 export const MESSAGES_PATH = '/v1/messages';
 export const FINANCE_PATH = '/v1/finance';
+export const PAYROLL_PATH = '/v1/payroll';
 
 const encoder = new TextEncoder();
 
@@ -186,6 +188,20 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try { send(201, await recordFinanceEntry({ actor, store, ...payload })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === PAYROLL_PATH) {
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      if (req.method === 'GET') {
+        try { send(200, { payroll: await listPayroll({ actor, store }) }); } catch (e) { mapError(e); }
+        return;
+      }
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'GET, POST' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try { send(201, await recordPayroll({ actor, store, ...payload })); } catch (e) { mapError(e); }
       return;
     }
 

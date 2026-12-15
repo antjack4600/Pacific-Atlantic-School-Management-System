@@ -8,6 +8,7 @@ import { recordAttendance } from '../app/attendance-service.mjs';
 import { getPortal } from '../app/portal-service.mjs';
 import { sendMessage } from '../app/messaging-service.mjs';
 import { recordFinanceEntry } from '../app/finance-service.mjs';
+import { recordPayroll } from '../app/payroll-service.mjs';
 
 configureCrypto(nodeCrypto);
 const seq = () => { let n = 0; return () => `uid-${++n}`; };
@@ -79,6 +80,14 @@ test('portal includes role-scoped finance', async () => {
   assert.equal((await getPortal({ actor: school, store })).finance.totals.balance, 25);
   assert.equal((await getPortal({ actor: student, store })).finance.totals.balance, 25);
   assert.equal((await getPortal({ actor: parent, store })).finance.totals.balance, 25);
+});
+
+test('portal includes role-scoped payroll', async () => {
+  const { store, school, teacher, student } = await seeded();
+  await recordPayroll({ actor: school, store, staff_id: teacher.user_id, base_amount: 500 });
+  assert.equal((await getPortal({ actor: school, store })).payroll.length, 1);
+  assert.equal((await getPortal({ actor: teacher, store })).payroll.length, 1);
+  assert.equal((await getPortal({ actor: student, store })).payroll.length, 0);
 });
 
 test('portal requires a school-scoped actor', async () => {

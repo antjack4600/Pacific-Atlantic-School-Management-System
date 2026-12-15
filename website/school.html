@@ -109,6 +109,24 @@
   <p class="form-msg" id="finMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-payroll">
+  <h2 id="h-payroll">Payroll</h2>
+  <table class="review"><thead><tr><th>Payroll</th><th>Staff</th><th>Period</th><th>Type</th><th>Gross</th><th>Net</th><th>Status</th></tr></thead><tbody id="dashPayroll"></tbody></table>
+  <form id="payrollForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="payStaff">Staff</label><select id="payStaff"></select></div>
+    <div class="field"><label for="payType">Pay type</label><select id="payType"><option value="salary">salary</option><option value="hourly">hourly</option></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="payBase">Base amount</label><input id="payBase" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="payHours">Hours (hourly)</label><input id="payHours" type="number" min="0" step="0.1"></div>
+   </div>
+   <div class="field"><label for="payPeriod">Period</label><input id="payPeriod" type="text" placeholder="Term 1"></div>
+   <button class="btn" type="submit">Calculate pay</button>
+  </form>
+  <p class="form-msg" id="payMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-messages">
   <h2 id="h-messages">Messages</h2>
   <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>

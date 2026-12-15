@@ -284,6 +284,21 @@ test('finance endpoints: staff records/lists; student sees own; student cannot r
   });
 });
 
+test('payroll endpoints: school records/lists; teacher sees own; teacher cannot record; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const teacher = (await store.listUsers('teacher'))[0];
+    assert.equal((await authGet(base, '/v1/payroll')).status, 401);
+    const rec = await authPost(base, '/v1/payroll', `uid:${school.user_id}`, { staff_id: teacher.user_id, pay_type: 'salary', base_amount: 500, period_label: 'Term 1' });
+    assert.equal(rec.status, 201);
+    assert.equal((await rec.json()).net_pay, 500);
+    assert.equal((await (await authGet(base, '/v1/payroll', `uid:${school.user_id}`)).json()).payroll.length, 1);
+    assert.equal((await (await authGet(base, '/v1/payroll', `uid:${teacher.user_id}`)).json()).payroll.length, 1);
+    assert.equal((await authPost(base, '/v1/payroll', `uid:${teacher.user_id}`, { staff_id: teacher.user_id, base_amount: 10 })).status, 403);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());

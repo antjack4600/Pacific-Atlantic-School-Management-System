@@ -93,6 +93,20 @@ async function loadFinance() {
   $('dashFinance').replaceChildren(...(out.entries || []).map((r) => row([r.recorded_at, labelStudent(r.student_id), r.type, String(r.amount), r.category || '', r.term || '', r.note || ''])));
 }
 
+const payMsg = (text, ok = false) => {
+  const node = $('payMsg');
+  node.textContent = text;
+  node.classList.toggle('msg-ok', Boolean(ok));
+  node.classList.toggle('msg-err', Boolean(text) && !ok);
+};
+
+async function loadPayroll() {
+  const res = await fetch(`${API}/v1/payroll`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return;
+  const { payroll } = await res.json();
+  $('dashPayroll').replaceChildren(...payroll.map((r) => row([r.payroll_id, r.staff_name || r.staff_id, r.period_label || '', r.pay_type, String(r.gross_pay), String(r.net_pay), r.approval_status])));
+}
+
 async function loadMessages() {
   const res = await fetch(`${API}/v1/messages`, { headers: { authorization: `Bearer ${token}` } });
   if (!res.ok) return;
@@ -160,6 +174,7 @@ function render(summary) {
   studentLabels.clear();
   for (const s of summary.students) studentLabels.set(s.student_id, s.name);
   $('finStudent').replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
+  $('payStaff').replaceChildren(...summary.teachers.filter((t) => t.user_id).map((t) => { const o = document.createElement('option'); o.value = t.user_id; o.textContent = `${t.name} (${t.username || t.user_id})`; return o; }));
 }
 
 async function load() {
@@ -169,7 +184,7 @@ async function load() {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
-    await Promise.all([loadGrades(), loadAttendance(), loadMessages(), loadFinance()]);
+    await Promise.all([loadGrades(), loadAttendance(), loadMessages(), loadFinance(), loadPayroll()]);
   } catch (e) {
     $('notSignedIn').hidden = false;
     $('notSignedIn').querySelector('p').textContent = `Could not load your school: ${String(e?.message || e)}`;
@@ -278,6 +293,23 @@ $('financeForm').addEventListener('submit', async (e) => {
     $('finNote').value = '';
     await loadFinance();
   } catch (err) { finMsg(`Could not record: ${String(err?.message || err)}`); }
+});
+
+$('payrollForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const hours = $('payHours').value === '' ? undefined : Number($('payHours').value);
+    const out = await api('/v1/payroll', {
+      staff_id: $('payStaff').value,
+      pay_type: $('payType').value,
+      base_amount: Number($('payBase').value),
+      hours,
+      period_label: $('payPeriod').value.trim(),
+    });
+    payMsg(`Pay recorded: gross ${out.gross_pay}, net ${out.net_pay} (no payment, no tax).`, true);
+    $('payBase').value = ''; $('payHours').value = '';
+    await loadPayroll();
+  } catch (err) { payMsg(`Could not record pay: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

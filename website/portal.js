@@ -49,6 +49,9 @@ async function load() {
   $('portalFinance').hidden = (fin.entries || []).length === 0;
   $('portalFinanceTotals').textContent = `Charged ${fin.totals.charged ?? 0} · Paid ${fin.totals.paid ?? 0} · Balance ${fin.totals.balance ?? 0}`;
   $('portalFinanceRows').replaceChildren(...(fin.entries || []).map((r) => row([r.recorded_at, r.student_id, r.type, String(r.amount), r.category || '', r.note || ''])));
+  const pay = p.payroll || [];
+  $('portalPayroll').hidden = pay.length === 0;
+  $('portalPayrollRows').replaceChildren(...pay.map((r) => row([r.payroll_id, r.staff_name || r.staff_id, r.period_label || '', r.pay_type, String(r.gross_pay), String(r.net_pay), r.approval_status])));
 }
 
 if (!token) $('portalSignIn').hidden = false; else load();
