@@ -211,6 +211,7 @@ function render(summary) {
     ...summary.teachers.filter((t) => t.user_id).map((t) => ({ id: t.user_id, label: `Teacher: ${t.name}` })),
   ];
   $('saStaff').replaceChildren(...saOptions.map((o) => { const opt = document.createElement('option'); opt.value = o.id; opt.textContent = o.label; return opt; }));
+  $('rcStudent').replaceChildren(...summary.students.map((s) => { const o = document.createElement('option'); o.value = s.student_id; o.textContent = `${s.name} (${s.student_id})`; return o; }));
 }
 
 async function load() {
@@ -355,6 +356,25 @@ $('staffAttForm').addEventListener('submit', async (e) => {
     saMsg(out.status === 'duplicate' ? 'Already checked in (duplicate).' : 'Checked in.', out.status !== 'duplicate');
     await loadStaffAttendance();
   } catch (err) { saMsg(`Could not check in: ${String(err?.message || err)}`); }
+});
+
+$('reportForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const rcMsg = (text, ok = false) => { const n = $('rcMsg'); n.textContent = text; n.classList.toggle('msg-ok', Boolean(ok)); n.classList.toggle('msg-err', Boolean(text) && !ok); };
+  const term = $('rcTerm').value.trim();
+  const qs = new URLSearchParams({ student_id: $('rcStudent').value, ...(term ? { term } : {}) });
+  try {
+    const res = await fetch(`${API}/v1/report-card?${qs}`, { headers: { authorization: `Bearer ${token}` } });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { rcMsg(`Could not build (HTTP ${res.status}${out.error ? ': ' + out.error : ''}).`); return; }
+    const rc = out.report_card;
+    $('rcOverall').textContent = `Overall ${rc.overall.accumulative_score_percent}% · ${rc.overall.letter} · ${rc.overall.passed ? 'passed' : 'not passed'} · ${rc.overall.grades_counted} grades (${rc.based_on})`;
+    $('rcSubjects').replaceChildren(...rc.subjects.map((s) => row([s.subject_id, String(s.count), String(s.accumulative_score_percent), s.letter, String(s.passed), s.level])));
+    const link = $('rcDownload');
+    link.href = URL.createObjectURL(new Blob([out.csv], { type: 'text/csv' }));
+    link.hidden = false;
+    rcMsg('Report card built.', true);
+  } catch (err) { rcMsg(`Could not reach the server: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

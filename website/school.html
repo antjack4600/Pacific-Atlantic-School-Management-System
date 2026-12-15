@@ -137,6 +137,21 @@
   <p class="form-msg" id="saMsg" role="status" aria-live="polite"></p>
  </section>
 
+ <section class="band" aria-labelledby="h-report">
+  <h2 id="h-report">Report card</h2>
+  <form id="reportForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="rcStudent">Student</label><select id="rcStudent"></select></div>
+    <div class="field"><label for="rcTerm">Term (optional)</label><input id="rcTerm" type="text" placeholder="Term 1"></div>
+   </div>
+   <button class="btn" type="submit">Build report card</button>
+  </form>
+  <p class="muted" id="rcOverall"></p>
+  <table class="review"><thead><tr><th>Subject</th><th>Grades</th><th>Accumulative %</th><th>Letter</th><th>Passed</th><th>Level</th></tr></thead><tbody id="rcSubjects"></tbody></table>
+  <p><a id="rcDownload" class="btn ghost btn-sm" download="report-card.csv" hidden>Download CSV</a></p>
+  <p class="form-msg" id="rcMsg" role="status" aria-live="polite"></p>
+ </section>
+
  <section class="band" aria-labelledby="h-messages">
   <h2 id="h-messages">Messages</h2>
   <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>

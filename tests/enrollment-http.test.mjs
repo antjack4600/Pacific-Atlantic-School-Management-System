@@ -333,6 +333,22 @@ test('analytics endpoint: staff gets school breakdown; student gets own comparis
   });
 });
 
+test('report card endpoint: staff builds for a student; student own only; 401 without token', async () => {
+  await withSchoolApi(async (base, store) => {
+    await post(base, payload());
+    const school = await store.findUserByUsername('StardomYangon');
+    const student = (await store.listUsers('student'))[0];
+    await authPost(base, '/v1/gradebook/grades', `uid:${school.user_id}`, { student_id: student.student_id, subject_id: 'math', score_percent: 80, term: 'Term 1' });
+    assert.equal((await authGet(base, `/v1/report-card?student_id=${student.student_id}`)).status, 401);
+    const res = await authGet(base, `/v1/report-card?student_id=${student.student_id}&term=Term%201`, `uid:${school.user_id}`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.report_card.overall.accumulative_score_percent, 80);
+    assert.ok(body.csv.includes('OVERALL'));
+    assert.equal((await authGet(base, `/v1/report-card?student_id=${student.student_id}`, `uid:${student.user_id}`)).status, 200);
+  });
+});
+
 test('GET /v1/portal returns the role-scoped portal; 401 without token', async () => {
   await withSchoolApi(async (base, store) => {
     await post(base, payload());

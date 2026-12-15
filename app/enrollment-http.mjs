@@ -20,6 +20,7 @@ import { recordFinanceEntry, listFinanceEntries } from './finance-service.mjs';
 import { recordPayroll, listPayroll } from './payroll-service.mjs';
 import { checkInStaff, checkOutStaff, listStaffAttendance } from './staff-attendance-service.mjs';
 import { getAnalytics } from './analytics-service.mjs';
+import { getReportCard } from './report-card-service.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
@@ -40,6 +41,7 @@ export const STAFF_ATTENDANCE_PATH = '/v1/staff-attendance';
 export const STAFF_CHECK_IN_PATH = '/v1/staff-attendance/check-in';
 export const STAFF_CHECK_OUT_PATH = '/v1/staff-attendance/check-out';
 export const ANALYTICS_PATH = '/v1/analytics';
+export const REPORT_CARD_PATH = '/v1/report-card';
 
 const encoder = new TextEncoder();
 
@@ -237,6 +239,16 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       try { send(200, await getAnalytics({ actor, store })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === REPORT_CARD_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try {
+        send(200, await getReportCard({ actor, store, student_id: url.searchParams.get('student_id') || '', term: url.searchParams.get('term') || '' }));
+      } catch (e) { mapError(e); }
       return;
     }
 
