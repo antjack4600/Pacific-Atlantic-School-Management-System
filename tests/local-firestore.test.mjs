@@ -151,3 +151,12 @@ test('local firestore: nested transaction rollback to outer snapshot', async () 
  }), /inner/);
  assert.deepEqual(db.snapshot(), before);
 });
+
+test('local firestore: concurrent transactions are serialized (a rollback never erases another committed write)', async () => {
+ const db = await createLocalFirestore('');
+ const failing = db.transaction(async () => { await new Promise((r) => setTimeout(r, 20)); throw new Error('boom'); });
+ const slow = db.transaction(async (tx) => { await tx.collection('users').doc('u2').set({ name: 'two' }); });
+ await slow;
+ await assert.rejects(failing, /boom/);
+ assert.ok((await db.collection('users').doc('u2').get()).exists, 'the committed write survives the other transaction rollback');
+});

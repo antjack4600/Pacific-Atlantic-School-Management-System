@@ -78,3 +78,26 @@ a{color:var(--blue)}a:focus-visible,.btn:focus-visible,button:focus-visible,inpu
  .nav-links.open{display:flex}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.float,.pulse,.hero.grad{animation:none!important}}
+
+/* enrollment */
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+.choice{text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;cursor:pointer;font:inherit;color:var(--ink);transition:transform .15s,border-color .15s,box-shadow .15s}
+.choice:hover{transform:translateY(-2px);border-color:var(--blue)}
+.choice[aria-checked="true"]{border-color:var(--blue);box-shadow:0 0 0 3px #2b6fff33}
+.choice h3{margin:0 0 6px;color:var(--ink)}.choice p{margin:0;color:var(--muted);font-size:.92rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hint{color:var(--muted)}.hint strong{color:var(--ink)}
+.drop{display:block;border:1.5px dashed var(--border);border-radius:12px;padding:16px;margin:10px 0;cursor:pointer;background:var(--surface)}
+.drop input{display:block;margin-top:8px;max-width:100%}
+.totals{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.total{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-weight:650;min-width:120px}
+.total span{display:block;font-size:1.7rem;font-weight:800;color:var(--blue)}
+.issues{list-style:none;padding:0;margin:10px 0}
+.issues li{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:8px 12px;margin:6px 0;color:#7a5a12}
+table.review{width:100%;border-collapse:collapse;margin:10px 0}
+table.review th,table.review td{border-bottom:1px solid var(--border);padding:8px;text-align:left;font-size:.92rem}
+table.review th{color:var(--muted);font-weight:650}
+table.review input,table.review select{width:100%;min-height:38px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row-add{margin:6px 0 18px}
+.msg-ok{color:#137a46}.msg-err{color:#b42318}
+@media(max-width:640px){.row2{grid-template-columns:1fr}}

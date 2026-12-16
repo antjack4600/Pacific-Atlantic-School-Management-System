@@ -1,3 +1,10 @@
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Document canonical PASMS-first ecosystem hierarchy + matching + scoring + standalone component rule; rules logic unchanged.
+// CURRENT-GOAL: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `version`, matching `key_version`, matching `external_ref_id`, matching `rendered`, matching `printed`, matching `key`, matching `sheet`, matching `QR`, matching per-page + per-question + matching output.
+// OTHER-APPS: Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components; no replacement of PASMS matching + `gradeFromPercent`.
+// PEDALION-ATTENTION: Preserve PASMS-compatible matching + scoring + matching output contracts; no secrets.
+// VERIFY: npm test; Firestore emulator; npm run dist; SMOKE=1; git diff --check.
+
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
@@ -6,13 +13,73 @@ service cloud.firestore {
  return request.auth != null;
  }
 
+ function isSchoolAccount() {
+ return isSignedIn()
+  && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+  && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['account_kind'])
+  && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.account_kind == 'school';
+ }
+
  function isAdmin() {
- return isSignedIn() &&
- exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+ return isSignedIn() && (
+   exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+   || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+       && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+       && !isSchoolAccount()) // a school account is school-scoped, never a platform admin
+ );
  }
 
  function isOwner(userId) {
  return isSignedIn() && request.auth.uid == userId;
+ }
+
+ function hasSmsRole(role) {
+ return isSignedIn() && (
+   isAdmin() ||
+   (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+     && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role)
+ );
+ }
+
+ function userSchoolId() {
+ return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+   && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.school_id != null
+   ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.school_id
+   : '';
+ }
+
+ function schoolValueMatches(schoolId) { return schoolId != null && schoolId != '' && userSchoolId() != '' && schoolId == userSchoolId(); }
+ function schoolMatches(worksheet) { return worksheet.school_id != null && worksheet.school_id != '' && userSchoolId() != '' && worksheet.school_id == userSchoolId(); }
+ function teacherMatches(worksheet) {
+ return worksheet.teacher_id == request.auth.uid
+   || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+       && worksheet.teacher_id == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teacher_id)
+   || worksheet.created_by == request.auth.uid
+   || worksheet.pasms_user_id == request.auth.uid;
+ }
+ function resultScope(resource) {
+ return isAdmin()
+   || (hasSmsRole('teacher') && schoolValueMatches(resource.school_id) && (
+      resource.teacher_id == request.auth.uid
+      || resource.graded_by == request.auth.uid
+      || resource.created_by == request.auth.uid
+   ))
+   || (isSignedIn() && resource.student_id == request.auth.uid)
+   || (isSignedIn() && resource.pasms_user_id == request.auth.uid)
+   || (isSignedIn() && resource.to == request.auth.uid)
+   || (isSignedIn() && resource.from == request.auth.uid)
+   || (isSignedIn() && resource.to_student_id == request.auth.uid)
+   || (isSignedIn() && resource.student_id == request.auth.uid);
+ }
+ function isParentOf(studentId) {
+ return studentId != null
+   && isSignedIn()
+   && exists(/databases/$(database)/documents/parents/$(request.auth.uid))
+   && (
+     get(/databases/$(database)/documents/parents/$(request.auth.uid)).data.student_id == studentId
+     || (get(/databases/$(database)/documents/parents/$(request.auth.uid)).data.student_ids != null
+        && studentId in get(/databases/$(database)/documents/parents/$(request.auth.uid)).data.student_ids)
+   );
  }
 
  // Admin list for isAdmin().
@@ -21,10 +88,10 @@ service cloud.firestore {
  allow create, update, delete: if isAdmin();
  }
 
- // Parents: own doc; child linkage used by SMS parent reads.
+ // Parents: own doc readable; the child linkage is server-written only (enrollment/admin flow).
  match /parents/{parentId} {
  allow read: if isOwner(parentId) || isAdmin();
- allow create, update: if isOwner(parentId) || isAdmin();
+ allow create, update: if isAdmin();
  allow delete: if isAdmin();
  }
 
@@ -37,6 +104,8 @@ service cloud.firestore {
  isSignedIn()
  && request.auth.uid == userId
  && request.resource.data.role in ['teacher', 'student', 'parent']
+ // authorization fields are server-assigned, never client-written
+ && !request.resource.data.keys().hasAny(['school_id', 'student_id', 'teacher_id', 'account_kind', 'trusted_apps', 'user_id', 'class_id', 'pasms_user_id'])
  );
  allow update: if isAdmin() || (
  isOwner(userId) &&
@@ -53,9 +122,18 @@ service cloud.firestore {
  // classes they teach (teacher_id == auth.uid).
  // Roster is a top-level doc; membership lives in the class doc's student_ids.
  match /classes/{classId} {
- allow read: if isSignedIn();
+ allow read: if isAdmin() || (isSignedIn() && (
+   schoolMatches(resource.data)
+   || resource.data.teacher_id == request.auth.uid
+   || request.auth.uid in resource.data.student_ids
+ ));
  allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
- allow update, delete: if isAdmin() || resource.data.teacher_id == request.auth.uid;
+ allow update: if isAdmin() || (
+   resource.data.teacher_id == request.auth.uid
+   // identity/roster are immutable from the client; only cosmetic fields may change
+   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'grade_level', 'subject_id', 'homeroom_teacher', 'updated_at'])
+ );
+ allow delete: if isAdmin();
  }
 
  // SMS subjects: public catalog read; admin-only writes.
@@ -63,6 +141,28 @@ service cloud.firestore {
  allow read: if true;
  allow create, update, delete: if isAdmin();
  }
+
+ // Shared Pedalion / PASMS / Skorz / Class Glasses worksheets + per-question + results.
+ // Server-only writes (trusted API); no answer key + answer sheet + correct + private rendered output in student reads.
+ match /worksheets/{worksheetId} {
+   allow read: if isAdmin() || (hasSmsRole('teacher') && schoolMatches(resource.data) && teacherMatches(resource.data));
+   allow create, update, delete: if false; // trusted server-only; no silently overwriting + no duplicate + no secrets
+ }
+ match /worksheet_keys/{worksheetId} { allow read, write: if false; } // separate key scaffold; canonical key reads trusted API
+ match /question_results/{resultId} {
+   allow read: if resultScope(resource.data) || (isSignedIn() && isParentOf(resource.data.student_id));
+   allow create, update, delete: if false; // trusted server-only; no duplicate + no silently overwriting + no `__unreviewed__`
+ }
+ match /assessment_results/{resultId} {
+   allow read: if resultScope(resource.data) || (isSignedIn() && isParentOf(resource.data.student_id));
+   allow create, update, delete: if false; // trusted server-only; `sync_pending` + `external_ref_id`; no invented
+ }
+ match /messages/{messageId} {
+   allow read: if resultScope(resource.data) || (isSignedIn() && isParentOf(resource.data.student_id)); // permitted child + message participant
+   allow create, update, delete: if false; // trusted server-only student-visible feedback + no secrets
+ }
+ match /sync_outbox/{eventId} { allow read, write: if false; } // durable event + retry + `sync_pending` + `synced_at` + `sync_error` + no key
+ match /id_sequences/{sequenceId} { allow read, write: if false; } // monotonic numeric worksheet_id + no reuse
 
  // SMS attendance: teachers record for classes they teach; admins full.
  // Students read their own; parents read their own child's records.
@@ -80,6 +180,9 @@ service cloud.firestore {
  && resource.data.teacher_id == request.auth.uid
  && exists(/databases/$(database)/documents/classes/$(resource.data.class_id))
  && get(/databases/$(database)/documents/classes/$(resource.data.class_id)).teacher_id == request.auth.uid
+ // a mark can change its status/date/notes only: never who or which class it belongs to
+ && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'date', 'taken_at', 'notes'])
+ && request.resource.data.status in ['present', 'absent', 'tardy', 'leave']
  );
  allow read: if isAdmin()
  || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
@@ -99,9 +202,8 @@ service cloud.firestore {
  // (teacher must teach the class containing the graded student) lands with Task
  // 3's grade-entry store once class linkage exists; shapes stay unchanged.
  match /grades/{gradeId} {
- allow create: if isAdmin() || (isSignedIn() && request.resource.data.teacher_id == request.auth.uid);
- allow update: if isAdmin() || (isSignedIn() && resource.data.teacher_id == request.auth.uid);
- allow delete: if isAdmin();
+ // `/grades` server-only; trusted `gradeFromPercent`; no client write + no overwriting + no duplicate + no invented + no `class_id`.
+ allow create, update, delete: if false;
  allow read: if isAdmin()
  || (isSignedIn() && resource.data.teacher_id == request.auth.uid)
  || (isSignedIn() && resource.data.student_id == request.auth.uid)

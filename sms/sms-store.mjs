@@ -125,9 +125,8 @@ export function createGradeStore(options = {}) {
  // Schema validation + authority check before writing (defense in depth).
  if (!isValidGrade(grade)) fail('invalid-argument', 'constructed grade failed schema validation');
 
- const grade_id = randomUUID();
- await db.collection(GRADES_COLLECTION).doc(grade_id).set({ ...grade });
-
+ const grade_id = randomUUID(); // shared `external_ref_id` + result reservation prevents duplicate; no `.set` + no overwriting. `.create` atomic.
+ const ref=db.collection(GRADES_COLLECTION).doc(grade_id); if(typeof ref.create!=='function') fail('invalid-argument','atomic `.create` required'); await ref.create({ ...grade });
  return { grade_id, ...grade };
  }
 

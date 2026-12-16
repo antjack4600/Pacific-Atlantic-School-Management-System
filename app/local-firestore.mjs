@@ -20,6 +20,7 @@ export class LocalFirestore {
  this.seq = 0
  // staged-transaction depth; while >0, writes are in-memory only (no persist)
  this._txDepth = 0
+ this._queue = Promise.resolve() // transactions run one at a time
  }
 
  async load() {
@@ -40,7 +41,8 @@ export class LocalFirestore {
  if (!this.file) return
  await fs.mkdir(path.dirname(this.file), { recursive: true })
  const out = { ...clone(this.data), [SEQ_KEY]: this.seq }
- await fs.writeFile(this.file, JSON.stringify(out, null, 2), 'utf8')
+ await fs.writeFile(this.file, JSON.stringify(out, null, 2), { encoding: 'utf8', mode: 0o600 })
+ await fs.chmod(this.file, 0o600) // the store holds password hashes: owner-only, also for an existing file
  }
 
  // --- Task 2: snapshot / restore / transaction ---
@@ -64,8 +66,16 @@ export class LocalFirestore {
  * Run fn inside an atomic transaction. Staged in-memory; on success persist once;
  * on ANY error restore exact prior state (and persist restored). No partial writes.
  * Nested transactions: inner rolls back to inner snapshot; outer restore still applies.
+ * Concurrent transactions are SERIALIZED: one never sees or undoes another's commit.
  */
- async transaction(fn) {
+ transaction(fn) {
+ if (this._txDepth > 0) return this._runTransaction(fn); // nested: part of the outer transaction
+ const run = this._queue.then(() => this._runTransaction(fn));
+ this._queue = run.catch(() => {}); // a failed transaction must not wedge the queue
+ return run;
+ }
+
+ async _runTransaction(fn) {
  const before = this.snapshot()
  const outerDepth = this._txDepth
  this._txDepth = outerDepth + 1
@@ -103,6 +113,12 @@ export class LocalFirestore {
  return { id: docId, exists: d !== undefined, data: () => clone(d) }
  },
  async set(data) {
+ if (!self.data[name]) self.data[name] = {}
+ self.data[name][docId] = clone(data)
+ await self.persist()
+ },
+ async create(data) {
+ if (bucket()[docId] !== undefined) throw new Error(`already exists: ${name}/${docId}`)
  if (!self.data[name]) self.data[name] = {}
  self.data[name][docId] = clone(data)
  await self.persist()

@@ -440,7 +440,8 @@ async function writeBackup(backup, snapshot, db, type, stamp) {
   }
   const payload = { app: APP_NAME, exported_at: stamp, type, snapshot };
   await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.writeFile(target, JSON.stringify(payload, null, 2), 'utf8'); // no secrets added
+  await fs.writeFile(target, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 }); // no secrets added; owner-only
+  await fs.chmod(target, 0o600);
   return target;
 }
 

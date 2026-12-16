@@ -1,4 +1,12 @@
 <!doctype html>
+<!--
+CHANGE-NOTE 2026-12-11
+CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; shared fixed top-right Language + Color buttons; 8 Class Glasses color themes + dark/light; Settings import-safety move; readable CHANGE-NOTE + PASMS-HANDOFF; canonical PASMS-first hierarchy PASMS → Pedalion → Skorz → Class Glasses documented; no runtime + scoring change.
+CURRENT-GOAL: Polish PASMS matching + scoring + matching output; PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `version`, matching `key_version`, matching `external_ref_id`, matching output + matching + matching output; Pedalion second; Skorz third; ClassGlasses fourth. Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components. Match shared Language + Color Buttons spec.
+OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
+PEDALION-ATTENTION: Analytics/Pedalion worksheet integration not built; if Pedalion output changes, preserve shared worksheet_id, answer_key, question_results, no secrets, PASMS gradeFromPercent authority. Do not reuse Pedalion palette as required PASMS branding without approval.
+VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop launcher smoke.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -11,15 +19,50 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="appbar">
- <img id="logo" class="logo" alt="" src="../assets/logo.svg">
+ <img id="logo" class="logo" alt="" src="../../assets/logo.svg" width="40" height="40">
  <h1 id="appTitle">Pacific Atlantic School Management System</h1>
  <div id="attendanceMode" class="attendance-mode">
   <label class="att-mode-label" for="attModeStaff">Attendance</label>
   <select id="attModeStaff"></select>
-  <button type="button" id="attendanceModeToggle">Attendance</button>
-  <span id="attendanceModeState">Not present</span>
+  <button type="button" id="attendanceModeToggle" class="attendance-mode-toggle" aria-pressed="false">Attendance</button>
+  <span id="attendanceModeState" class="attendance-mode-state">Not present</span>
  </div>
+
 </header>
+
+<div class="lang-color-btns">
+ <div class="color-btn-wrap">
+  <button type="button" class="lang-btn" id="languageToggle" aria-label="Change language" aria-expanded="false" title="Language">
+   <span class="lang-btn-flag" aria-hidden="true">🇺🇸</span>
+   <span class="lang-btn-code">EN</span>
+  </button>
+  <div class="color-popover lang-popover" id="langPopover" hidden>
+   <div class="color-popover-title" id="languagePopoverTitle">Language</div>
+   <div class="lang-list" id="langList"></div>
+  </div>
+ </div>
+ <div class="color-btn-wrap">
+  <button type="button" class="color-btn" id="colorToggle" aria-label="Change colors" aria-expanded="false" title="Colors">
+   <span class="color-btn-icon" aria-hidden="true">◐</span>
+  </button>
+  <div class="color-popover" id="colorPopover" hidden>
+   <div class="color-popover-title" id="colorsPopoverTitle">Colors</div>
+   <div class="theme-swatches">
+    <button type="button" class="swatch" data-theme-set="blue" title="Blue" aria-label="Blue theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="purple" title="Purple" aria-label="Purple theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="navy" title="Navy" aria-label="Navy theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="green" title="Green" aria-label="Green theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="orange" title="Orange" aria-label="Orange theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="pink" title="Pink" aria-label="Pink theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="teal" title="Teal" aria-label="Teal theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="red" title="Red" aria-label="Red theme" aria-pressed="false"></button>
+    <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+
 
 <nav class="tabs" aria-label="Sections">
  <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
@@ -33,13 +76,8 @@
  <button class="tab" data-tab="onboarding">Onboarding</button>
  <button class="tab" data-tab="finance">Finance</button>
  <button class="tab" data-tab="analytics">Analytics</button>
+ <button type="button" class="tab" data-tab="settings">Settings</button>
 </nav>
-
-<div class="io-row inline-form io-import-options" aria-label="Import safety options">
- <label><input type="checkbox" id="ioDryRun"> Dry-run (no writes)</label>
- <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
- <span class="muted">backup before write · no overwrite · no secrets</span>
-</div>
 
 <main id="main">
  <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
@@ -328,16 +366,39 @@
  <p class="muted">disbursement=not_processed · tax_withholding=not_calculated · no payment · no tax · not GAAP.</p>
  </section>
 
- <section id="analytics" class="panel" hidden aria-labelledby="analytics-h">
+ <section id="analytics" class="panel analytics-panel" hidden aria-labelledby="analytics-h">
+ <!-- Analytics Phase A1; real PASMS data; no sample; PASMS-HANDOFF; PEDALION-ATTENTION shared worksheet/per-question contracts later. -->
  <h2 id="analytics-h">Analytics</h2>
- <p class="muted">School data analytics — cohort averages, ranks, attendance, staffing. Computed server-side via <code>sms:getAnalytics</code>; role-scoped (teacher / student / parent / admin); no names in rank views; no payment; no tax; no real-auth claim.</p>
- <div class="table-wrap"><table class="table"><caption>Analytics</caption><tbody id="analyticsBody"></tbody></table></div>
+ <p class="muted">Class Glasses-style analytics + richer PASMS stats; real enrolled data only; server-side <code>sms:getAnalytics</code>; no names in rank views; no fake analytics; no secrets.</p>
+ <form id="analyticsFilters" class="inline-form analytics-filters">
+  <label>Teacher ID <input id="analyticsTeacher" autocomplete="off"></label>
+  <label>Student ID <input id="analyticsStudent" autocomplete="off"></label>
+  <label>Subject <input id="analyticsSubject" autocomplete="off"></label>
+  <label>Term <input id="analyticsTerm" autocomplete="off"></label>
+  <label>School ID <input id="analyticsSchool" autocomplete="off"></label>
+  <label>Class ID <input id="analyticsClass" autocomplete="off"></label>
+  <label>Assessment <input id="analyticsAssessment" autocomplete="off"></label>
+  <label>Worksheet ID <input id="analyticsWorksheet" autocomplete="off"></label>
+  <button type="submit">Apply filters</button>
+  <button type="reset" id="analyticsReset">Clear filters</button>
+ </form>
+ <div id="analyticsBody" aria-live="polite"></div>
  <p id="analyticsMsg" class="muted" role="status" aria-live="polite"></p>
+ </section>
+
+ <section id="settings" class="panel" hidden aria-labelledby="settings-h">
+ <h2 id="settings-h">Settings</h2>
+ <p class="muted">Import safety for CSV/XLSX imports. Dry-run checks validation without writing; real imports create a backup first, reject duplicates/secrets, and never silently overwrite.</p>
+ <div class="io-row inline-form io-import-options" aria-label="Import safety options">
+  <label><input type="checkbox" id="ioDryRun"> Dry-run (no writes)</label>
+  <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
+  <span class="muted">backup before write · no overwrite · no secrets</span>
+ </div>
  </section>
 </main>
 
 <footer class="appfoot"><span>Pacific Atlantic School Management System</span> <span class="muted">local · offline · no secrets </span></footer>
 
-<script src="renderer.js"></script>
+<script type="module" src="renderer.js"></script>
 </body>
 </html>

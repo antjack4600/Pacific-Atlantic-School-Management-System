@@ -446,11 +446,10 @@ export async function createIfAbsent(db, collection, id, doc = {}) {
   const docId = safeDocId(id);
   if (docId === '__proto__') throw new Error('invalid-argument: unsafe id `__proto__`');
   const ref = db.collection(name).doc(docId);
-  const snap = await ref.get();
-  if (snap && snap.exists) throw new Error(`already exists: ${name}/${docId}`);
-  // no silent merge; no overwrite
-  if (typeof ref.create === 'function') await ref.create(safeDoc(doc));
-  else await ref.set(safeDoc(doc));
+  // atomic create-if-absent; no check-then-set, no `.set`, no silent merge, no overwriting.
+  if (typeof ref.create !== 'function') throw new Error('invalid-argument: atomic `.create` required');
+  try { await ref.create(safeDoc(doc)); }
+  catch (e) { if (/already exists|ALREADY_EXISTS/i.test(String(e?.message || e))) throw new Error(`already exists: ${name}/${docId}`); throw e; }
   return { collection: name, id: docId };
 }
 

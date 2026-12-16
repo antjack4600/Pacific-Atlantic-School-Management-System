@@ -1,0 +1,5 @@
+--- a/scripts/generate-worksheets.py
++++ b/scripts/generate-worksheets.py
+@@ -171 +171 @@
+-    canvas.drawCentredString(A4[0] / 2, 10 * mm, 'Pedalion Edtech · Free curriculum · pedalion-edtech.netlify.app')
++    canvas.drawCentredString(A4[0] / 2, 10 * mm, 'Pedalion Edtech · pedalion-edtech.netlify.app')

@@ -210,3 +210,18 @@ test('trusted getReconciliation ignores client ledgerLines/ledger_lines; ledger 
   assert.ok(sourceOnly.unmatched.some((u) => u.side === 'source' && u.id === 'nope'), 'unmatched source reported');
   assert.ok(!sourceOnly.unmatched.some((u) => u.id === 'zz' || u.id === 'x'), 'no injected unmatched');
 });
+
+test('school-scoped actor cannot read another school via filters; exportData is allowlisted and scoped', async () => {
+  const db = new LocalFirestore(undefined);
+  await db.collection('users').doc('school-a').set({ role: 'admin', account_kind: 'school', school_id: 'school-a' });
+  await db.collection('users').doc('victim').set({ role: 'student', school_id: 'school-b' });
+  await db.collection('finance').doc('f-a').set({ record_id: 'f-a', school_id: 'school-a', student_id: 's1', amount: 10, type: 'charge' });
+  await db.collection('finance').doc('f-b').set({ record_id: 'f-b', school_id: 'school-b', student_id: 's2', amount: 99, type: 'charge' });
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin({ uid: 'school-a' }), db });
+  const own = await api.getFinance({}, 'tok');
+  assert.deepEqual(own.records.map((r) => r.record_id), ['f-a'], 'only the actor school rows');
+  await assert.rejects(() => api.getFinance({ school_id: 'school-b' }, 'tok'), /permission-denied/);
+  const exported = await api.exportData({ type: 'finance' }, 'tok');
+  assert.ok(exported.rows.every((r) => r.school_id === 'school-a'));
+  await assert.rejects(() => api.exportData({ type: 'users' }, 'tok'), /not allowed/);
+});

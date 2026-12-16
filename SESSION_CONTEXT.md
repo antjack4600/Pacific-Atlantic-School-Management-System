@@ -4,10 +4,11 @@ Durable checkpoint. Chat isn't durable; this + claude-mem + git are. **Includes 
 
 ## Identity & separation (explicit user corrections — honor)
 - App name: **Pacific Atlantic School Management System**. 
-- **NOT a product.** ** is a completely separate project.** **Nothing from this project is connected to until user explicitly grants permission.** assets/names reused; my `PedalionSms*` globals renamed `Pasms*`. 
-- ** optional & later.** quiz scores → gradebook allowed but optional; requires permission. (Do NOT rely on prior session's "Phase 3 " assumption.) 
-- **Separate project + separate website.** (User's working dir `/home/anthony/Desktop/Edtech Products` contains Kite; my project is its own repo + site.) 
-- User does NOT want inspection-only; **the Electron app IS the project** (centerpiece, sellable).
+- **PASMS is the focus point of the ecosystem** + **system of record** + **matching** + **scoring** + **grading authority**. Canonical hierarchy **PASMS → Pedalion → Skorz → Class Glasses**.
+- **Pedalion, Skorz, Class Glasses, PASMS are standalone apps**; Pedalion + Skorz + ClassGlasses are standalone components; each can run without PASMS; linked operation uses shared contracts + shared IDs + one PASMS account.
+- **No external connection without explicit permission.** No other-project changes. No cloud + matching + invented + secrets + scan-ready + Final claims unless verified.
+- **Separate project + separate website + separate repo**; other repo source is not inside PASMS.
+- User does NOT want inspection-only; **the Electron app IS the project** (PASMS component, sellable).
 - User is providing a logo; **do not invent** — user logo used.
 
 ## Platform & app

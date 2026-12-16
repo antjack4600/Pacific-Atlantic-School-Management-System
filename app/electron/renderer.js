@@ -1,10 +1,142 @@
 // Renderer UI for Pacific Atlantic School Management System.
+// ECOSYSTEM HIERARCHY: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
 // Vanilla JS; no framework; escapes all inserted HTML; talks to main ONLY via window.sms (preload); no node access; no secrets.
 /* Vanilla, no frameworks. Escape everything inserted. */
 'use strict';
 
+/* CHANGE-NOTE 2026-12-11
+ * CHANGED: renderer supports canonical logo, attendance contrast, shared Language + Color buttons, Settings import-safety move, richer notes convention, Analytics Phase A1 + A2 per-assessment/points/final + A3 Skorz per-question + A4 Pedalion sync + A5 worksheet/source/student/class/teacher/attendance/risk analytics; canonical PASMS-first hierarchy documented; no runtime + scoring change.
+ * CURRENT-GOAL: polish PASMS matching + scoring + matching output; PASMS first + Pedalion second + Skorz third + ClassGlasses fourth; Class Glasses-style Analytics + extra PASMS stats; staged Skorz/Pedalion integration.
+ * OTHER-APPS: keep window.sms + IPC arg shapes stable; ioDryRun/ioMode read by imports; per-page + migration imports share settings; no other app modified.
+ * PEDALION-ATTENTION: Pedalion shared worksheet_id/answer-key/worksheet registry must not replace PASMS gradeFromPercent; Pedalion printed IDs + per-question output must map to PASMS question_results.
+ * VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1; color/settings runtime checks.
+ */
+
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+// Shared Language + Color buttons (Class Glasses reference; PASMS vanilla Electron adaptation; CSP-safe stylesheet swatch colors).
+import { LANGS, t, setLang, restoreLang, applyTranslations } from './i18n.mjs';
+
+// PASMS-HANDOFF:
+// from_app: Class Glasses
+// to_app: PASMS
+// status: in-progress
+// what: Shared fixed top-right Language + Color buttons; match Class Glasses exactly where PASMS CSP permits; PASMS uses stylesheet swatch colors not blocked inline styles.
+// data_contract: pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode
+// notes: Language + Color popovers mutually exclusive; outside click closes; no reload; user/data content not mistranslated; shared PASMS account/theme preference persistence still future.
+// date: 2026-12-07
+// author: OpenCode
+
+const THEMES = [
+ { id: 'blue', label: 'Blue', color: '#168BE8' },
+ { id: 'purple', label: 'Purple', color: '#7025CE' },
+ { id: 'navy', label: 'Navy', color: '#101F55' },
+ { id: 'green', label: 'Green', color: '#55B65D' },
+ { id: 'orange', label: 'Orange', color: '#FF851B' },
+ { id: 'pink', label: 'Pink', color: '#E44785' },
+ { id: 'teal', label: 'Teal', color: '#0C9A8B' },
+ { id: 'red', label: 'Red', color: '#D94A4A' }
+];
+const THEME_KEY = 'pasms-theme';
+const MODE_KEY = 'pasms-mode';
+const DEFAULT_THEME = 'blue';
+const DEFAULT_MODE = 'light';
+const root = document.documentElement;
+const languageToggle = document.querySelector('#languageToggle');
+const colorToggle = document.querySelector('#colorToggle');
+const langPopover = document.querySelector('#langPopover');
+const colorPopover = document.querySelector('#colorPopover');
+const langList = document.querySelector('#langList');
+const modeToggle = document.querySelector('#modeToggle');
+let showColors = false;
+let showLangs = false;
+let currentTheme = DEFAULT_THEME;
+let currentMode = DEFAULT_MODE;
+let currentLang = 'en';
+
+function readPref(key, fallback, allowed = null) {
+ try { const value = localStorage.getItem(key); return value && (!allowed || allowed.includes(value)) ? value : fallback; } catch { return fallback; }
+}
+function writePref(key, value) { try { localStorage.setItem(key, value); } catch { /* preference remains in-memory */ } }
+function langDef(langId = currentLang) { return LANGS.find((l) => l.id === langId) || LANGS[0]; }
+function tr(key, fallback = key) { return t(key) || fallback; }
+
+function renderLangList() {
+ if (!langList) return;
+ langList.innerHTML = LANGS.map((l) => `
+  <button type="button" class="lang-option${l.id === currentLang ? ' active' : ''}" data-lang-set="${escapeHtml(l.id)}" lang="${escapeHtml(l.id)}">
+   <span class="lang-option-flag" aria-hidden="true">${escapeHtml(l.flag)}</span>
+   <span class="lang-option-label">${escapeHtml(l.label)}</span>
+  </button>`).join('');
+}
+function renderLanguageFace() {
+ const l = langDef();
+ const flag = document.querySelector('.lang-btn-flag'); const code = document.querySelector('.lang-btn-code');
+ if (flag) flag.textContent = l.flag; if (code) code.textContent = l.short;
+ if (languageToggle) {
+  languageToggle.setAttribute('aria-label', tr('changeLanguage', 'Change language'));
+  languageToggle.title = `${tr('language', 'Language')}: ${l.label}`;
+  languageToggle.setAttribute('aria-expanded', String(showLangs));
+ }
+ const title = document.querySelector('#languagePopoverTitle'); if (title) title.textContent = tr('language', 'Language');
+ applyTranslations();
+}
+function renderColorFace() {
+ if (colorToggle) {
+  colorToggle.setAttribute('aria-label', tr('changeColors', 'Change colors'));
+  colorToggle.title = tr('colors', 'Colors');
+  colorToggle.setAttribute('aria-expanded', String(showColors));
+ }
+ const title = document.querySelector('#colorsPopoverTitle'); if (title) title.textContent = tr('colors', 'Colors');
+ if (modeToggle) {
+  const dark = currentMode === 'dark';
+  modeToggle.textContent = dark ? '☀' : '☾';
+  modeToggle.title = tr(dark ? 'switchToLightMode' : 'switchToDarkMode', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  modeToggle.setAttribute('aria-label', modeToggle.title);
+  modeToggle.setAttribute('aria-pressed', String(dark));
+ }
+ applyTranslations();
+}
+function syncPopovers() {
+ if (langPopover) langPopover.hidden = !showLangs;
+ if (colorPopover) colorPopover.hidden = !showColors;
+ renderLanguageFace(); renderColorFace();
+}
+function applyColorTheme(themeId, mode = currentMode) {
+ currentTheme = THEMES.some((t) => t.id === themeId) ? themeId : DEFAULT_THEME;
+ currentMode = mode === 'dark' ? 'dark' : 'light';
+ root.setAttribute('data-theme', currentTheme); root.setAttribute('data-mode', currentMode);
+ writePref(THEME_KEY, currentTheme); writePref(MODE_KEY, currentMode);
+ const themeButtons = document.querySelectorAll('[data-theme-set]');
+ themeButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.themeSet === currentTheme)));
+ renderColorFace();
+ return { theme: currentTheme, mode: currentMode };
+}
+function applySavedColor() {
+ currentTheme = readPref(THEME_KEY, DEFAULT_THEME, THEMES.map((t) => t.id));
+ currentMode = readPref(MODE_KEY, DEFAULT_MODE, ['light', 'dark']);
+ root.setAttribute('data-theme', currentTheme); root.setAttribute('data-mode', currentMode);
+ renderColorFace();
+}
+
+if (languageToggle) languageToggle.addEventListener('click', () => { showLangs = !showLangs; showColors = false; renderLangList(); syncPopovers(); });
+if (colorToggle) colorToggle.addEventListener('click', () => { showColors = !showColors; showLangs = false; syncPopovers(); });
+if (modeToggle) modeToggle.addEventListener('click', () => applyColorTheme(currentTheme, currentMode === 'dark' ? 'light' : 'dark'));
+document.addEventListener('click', (ev) => {
+ const target = ev.target;
+ const langBtn = target && target.closest ? target.closest('[data-lang-set]') : null;
+ if (langBtn) { currentLang = setLang(langBtn.dataset.langSet); showLangs = false; renderLangList(); syncPopovers(); return; }
+ const swatch = target && target.closest ? target.closest('[data-theme-set].swatch') : null;
+ if (swatch) { applyColorTheme(swatch.dataset.themeSet, currentMode); return; }
+ const inside = target && target.closest ? target.closest('.lang-color-btns') : null;
+ if (!inside) { showColors = false; showLangs = false; syncPopovers(); }
+});
+document.addEventListener('mousedown', (ev) => {
+ const target = ev.target; const inside = target && target.closest ? target.closest('.lang-color-btns') : null;
+ if (!inside && (showColors || showLangs)) { showColors = false; showLangs = false; syncPopovers(); }
+});
+applySavedColor(); currentLang = restoreLang(); renderLangList(); syncPopovers();
 
 function escapeHtml(v) {
  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +205,7 @@ function renderClassAttendance() {
  if (!host) return;
  host.innerHTML = (state.classes || []).map((c) => {
   const roster = Array.isArray(c.student_ids) ? c.student_ids : [];
-  return `<button type="button" class="take-attendance-btn" data-class-id="${escapeHtml(c.class_id ?? c.id ?? '')}">Attendance — ${escapeHtml(c.name ?? c.class_id ?? '')} (${roster.length} student${roster.length === 1 ? '' : 's'}: check all present)</button>`;
+  return `<button type="button" class="take-attendance-btn" data-class-id="${escapeHtml(c.class_id ?? c.id ?? '')}">Mark all present — ${escapeHtml(c.name ?? c.class_id ?? '')} (${roster.length} student${roster.length === 1 ? '' : 's'})</button>`;
  }).join('') || `<p class="muted">No classes yet.</p>`;
 }
 
@@ -260,22 +392,95 @@ async function refreshVendors() {
 }
 
 // ---- Task 7: Analytics tab: cohort averages, ranks, attendance, staffing (server-side via sms:getAnalytics; role-scoped; no names in rank views) ----
+/* Analytics Phase A1 renderer: Class Glasses layout + PASMS stats; escaped output; no invented data. */
+function analyticsPct(v) { return v === null || v === undefined ? 'No data' : `${Number(v).toFixed(1)}%`; }
+function analyticsNum(v, digits = 1) { return v === null || v === undefined || !Number.isFinite(Number(v)) ? 'No data' : Number(v).toFixed(digits); }
+function renderRankGrid(title, subtitle, peers, selectedStudent, rank, total, tone='brand') {
+ const list=Array.isArray(peers)?peers:[]; const totalPeers=list.length; const name=selectedStudent?.name || selectedStudent?.student_id || 'Student';
+ return `
+ <div class="side-rank-card">
+  <div class="side-rank-head"><div><h3>${escapeHtml(title)}</h3><p class="muted small">${escapeHtml(subtitle)}</p></div><div class="rank-badge ${tone==='orange'?'alt':''}"><span class="rank-badge-label">Rank</span><span class="rank-badge-value">${rank ? `${rank}/${total}` : '—'}</span></div></div>
+  <div class="rank-grid vertical">
+   ${list.map((p,i)=> { const r=i+1; const id=p.studentId ?? p.student_id ?? ''; const isSel=id===selectedStudent?.id || id===selectedStudent?.student_id; return `<div class="rank-box${isSel?' selected':''}" title="${escapeHtml((isSel ? name : `Student ${r}`) + ` — Rank ${r} / ${list.length} — ${analyticsPct(p.average)}`)}"><div class="rank-box-pos">#${r}</div><div class="rank-box-star">${isSel?'★':(r<=3?(r===1?'🥇':r===2?'🥈':'🥉'):'')}</div><div class="rank-box-pct">${p.average==null?'—':Number(p.average).toFixed(0)}%</div>${isSel?`<div class="rank-box-name">${escapeHtml(String(name).split(' ')[0])}</div>`:''}</div>`; }).join('') || '<p class="muted">No rank data.</p>'}
+  </div>
+  <div class="rank-legend"><span>🏆 1st</span><span class="rank-legend-center"><strong>${rank ? `${rank}/${total}` : '—'}</strong></span><span>Last place</span></div>
+ </div>`;
+}
+function renderTermTable(rows) {
+ return `<table class="table"><caption>Overall performance by term; student vs class vs school averages; higher is better.</caption><thead><tr><th>Term</th><th>Student</th><th>Class average</th><th>School average</th><th>Improvement</th><th>Grades</th></tr></thead><tbody>${(rows||[]).map((r)=>`<tr><td>${escapeHtml(r.term)}</td><td>${analyticsPct(r.student)}</td><td>${analyticsPct(r.classAverage)}</td><td>${analyticsPct(r.schoolAverage)}</td><td>${r.improvement==null?'No data':(r.improvement>=0?'▲ +':'▼ ')+analyticsNum(Math.abs(r.improvement))}</td><td>${escapeHtml(r.gradeCount??0)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No term data.</td></tr>'}</tbody></table>`;
+}
+function renderBreakdown(title, rows, caption, extraClass = '') {
+ return `<div class="chart-card${extraClass ? ` ${extraClass}` : ''}"><h3>${escapeHtml(title)}</h3><div class="table-wrap"><table class="table"><caption>${escapeHtml(caption)}</caption><thead><tr><th>Name</th><th>Grades</th><th>Students</th><th>Average</th><th>Median</th><th>Pass rate</th><th>Range</th></tr></thead><tbody>${(rows||[]).map((r)=>`<tr><td>${escapeHtml(r.name || r.id)}</td><td>${escapeHtml(r.gradeCount??0)}</td><td>${escapeHtml(r.studentCount??0)}</td><td>${analyticsPct(r.average)}</td><td>${analyticsPct(r.median)}</td><td>${analyticsPct(r.passRate)}</td><td>${r.scoreSummary?.min==null?'No data':`${analyticsNum(r.scoreSummary.min)}–${analyticsNum(r.scoreSummary.max)}`}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No data.</td></tr>'}</tbody></table></div></div>`;
+}
+function renderAssessmentBreakdown(rows, selectedName='') {
+ const list=Array.isArray(rows)?rows:[]; return `<div class="chart-card assessment-drilldown"><h3>Assessments, benchmarks &amp; exams</h3><p class="muted small">Real <code>assessmentName</code>; per-term; per-classmate; class average; rank; distribution; no invented points.</p><div class="assessment-list">${list.map((a)=> { const name=a.assessmentName || a.assessment_name || ''; const distribution=a.classDistribution || []; const rank=distribution.findIndex((x)=>x.studentId===a.selectedStudent); const student=a.studentScore; return `<details class="assessment-detail${name===selectedName?' selected':''}"><summary><span class="assessment-name">${escapeHtml(name)} <span class="muted small">(${escapeHtml(a.term||'')})</span></span><span class="assessment-score ${a.classAverage==null?'':(a.classAverage>=70?'good':'bad')}">Class ${analyticsPct(a.classAverage)}</span><span class="muted small">${escapeHtml(a.total_count??a.studentCount??0)} student(s) · ${escapeHtml(a.gradeCount??0)} grade(s)</span></summary><div class="cards assessment-cards"><div class="card"><div class="card-label">Class average</div><div class="card-value">${analyticsPct(a.classAverage)}</div></div><div class="card"><div class="card-label">Student score</div><div class="card-value">${analyticsPct(student ?? a.studentAverage ?? null)}</div></div><div class="card"><div class="card-label">Rank</div><div class="card-value">${rank>=0 ? `${rank+1}/${distribution.length}` : (a.rank || 'No data')}</div></div><div class="card"><div class="card-label">Difference</div><div class="card-value">${a.difference==null ? 'No data' : `${a.difference>=0?'▲ +':'▼ '}${analyticsNum(Math.abs(a.difference))}`}</div></div></div><div class="rank-grid">${distribution.map((x,i)=>`<div class="rank-box${x.isSelected?' selected':''}"><div class="rank-box-pos">#${i+1}</div><div class="rank-box-star">${i<3?(i===0?'🥇':i===1?'🥈':'🥉'):''}</div><div class="rank-box-pct">${analyticsNum(x.average,0)}%</div></div>`).join('') || '<p class="muted">No classmates.</p>'}</div></details>`; }).join('') || '<p class="muted">No per-assessment data. PASMS grades alone cannot invent assessmentName + per-classmate points.</p>'}</div></div>`; }
+function renderFinalGrade(finalGrade) {
+ const f=finalGrade||{}; const rows=Array.isArray(f.finalRows)?f.finalRows:[]; const hasData=rows.some((r)=>r.contribution!=null || r.grade); return `<div class="panel wide"><h3>Final grade</h3><p class="muted small">Class Glasses Final Grade + contribution from real summary. Final grade + contribution values are not invented. Term 1 + Term 2; <strong>Term 3 excluded until started</strong>. PASMS accumulative report cards remain separate.</p>${hasData ? `<div class="cards"><div class="card"><div class="card-label">Term 1 grade</div><div class="card-value">${escapeHtml(f.term1?.grade || 'No data')}</div></div><div class="card"><div class="card-label">Term 2 grade</div><div class="card-value">${escapeHtml(f.term2?.grade || 'No data')}</div></div><div class="card"><div class="card-label">Overall contribution (Terms 1–2)</div><div class="card-value">${f.overallContributionT12==null?'No data':`${analyticsNum(Number(f.overallContributionT12)*100,2)}%`}</div><div class="muted small">Term 3 not started — excluded.</div></div></div><div class="chart-card"><h4>How final grades are calculated</h4><table class="table"><thead><tr><th>Term</th><th>Contribution to final grade</th><th>Student grade</th></tr></thead><tbody>${rows.map((r)=>`<tr><td><strong>${escapeHtml(r.label)}</strong></td><td>${r.contribution==null?'No data':`${analyticsNum(Number(r.contribution)*100,2)}%`}</td><td>${escapeHtml(r.grade || (r.note ? '—' : 'No data'))}</td></tr>`).join('')}</tbody></table><p class="muted small">Contribution = weighted portion that term adds to final result. Source values are read, not inferred.</p></div>` : '<p class="muted">No final grade data. Add verified Term 1 / Term 2 contribution + grade summaries; no fabricated values.</p>'}</div>`; }
+function renderQuestionAnalytics(p) {
+ const q=p.questionAnalytics||{}; const misses=Array.isArray(p.questionMissStats)?p.questionMissStats:(q.questionMissStats||[]); const worksheets=p.worksheetAnalytics||{}; return `<div class="chart-card"><h3>Per-question miss stats + worksheet analytics</h3><p class="muted small">Which question students missed; missed_count; total_count; miss_rate; per-worksheet; per-student; per-class; per-subject; per-teacher; per-term; accuracy; completion; trends; printed IDs; source app.</p><div class="cards"><div class="card"><div class="card-label">Accuracy</div><div class="card-value">${analyticsPct(q.accuracyRate)}</div></div><div class="card"><div class="card-label">Incorrect</div><div class="card-value">${escapeHtml(q.incorrectCount??0)}</div></div><div class="card"><div class="card-label">Worst question</div><div class="card-value smalltext">${escapeHtml(q.worstQuestion?.question_id || 'No data')}</div></div><div class="card"><div class="card-label">Worksheets</div><div class="card-value">${escapeHtml(worksheets.worksheetCount??0)}</div></div></div><div class="table-wrap"><table class="table"><caption>N students missed question X</caption><thead><tr><th>Question</th><th>Missed</th><th>Total</th><th>Miss rate</th></tr></thead><tbody>${misses.map((m)=>`<tr><td>${escapeHtml(m.question_id)}</td><td>${escapeHtml(m.missed_count)}</td><td>${escapeHtml(m.total_count)}</td><td>${analyticsPct(m.miss_rate)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No per-question rows.</td></tr>'}</tbody></table></div><p class="muted small">Skorz / Pedalion / printed worksheets require real <code>question_results</code> + <code>worksheets</code> + shared <code>worksheet_id</code>; no invented answer keys.</p></div>`; }
+function renderAnalytics(p) {
+ const host=document.querySelector('#analyticsBody'); if(!host) return; const msg=document.querySelector('#analyticsMsg'); const es='No school/students enrolled yet. Analytics will appear when student data is available.';
+ if (p?.emptyState || (!p?.hasSchools && !p?.hasStudents)) { host.innerHTML=`<div class="analytics-empty" role="status"><h3>No analytics yet</h3><p>${es}</p></div>`; if(msg) msg.textContent=''; return; }
+ const records=p.classGlasses?.records || []; const score=p.scoreSummary || {}; const letters=p.letterSummary || {}; const attendance=p.attendanceBreakdown || {};
+ const selected=p.student || {student_id:'',name:'Student'}; const classRank=p.classRank || {}; const schoolRank=p.schoolRank || {}; const classAvg=p.classAverage; const schoolAvg=p.schoolAverage; const studentAvg=p.studentAverage; const perf=studentAvg==null||classAvg==null ? 'Not enough data yet to compare with class average.' : Math.abs(studentAvg-classAvg)<0.5 ? `Right around the class average (${analyticsPct(classAvg)}).` : studentAvg>classAvg ? `Above class average by ${analyticsNum(studentAvg-classAvg)} points. Good work.` : `Below class average by ${analyticsNum(classAvg-studentAvg)} points. Needs support.`;
+ const gradePerf=studentAvg==null||schoolAvg==null ? 'Not enough data yet to compare with school average.' : studentAvg>=schoolAvg ? 'Above school average.' : 'Below school average.';
+ const noData=!records.length; const scopeName=p.classGlasses?.classes?.[0]?.name || 'Class';
+ if (noData) { host.innerHTML=`<div class="analytics-empty" role="status"><h3>No analytics data in this view</h3><p>No matching grades, attendance, classes, or scoped records. No fake/sample data.</p></div>`; if(msg) msg.textContent=''; return; }
+ host.innerHTML=`
+  <section class="student-hero analytics-hero"><div><p class="eyebrow">${escapeHtml(scopeName)} · ${escapeHtml(selected.grade_level || 'PASMS')}</p><h3 class="student-title">${escapeHtml(selected.name || 'School-wide analytics')}</h3><p class="muted">General performance overview (available terms). No other names in rank views.</p></div><div class="hero-pills"><span class="pill ${studentAvg!=null&&classAvg!=null?(studentAvg>=classAvg?'good':'bad'):''}">${studentAvg!=null&&classAvg!=null?(studentAvg>=classAvg?'▲ Above class average':'▼ Below class average'):'● Near class average'}</span>${classRank.rank===1?'<span class="pill celebrate">🏆 Top 1 in class</span>':''}${schoolRank.rank===1?'<span class="pill celebrate">🏆 Top 1 in school</span>':''}</div></section>
+  <div class="dashboard-layout analytics-layout">
+   <aside class="side-rail">${renderRankGrid('Class rank','All class students; per-student average; no names except selected.',p.classPeers,selected,classRank.rank,classRank.total)}</aside>
+   <main class="main-col">
+    <div class="cards">
+     <div class="card"><div class="card-label">Overall average</div><div class="card-value">${analyticsPct(studentAvg ?? score.average)}</div><div class="muted small">${escapeHtml(perf)}</div></div>
+     <div class="card"><div class="card-label">Class average</div><div class="card-value">${analyticsPct(classAvg)}</div><div class="muted small">${escapeHtml(scopeName)}</div></div>
+     <div class="card"><div class="card-label">School average</div><div class="card-value">${analyticsPct(schoolAvg)}</div><div class="muted small">${escapeHtml(gradePerf)}</div></div>
+     <div class="card"><div class="card-label">Class rank</div><div class="card-value">${classRank.rank ? `${classRank.rank}/${classRank.total}` : '—'}</div></div>
+     <div class="card"><div class="card-label">School rank</div><div class="card-value">${schoolRank.rank ? `${schoolRank.rank}/${schoolRank.total}` : '—'}</div></div>
+     <div class="card"><div class="card-label">Pass rate</div><div class="card-value">${analyticsPct(p.passRate ?? letters.passRate)}</div><div class="muted small">Fail &lt;70; C 70–79; B 80–89; A 90–100</div></div>
+     <div class="card"><div class="card-label">Median</div><div class="card-value">${analyticsPct(p.median ?? score.median)}</div></div>
+     <div class="card"><div class="card-label">Score spread</div><div class="card-value">${p.scoreSpread==null?'No data':analyticsNum(p.scoreSpread)}</div><div class="muted small">Min ${analyticsNum(score.min)} · Max ${analyticsNum(score.max)} · SD ${analyticsNum(score.standardDeviation)}</div></div>
+     <div class="card"><div class="card-label">Attendance</div><div class="card-value">${analyticsPct((attendance.rate??0)*100)}</div><div class="muted small">${escapeHtml(attendance.present??0)} present · ${escapeHtml(attendance.absent??0)} absent · ${escapeHtml(attendance.tardy??0)} tardy · ${escapeHtml(attendance.leave??0)} leave</div></div>
+     <div class="card"><div class="card-label">Staffing ratio</div><div class="card-value">${p.staffingRatio==null?'No data':analyticsNum(p.staffingRatio)}</div></div>
+     <div class="card"><div class="card-label">Scoped grades</div><div class="card-value">${escapeHtml(p.gradeCount??0)}</div><div class="muted small">${escapeHtml(p.classes??0)} class(es) · ${escapeHtml(p.studentCount??0)} student(s)</div></div>
+     <div class="card"><div class="card-label">Letter distribution</div><div class="card-value smalltext">A ${escapeHtml(p.letterDistribution?.A??0)} · B ${escapeHtml(p.letterDistribution?.B??0)} · C ${escapeHtml(p.letterDistribution?.C??0)} · F ${escapeHtml(p.letterDistribution?.F??0)}</div></div>
+    </div>
+    <div class="chart-card"><h3>Overall performance by term</h3><p class="muted small">Real PASMS grades; no invented pointsScored/pointsPossible; Term 3 excluded from Class Glasses Final Grade until started.</p>${renderTermTable(p.termTrends)}</div>
+    <div class="chart-card"><h3>Assessments, benchmarks &amp; exams</h3><p class="muted small">PASMS per-subject + per-class breakdown; per-assessment drilldown requires real <code>assessment_name</code> + per-classmate scores.</p><div class="assessment-list">${(p.subjectBreakdown||[]).map((r)=>`<div class="assessment-row"><span class="assessment-name">${escapeHtml(r.name)}</span><span class="assessment-score ${r.average==null?'':(r.average>=70?'good':'bad')}">${analyticsPct(r.average)}</span><span class="muted small">${analyticsPct(r.passRate)} pass · ${escapeHtml(r.gradeCount)} grades</span></div>`).join('') || '<p class="muted">No scoped subjects.</p>'}</div></div>
+   </main>
+   <aside class="side-rail">${renderRankGrid('School rank','All school students (available terms); per-student average; no names.',p.schoolPeers,selected,schoolRank.rank,schoolRank.total,'orange')}</aside>
+  </div>`; // Append detailed tables + final grade honesty + risk. Keep renderer simple; all values escaped.
+ host.insertAdjacentHTML('beforeend', `
+  ${renderBreakdown('Per-class breakdown',p.classBreakdown,'Class rank/performance; PASMS grades reconstruct class from classes.student_ids.','class-breakdown')}
+  ${renderBreakdown('Per-subject breakdown',p.subjectBreakdown,'Subject average, spread, pass rate.','subject-breakdown')}
+  ${renderAssessmentBreakdown(p.assessmentBreakdown,p.assessment_name || '')}
+  ${renderQuestionAnalytics(p)}
+  ${renderBreakdown('Per-teacher breakdown',p.teacherBreakdown,'Teacher-scoped performance.','teacher-breakdown')}
+  ${renderBreakdown('Per-grade-level breakdown',p.gradeLevelBreakdown,'Grade-level performance.','grade-level-breakdown')}
+${renderFinalGrade(p.finalGrade)}
+  <div class="chart-card"><h3>Attendance breakdown + support</h3><p class="muted small">Observed attendance; no invented absence. Non-present ${escapeHtml(attendance.nonPresent??0)} · non-present rate ${analyticsPct(attendance.nonPresentRate)} · absent rate ${analyticsPct(attendance.absentRate)} · tardy rate ${analyticsPct(attendance.tardyRate)} · leave rate ${analyticsPct(attendance.leaveRate)}</p><div class="assessment-list">${(p.atRisk||[]).map((r)=>`<div class="assessment-row"><span class="assessment-name">Student ${escapeHtml(r.student_id)}</span><span class="assessment-score bad">${analyticsPct(r.average)}</span><span class="muted small">${escapeHtml((r.riskFlags||[]).join(' · '))}</span></div>`).join('') || '<p class="muted">No observed risk flags.</p>'}</div></div>
+  <details class="chart-card"><summary>Per-class attendance</summary><div class="table-wrap"><table class="table"><thead><tr><th>Class</th><th>Present</th><th>Absent</th><th>Tardy</th><th>Leave</th><th>Rate</th></tr></thead><tbody>${Object.entries(p.attendanceByClass||{}).map(([id,a])=>`<tr><td>${escapeHtml(id)}</td><td>${escapeHtml(a.present??0)}</td><td>${escapeHtml(a.absent??0)}</td><td>${escapeHtml(a.tardy??0)}</td><td>${escapeHtml(a.leave??0)}</td><td>${analyticsPct((a.rate??0)*100)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No attendance.</td></tr>'}</tbody></table></div></details>`); // removed placeholder output replaced? see cleanup
+ // Detailed breakdowns are appended separately; no placeholder output.
+}
+document.querySelector('#analyticsFilters')?.addEventListener('submit', (e) => { e.preventDefault(); refreshAnalytics(); });
+document.querySelector('#analyticsReset')?.addEventListener('click', () => { setTimeout(() => refreshAnalytics(), 0); });
+
 async function refreshAnalytics() {
- const msg = document.querySelector('#analyticsMsg');
- const body = document.querySelector('#analyticsBody');
+ const msg=document.querySelector('#analyticsMsg');
  try {
-  const r = await window.sms.getAnalytics({
-    teacher_id: (document.querySelector('#analyticsTeacher')?.value || '').trim() || undefined,
-    student_id: (document.querySelector('#analyticsStudent')?.value || '').trim() || undefined,
-    subject_id: (document.querySelector('#analyticsSubject')?.value || '').trim() || undefined,
-    term: (document.querySelector('#analyticsTerm')?.value || '').trim() || undefined,
-    school_id: (document.querySelector('#analyticsSchool')?.value || '').trim() || undefined,
+  const class_id=(document.querySelector('#analyticsClass')?.value || '').trim() || undefined;
+  const r=await window.sms.getAnalytics({
+   teacher_id:(document.querySelector('#analyticsTeacher')?.value || '').trim() || undefined,
+   student_id:(document.querySelector('#analyticsStudent')?.value || '').trim() || undefined,
+   subject_id:(document.querySelector('#analyticsSubject')?.value || '').trim() || undefined,
+   term:(document.querySelector('#analyticsTerm')?.value || '').trim() || undefined,
+   school_id:(document.querySelector('#analyticsSchool')?.value || '').trim() || undefined,
+   class_id, class_ids:class_id ? [class_id] : undefined,
+   assessment_name:(document.querySelector('#analyticsAssessment')?.value || '').trim() || undefined,
+   worksheet_id:(document.querySelector('#analyticsWorksheet')?.value || '').trim() || undefined,
   });
-  if (body) body.innerHTML = `
-   <p class="muted">Cohort average: <strong>${escapeHtml(r.cohortAverage ?? '—')}</strong> · Student percentile: <strong>${escapeHtml(r.studentPercentile ?? '—')}</strong> · Staffing ratio: <strong>${escapeHtml(r.staffingRatio ?? '—')}</strong></p>
-   <p class="muted">${escapeHtml(r.gradeCount ?? 0)} scoped grade(s) · ${escapeHtml(r.classes ?? 0)} class(es) · attendance classes: ${Object.keys(r.attendanceByClass ?? {}).length}</p>`;
-  if (msg) msg.textContent = 'Analytics loaded (server-side computed; no names in rank views).';
- } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+  renderAnalytics(r); const emptyState=r?.emptyState || (!r?.hasSchools && !r?.hasStudents); if(msg) msg.textContent=emptyState ? 'No school/students enrolled yet. Analytics will appear when student data is available.' : 'Analytics loaded; computed from verified PASMS data; no names in rank views; no invented data.';
+ } catch(e){ if(msg) msg.textContent='Error: ' + (e?.message || e); }
 }
 
 // ---- Task 8: Attendance manual toggle / class attendance / QR scan / self mark ----
@@ -291,6 +496,7 @@ async function setAttendanceMode(on) {
  attModeOn = res && res.mode ? String(res.mode) === 'present' : !!on;
  if (attModeState) attModeState.textContent = attModeOn ? 'Present' : 'Not present';
  if (attModeToggle) attModeToggle.classList.toggle('on', attModeOn);
+ if (attModeToggle) attModeToggle.setAttribute('aria-pressed', String(attModeOn));
  return res;
 }
 if (attModeToggle) attModeToggle.addEventListener('click', async () => { await setAttendanceMode(!attModeOn); });
@@ -508,5 +714,14 @@ document.querySelector('#staffBackup')?.addEventListener('click', async () => {
   catch (err) { staffImportMsg('Error: ' + (err?.message || err)); }
 });
 
-// CSP-safe: hide logo if it fails to load (no inline event handler; script-src 'self').
-document.querySelector('#logo')?.addEventListener('error', function () { this.style.display = 'none'; });
+// Canonical company logo remains visible; no hide-on-error fallback.
+
+// Re-apply safe UI translations after renderer re-renders; unknown/school/user data remains unchanged.
+let i18nApplying = false;
+const i18nObserver = new MutationObserver(() => {
+ if (i18nApplying || currentLang === 'en' && !document.documentElement.lang) return;
+ i18nApplying = true;
+ try { applyTranslations(); } finally { i18nApplying = false; }
+});
+i18nObserver.observe(document.body, { childList: true, subtree: true });
+applyTranslations();

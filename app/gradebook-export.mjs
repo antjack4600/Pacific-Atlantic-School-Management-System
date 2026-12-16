@@ -1,12 +1,17 @@
 // Spreadsheet-compatible gradebook export (Excel/XLSX + CSV; LibreOffice-compatible).
 import ExcelJS from 'exceljs'
-import { csvEscape } from './csv.mjs'
-export { csvEscape } from './csv.mjs'
 export const GRADEBOOK_COLUMNS = [
  'student_id', 'subject_id', 'term', 'score_percent', 'letter', 'passed', 'level',
  'teacher_id', 'graded_by', 'graded_at',
 ]
 function cell(v) { return v == null ? '' : v; }
+
+// RFC-4180-style CSV cell escaping; flat scalar cells.
+export function csvEscape(v) {
+ const s0 = String(cell(v))
+ const s = /^[=+\-@\t\r]/.test(s0) ? "'" + s0 : s0 // no formula injection in spreadsheet apps
+ return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
+}
 
 export function gradesToCsv(grades) {
  const rows = [GRADEBOOK_COLUMNS.join(',')]

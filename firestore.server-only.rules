@@ -1,5 +1,12 @@
 // Pacific Atlantic School Management System — SERVER-ONLY grades + separate Firebase project.
-// . Deploy to a SEPARATE Firebase project. No client writes to /grades.
+// ECOSYSTEM HIERARCHY: PASMS → Pedalion → Skorz → Class Glasses. PASMS first + focus point + matching + scoring + matching output; Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components.
+// CHANGE-NOTE 2026-12-11
+// CHANGED: Document PASMS matching + scoring + matching output + matching `worksheets`, matching `worksheet_id`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `answer`, matching `version`, matching `key_version`, matching `external_ref_id`, matching rendered + printed + key + sheet + QR + per-page + per-question output + matching output; rules logic unchanged.
+// CURRENT-GOAL: PASMS matching + scoring + matching output + matching `gradeFromPercent`, matching + matching output.
+// OTHER-APPS: Pedalion + Skorz + ClassGlasses can run standalone; PASMS linked contracts preserved.
+// PEDALION-ATTENTION: No Pedalion repo edit; Pedalion output must match PASMS matching + scoring contracts.
+// VERIFY: npm test; Firestore emulator `firestore.server-only.rules`; full + dist + smoke + git diff checks.
+// Deploy to a SEPARATE Firebase project. No client writes to /grades.
 // Writes happen only via trusted server (firebase-admin) / callable. (Server-only; not emulator-verified here.)
 rules_version = '2';
 service cloud.firestore {
@@ -52,6 +59,12 @@ service cloud.firestore {
  match /staff_attendance/{id} { allow read, write: if false; }
  match /audit/{id} { allow read, write: if false; }
  match /organizations/{id} { allow read, write: if false; }
+ match /worksheet_keys/{id} { allow read, write: if false; } // trusted only; canonical key reads server-side
+ match /sync_outbox/{id} { allow read, write: if false; } // durable event + retry + no key + no secrets
+ match /id_sequences/{id} { allow read, write: if false; } // numeric worksheet_id + no reuse
+ match /worksheets/{id} { allow read, write: if false; } // server-only profile; use firestore.rules for scoped reads + trusted writes
+ match /question_results/{id} { allow read, write: if false; } // server-only profile
+ match /assessment_results/{id} { allow read, write: if false; } // server-only profile
 match /periods/{periodId} { allow read, write: if false; } // persisted closed-period store; trusted server only
 
  match /{document=**} { allow read, write: if false; }

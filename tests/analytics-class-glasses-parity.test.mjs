@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const css = readFileSync(new URL('../app/electron/style.css', import.meta.url), 'utf8');
+const parity = css.slice(css.indexOf('/* Analytics exact Class Glasses visual parity'));
+
+function rule(selector) {
+ const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+ const match = parity.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+ assert.ok(match, `missing scoped rule ${selector}`);
+ return match[1];
+}
+
+test('analytics only: exact Class Glasses card + layout + rank + assessment + hero + pill + chart + responsive + token parity', () => {
+ assert.ok(parity.length > 100, 'scoped Class Glasses parity block missing');
+ assert.match(rule('.analytics-panel .card'), /background:\s*linear-gradient\(180deg/);
+ assert.match(rule('.analytics-panel .card'), /border-radius:\s*16px/);
+ assert.match(rule('.analytics-panel .card'), /padding:\s*18px/);
+ assert.match(rule('.analytics-panel .card'), /box-shadow:\s*0 4px 12px rgba\(16,31,85,0\.04\)/);
+ assert.match(rule('.analytics-panel .card'), /border:\s*1px solid color-mix\(in srgb, var\(--brand\) 12%, var\(--border\)\)/);
+ assert.match(rule('.analytics-panel .cards'), /repeat\(auto-fit, minmax\(160px, 1fr\)\)/);
+ assert.match(rule('.analytics-panel .cards'), /margin:\s*18px 0 24px/);
+ assert.match(rule('.analytics-panel .card-label'), /font-size:\s*12px/);
+ assert.match(rule('.analytics-panel .card-label'), /font-weight:\s*700/);
+ assert.match(rule('.analytics-panel .card-label'), /text-transform:\s*uppercase/);
+ assert.match(rule('.analytics-panel .card-label'), /letter-spacing:\s*\.04em/);
+ assert.match(rule('.analytics-panel .card-label'), /margin:\s*0/);
+ assert.match(rule('.analytics-panel .card-value'), /font-size:\s*30px/);
+ assert.match(rule('.analytics-panel .card-value'), /font-weight:\s*800/);
+ assert.match(rule('.analytics-panel .card-value'), /color:\s*var\(--brand-dark\)/);
+ assert.match(rule('.analytics-panel .card-value'), /margin-top:\s*8px/);
+ assert.match(rule('.analytics-panel .card-value.smalltext'), /font-size:\s*20px/);
+ assert.match(rule('.analytics-panel .chart-card'), /border-radius:\s*16px/);
+ assert.match(rule('.analytics-panel .chart-card'), /padding:\s*18px/);
+ assert.match(rule('.analytics-panel .chart-card h3'), /color:\s*var\(--brand-dark\)/);
+ assert.match(rule('.analytics-panel .dashboard-layout'), /grid-template-columns:\s*280px minmax\(0, 1fr\) 280px/);
+ assert.match(rule('.analytics-panel .dashboard-layout'), /gap:\s*18px/);
+ assert.match(rule('.analytics-panel .dashboard-layout'), /align-items:\s*start/);
+ assert.match(rule('.analytics-panel .side-rail'), /position:\s*sticky/);
+ assert.match(rule('.analytics-panel .side-rail'), /top:\s*12px/);
+ assert.match(rule('.analytics-panel .side-rank-card'), /border-radius:\s*20px/);
+ assert.match(rule('.analytics-panel .side-rank-card'), /padding:\s*16px/);
+ assert.match(rule('.analytics-panel .side-rank-card'), /backdrop-filter:\s*blur\(8px\)/);
+ assert.match(rule('.analytics-panel .side-rank-card'), /box-shadow:\s*0 10px 28px rgba\(16,31,85,0\.06\)/);
+ assert.match(rule('.analytics-panel .side-rank-card .rank-badge'), /min-width:\s*72px/);
+ assert.match(rule('.analytics-panel .side-rank-card .rank-badge'), /padding:\s*10px 10px/);
+ assert.match(rule('.analytics-panel .side-rank-card .rank-box'), /min-height:\s*76px/);
+ assert.match(rule('.analytics-panel .rank-box'), /border-radius:\s*14px/);
+ assert.match(rule('.analytics-panel .rank-box'), /display:\s*flex/);
+ assert.match(rule('.analytics-panel .rank-box'), /flex-direction:\s*column/);
+ assert.match(rule('.analytics-panel .rank-box'), /background:\s*color-mix\(in srgb, var\(--card\) 85%, var\(--brand-soft\)\)/);
+ assert.match(rule('.analytics-panel .side-rank-card .rank-box-pct'), /font-size:\s*11px/);
+ assert.match(rule('.analytics-panel .rank-grid.vertical'), /display:\s*grid/);
+ assert.match(rule('.analytics-panel .rank-grid.vertical'), /repeat\(auto-fit, minmax\(52px, 1fr\)\)/);
+ assert.match(parity, /\.analytics-panel \.side-rank-card \.rank-grid\s*\{[^}]*repeat\(auto-fit, minmax\(52px, 1fr\)\)/s);
+ assert.match(parity, /\.analytics-panel \.rank-box\.selected\s*\{[^}]*border:\s*2px solid var\(--brand\)/s);
+ assert.match(parity, /\.analytics-panel \.rank-box:hover[^,{]*\{[^}]*transform:\s*translateY\(-2px\)/s);
+ assert.match(rule('.analytics-panel .assessment-row'), /grid-template-columns:\s*minmax\(0, 1\.6fr\) 100px minmax\(0, 1\.2fr\) 70px/);
+ assert.match(rule('.analytics-panel .assessment-row'), /border-radius:\s*14px/);
+ assert.match(rule('.analytics-panel .assessment-row'), /padding:\s*14px 16px/);
+ assert.match(rule('.analytics-panel .assessment-name'), /font-weight:\s*700/);
+ assert.match(rule('.analytics-panel .assessment-score'), /font-size:\s*18px/);
+ assert.match(rule('.analytics-panel .assessment-link'), /color:\s*var\(--brand\)/);
+ assert.match(rule('.analytics-panel .student-hero'), /justify-content:\s*space-between/);
+ assert.match(rule('.analytics-panel .student-hero'), /align-items:\s*flex-start/);
+ assert.match(rule('.analytics-panel .student-hero'), /margin:\s*8px 0 16px/);
+ assert.match(rule('.analytics-panel .student-hero'), /padding:\s*0/);
+ assert.match(rule('.analytics-panel .student-hero'), /background:\s*transparent/);
+ assert.match(rule('.analytics-panel .hero-pills'), /gap:\s*10px/);
+ assert.match(rule('.analytics-panel .pill'), /padding:\s*10px 14px/);
+ assert.match(rule('.analytics-panel .pill'), /border-radius:\s*999px/);
+ assert.match(rule('.analytics-panel .pill'), /font-size:\s*13px/);
+ assert.match(rule('.analytics-panel .pill.good'), /background:\s*#eaf8f0/);
+ assert.match(rule('.analytics-panel .pill.bad'), /background:\s*#fff1f1/);
+ assert.match(rule('.analytics-panel .pill.celebrate'), /background:\s*linear-gradient\(135deg, #fff7d6, #ffe8a3\)/);
+ assert.match(parity, /@media \(max-width: 1200px\)[\s\S]*\.analytics-panel \.dashboard-layout[\s\S]*grid-template-columns:\s*1fr/);
+ assert.match(parity, /@media \(max-width: 1200px\)[\s\S]*\.analytics-panel \.side-rail[\s\S]*position:\s*static/);
+ assert.match(parity, /@media \(max-width: 700px\)[\s\S]*\.analytics-panel \.assessment-row[\s\S]*grid-template-columns:\s*1fr/);
+ assert.match(parity, /@media \(max-width: 700px\)[\s\S]*\.analytics-panel \.student-title[\s\S]*font-size:\s*32px/);
+ for (const token of ['--brand-dark','--brand-soft','--chart-student','--chart-class','--chart-grade','--chart-grid']) assert.ok(parity.includes(token), token);
+ assert.match(parity, /@media \(prefers-reduced-motion: reduce\)/);
+ assert.match(parity, /@media \(forced-colors: active\)/);
+});
+
+test('analytics dark mode `data-theme="blue"` + `data-mode="dark"`: readable `brand` + `soft` + `chart`, contrast-safe `good` + `bad` + `celebrate`, no light override; no correct + key + rendered + QR + `worksheet_id`, `renderer`, secrets + `__unreviewed__`, no invented', () => {
+ const dark=rule('[data-mode="dark"] .analytics-panel');
+ assert.match(dark,/--brand-dark:\s*var\(--ink\)/); assert.match(dark,/--brand-soft:\s*var\(--surface-2\)/);
+ assert.match(dark,/--chart-student:\s*#c084fc/); assert.match(dark,/--chart-class:\s*#38bdf8/); assert.match(dark,/--chart-grade:\s*#fbbf24/); assert.match(dark,/--chart-grid:\s*#3a455a/);
+ assert.ok(css.includes('--ink:#e8eef7') || css.includes('--ink: #e8eef7')); assert.ok(css.includes('--surface-2:#182540') || css.includes('--surface-2: #182540'));
+ assert.ok(parity.indexOf('[data-mode="dark"] .analytics-panel') > parity.indexOf('[data-theme="blue"] .analytics-panel'));
+ assert.match(rule('[data-mode="dark"] .analytics-panel .assessment-score.good'),/#7ee2b0/); assert.match(rule('[data-mode="dark"] .analytics-panel .assessment-score.bad'),/#ffb0b0/);
+ const good=rule('[data-mode="dark"] .analytics-panel .pill.good'); assert.match(good,/#7ee2b0/); assert.match(good,/rgba\(34,160,106,0\.18\)/);
+ const bad=rule('[data-mode="dark"] .analytics-panel .pill.bad'); assert.match(bad,/#ffb0b0/); assert.match(bad,/rgba\(217,74,74,0\.18\)/);
+ const celebrate=rule('[data-mode="dark"] .analytics-panel .pill.celebrate'); assert.match(celebrate,/#ffd36a/); assert.match(celebrate,/rgba\(245,158,11,0\.18\)/);
+});

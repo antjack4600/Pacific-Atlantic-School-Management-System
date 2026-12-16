@@ -1,0 +1,205 @@
+<!doctype html><html lang="en" data-type="software" data-site-kind="software"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your school — Pacific Atlantic School Management System</title><meta name="description" content="Your school dashboard.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="enroll.html">Enroll my school</a></div></nav>
+<main id="main" class="wrap">
+
+<div id="notSignedIn" class="auth" hidden>
+ <h1>Your school</h1>
+ <p>You are not signed in.</p>
+ <p><a class="btn" href="login.html">Log in</a></p>
+</div>
+
+<div id="dashboard" hidden>
+ <section class="band" aria-labelledby="h-school">
+  <h1 id="h-school">Your school</h1>
+  <p class="muted" id="schoolLine"></p>
+  <div class="totals" id="schoolTotals" aria-live="polite"></div>
+ </section>
+
+ <section class="band" aria-labelledby="h-teachers">
+  <h2 id="h-teachers">Teachers</h2>
+  <table class="review"><thead><tr><th>Name</th><th>Subject</th><th>Username</th></tr></thead><tbody id="dashTeachers"></tbody></table>
+ </section>
+
+ <section class="band" aria-labelledby="h-classes">
+  <h2 id="h-classes">Classes</h2>
+  <table class="review"><thead><tr><th>Class</th><th>Grade</th><th>Students</th></tr></thead><tbody id="dashClasses"></tbody></table>
+ </section>
+
+ <section class="band" aria-labelledby="h-students">
+  <h2 id="h-students">Students</h2>
+  <table class="review"><thead><tr><th>Name</th><th>Class</th><th>Username</th></tr></thead><tbody id="dashStudents"></tbody></table>
+ </section>
+
+ <section class="band" aria-labelledby="h-roster">
+  <h2 id="h-roster">Manage roster</h2>
+  <form id="addStudentForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="newStudentName">Student name</label><input id="newStudentName" type="text" required></div>
+    <div class="field"><label for="newStudentClass">Class</label><select id="newStudentClass"></select></div>
+   </div>
+   <button class="btn" type="submit">Add student</button>
+  </form>
+  <form id="addClassForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="newClassName">New class name</label><input id="newClassName" type="text" required></div>
+    <div class="field"><label for="newClassGrade">Grade level</label><input id="newClassGrade" type="text"></div>
+   </div>
+   <button class="btn ghost" type="submit">Add class</button>
+  </form>
+  <p class="form-msg" id="rosterMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-attendance">
+  <h2 id="h-attendance">Attendance</h2>
+  <table class="review"><thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead><tbody id="dashAttendance"></tbody></table>
+  <form id="attendanceForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="attClass">Class</label><select id="attClass"></select></div>
+    <div class="field"><label for="attStudent">Student</label><select id="attStudent"></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="attStatus">Status</label><select id="attStatus"><option value="present">present</option><option value="absent">absent</option><option value="tardy">tardy</option><option value="leave">leave</option></select></div>
+    <div class="field"><label for="attDate">Date</label><input id="attDate" type="date"></div>
+   </div>
+   <button class="btn" type="submit">Mark attendance</button>
+  </form>
+  <p class="form-msg" id="attMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-grades">
+  <h2 id="h-grades">Gradebook</h2>
+  <table class="review"><thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Letter</th><th>Term</th></tr></thead><tbody id="dashGrades"></tbody></table>
+  <form id="gradeForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="gradeStudent">Student</label><select id="gradeStudent"></select></div>
+    <div class="field"><label for="gradeSubject">Subject</label><input id="gradeSubject" type="text" placeholder="math"></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="gradeScore">Score (%)</label><input id="gradeScore" type="number" min="0" max="100" step="0.1"></div>
+    <div class="field"><label for="gradeTerm">Term</label><input id="gradeTerm" type="text" placeholder="Term 1"></div>
+   </div>
+   <button class="btn" type="submit">Record grade</button>
+  </form>
+  <p class="form-msg" id="gradeMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-finance">
+  <h2 id="h-finance">Finance</h2>
+  <p class="muted" id="financeTotals"></p>
+  <table class="review"><thead><tr><th>When</th><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th><th>Note</th></tr></thead><tbody id="dashFinance"></tbody></table>
+  <form id="financeForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="finStudent">Student</label><select id="finStudent"></select></div>
+    <div class="field"><label for="finType">Type</label><select id="finType"><option value="charge">charge</option><option value="payment">payment</option><option value="credit">credit</option><option value="refund">refund</option></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="finAmount">Amount</label><input id="finAmount" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="finCategory">Category</label><input id="finCategory" type="text" placeholder="tuition"></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="finTerm">Term</label><input id="finTerm" type="text" placeholder="Term 1"></div>
+    <div class="field"><label for="finNote">Note</label><input id="finNote" type="text"></div>
+   </div>
+   <button class="btn" type="submit">Record entry</button>
+  </form>
+  <p class="form-msg" id="finMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-payroll">
+  <h2 id="h-payroll">Payroll</h2>
+  <table class="review"><thead><tr><th>Payroll</th><th>Staff</th><th>Period</th><th>Type</th><th>Gross</th><th>Net</th><th>Status</th></tr></thead><tbody id="dashPayroll"></tbody></table>
+  <form id="payrollForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="payStaff">Staff</label><select id="payStaff"></select></div>
+    <div class="field"><label for="payType">Pay type</label><select id="payType"><option value="salary">salary</option><option value="hourly">hourly</option></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="payBase">Base amount</label><input id="payBase" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="payHours">Hours (hourly)</label><input id="payHours" type="number" min="0" step="0.1"></div>
+   </div>
+   <div class="field"><label for="payPeriod">Period</label><input id="payPeriod" type="text" placeholder="Term 1"></div>
+   <button class="btn" type="submit">Calculate pay</button>
+  </form>
+  <p class="form-msg" id="payMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-staff-att">
+  <h2 id="h-staff-att">Staff attendance</h2>
+  <table class="review"><thead><tr><th>Staff</th><th>Check in</th><th>Check out</th><th>Hours</th><th></th></tr></thead><tbody id="dashStaffAtt"></tbody></table>
+  <form id="staffAttForm" class="form" novalidate>
+   <div class="field"><label for="saStaff">Staff</label><select id="saStaff"></select></div>
+   <button class="btn" type="submit">Check in</button>
+  </form>
+  <p class="form-msg" id="saMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-report">
+  <h2 id="h-report">Report card</h2>
+  <form id="reportForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="rcStudent">Student</label><select id="rcStudent"></select></div>
+    <div class="field"><label for="rcTerm">Term (optional)</label><input id="rcTerm" type="text" placeholder="Term 1"></div>
+   </div>
+   <button class="btn" type="submit">Build report card</button>
+  </form>
+  <p class="muted" id="rcOverall"></p>
+  <table class="review"><thead><tr><th>Subject</th><th>Grades</th><th>Accumulative %</th><th>Letter</th><th>Passed</th><th>Level</th></tr></thead><tbody id="rcSubjects"></tbody></table>
+  <p><a id="rcDownload" class="btn ghost btn-sm" download="report-card.csv" hidden>Download CSV</a></p>
+  <p class="form-msg" id="rcMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-io">
+  <h2 id="h-io">Data import / export</h2>
+  <form id="exportForm" class="form" novalidate>
+   <div class="field"><label for="exportType">Export</label><select id="exportType"><option value="grades">grades</option><option value="attendance">attendance</option><option value="finance">finance</option><option value="payroll">payroll</option><option value="staff_attendance">staff attendance</option></select></div>
+   <button class="btn" type="submit">Download CSV</button>
+  </form>
+  <form id="importForm" class="form" novalidate>
+   <div class="field"><label for="importFile">Import grades CSV (columns: student_id, subject_id, score_percent, term)</label><input id="importFile" type="file" accept=".csv,text/csv"></div>
+   <button class="btn ghost" type="submit">Import grades</button>
+  </form>
+  <p class="form-msg" id="ioMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-messages">
+  <h2 id="h-messages">Messages</h2>
+  <table class="review"><thead><tr><th>When</th><th>From</th><th>To</th><th>Kind</th><th>Subject</th><th>Message</th></tr></thead><tbody id="dashMessages"></tbody></table>
+  <form id="messageForm" class="form" novalidate>
+   <div class="row2">
+    <div class="field"><label for="msgTo">To</label><select id="msgTo"></select></div>
+    <div class="field"><label for="msgKind">Kind</label><select id="msgKind"><option value="parent">parent</option><option value="teacher">teacher</option></select></div>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="msgSubject">Subject</label><input id="msgSubject" type="text"></div>
+    <div class="field"><label for="msgStudent">About student (optional)</label><select id="msgStudent"></select></div>
+   </div>
+   <div class="field"><label for="msgBody">Message</label><textarea id="msgBody" rows="3" required></textarea></div>
+   <button class="btn" type="submit">Send message</button>
+  </form>
+  <p class="form-msg" id="msgStatus" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="band" aria-labelledby="h-cred">
+  <h2 id="h-cred">Change a username or password</h2>
+  <form id="credForm" class="form" novalidate>
+   <div class="field"><label for="credTarget">Account</label><select id="credTarget"></select></div>
+   <div class="field"><label for="credUser">New username</label><input id="credUser" type="text" autocomplete="off" required></div>
+   <div class="field"><label for="credPass">New password</label><input id="credPass" type="password" autocomplete="new-password" required></div>
+   <button class="btn" type="submit">Save</button>
+  </form>
+  <p class="form-msg" id="credMsg" role="status" aria-live="polite"></p>
+ </section>
+
+ <p><a class="btn ghost btn-sm" href="onboarding.html">Onboarding</a> <a class="btn ghost btn-sm" href="settings.html">Settings</a> <button class="btn ghost" type="button" id="logoutBtn">Log out</button></p>
+</div>
+
+</main>
+<footer class="foot grad-dark"><div class="wrap muted small">© Pacific Atlantic School Management System · local-first · optional trusted backend · no secrets in app</div></footer>
+<script src="auth-config.js"></script>
+<script src="enroll-config.js"></script>
+<script type="module" src="school.js"></script>
+</body></html>
