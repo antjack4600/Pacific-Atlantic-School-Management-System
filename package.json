@@ -38,7 +38,7 @@
         "AppImage"
       ],
       "category": "Education",
-      "icon": "pacific_atlantic_school_management_logo.svg",
+      "icon": "assets/logo.svg",
       "syncDesktopName": true
     },
     "win": {
@@ -51,7 +51,7 @@
         "dmg"
       ]
     },
-    "icon": "pacific_atlantic_school_management_logo.svg",
+    "icon": "assets/logo.svg",
     "extraMetadata": {
       "name": null
     }
