@@ -62,4 +62,10 @@ contextBridge.exposeInMainWorld('sms', {
  getReconciliation: (args) => ipcRenderer.invoke('sms:getReconciliation', args || {}),
  exportFinance: (args) => ipcRenderer.invoke('sms:exportData', { type: 'finance', ...(args || {}) }),
  onError: (cb) => { ipcRenderer.on('sms:error', (_e, err) => cb(err)); },
+ // trusted backend (online): config is URLs only; the session stays in the main process.
+ trustedConfigGet: () => ipcRenderer.invoke('sms:trustedConfigGet'),
+ trustedConfigSet: (data) => ipcRenderer.invoke('sms:trustedConfigSet', data || {}),
+ trustedSignIn: () => ipcRenderer.invoke('sms:trustedSignIn'),
+ trustedSignOut: () => ipcRenderer.invoke('sms:trustedSignOut'),
+ trustedParentPortal: () => ipcRenderer.invoke('sms:trustedParentPortal'),
 });

@@ -725,3 +725,54 @@ const i18nObserver = new MutationObserver(() => {
 });
 i18nObserver.observe(document.body, { childList: true, subtree: true });
 applyTranslations();
+
+// ---- trusted backend (online) ----
+// URLs are saved locally; the session lives in the main process (browser sign-in).
+const trustedStatusEl = () => document.querySelector('#trustedStatus');
+const setTrustedStatus = (text) => { const el = trustedStatusEl(); if (el) el.textContent = text; };
+
+async function refreshTrusted() {
+ if (!window.sms?.trustedConfigGet) return;
+ try {
+  const cfg = await window.sms.trustedConfigGet();
+  const server = document.querySelector('#trustedServerUrl');
+  const login = document.querySelector('#trustedLoginUrl');
+  if (server) server.value = cfg.serverUrl || '';
+  if (login) login.value = cfg.loginUrl || '';
+  setTrustedStatus(cfg.signedIn ? 'Signed in to the trusted backend.' : 'Not signed in.');
+  const btn = document.querySelector('#onlinePortalBtn');
+  if (btn) btn.hidden = !cfg.signedIn;
+ } catch (err) { setTrustedStatus('Error: ' + (err?.message || err)); }
+}
+
+document.querySelector('#trustedSave')?.addEventListener('click', async () => {
+ try {
+  await window.sms.trustedConfigSet({
+   serverUrl: document.querySelector('#trustedServerUrl')?.value || '',
+   loginUrl: document.querySelector('#trustedLoginUrl')?.value || '',
+  });
+  setTrustedStatus('Saved.');
+  await refreshTrusted();
+ } catch (err) { setTrustedStatus('Error: ' + (err?.message || err)); }
+});
+
+document.querySelector('#trustedSignIn')?.addEventListener('click', async () => {
+ try {
+  setTrustedStatus('Waiting for the browser sign-in…');
+  await window.sms.trustedSignIn();
+  setTrustedStatus('Signed in to the trusted backend.');
+ } catch (err) { setTrustedStatus('Error: ' + (err?.message || err)); }
+ await refreshTrusted();
+});
+
+document.querySelector('#trustedSignOut')?.addEventListener('click', async () => {
+ try { await window.sms.trustedSignOut(); } catch (err) { setTrustedStatus('Error: ' + (err?.message || err)); }
+ await refreshTrusted();
+});
+
+document.querySelector('#onlinePortalBtn')?.addEventListener('click', async () => {
+ try { renderPortal(await window.sms.trustedParentPortal()); }
+ catch (err) { document.querySelector('#portalView').innerHTML = `<p class="muted">Error: ${escapeHtml(err?.message || err)}</p>`; }
+});
+
+refreshTrusted();

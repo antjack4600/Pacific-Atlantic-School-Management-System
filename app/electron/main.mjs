@@ -1,7 +1,7 @@
 // Pacific Atlantic School Management System — Electron main process.
 // Security: contextIsolation ON, nodeIntegration OFF, sandbox ON, no remote
 // content, permission requests denied, no secrets exposed, IPC validated.
-import { app, BrowserWindow, ipcMain, session, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, session, dialog, shell } from 'electron';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -29,6 +29,9 @@ import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio, c
 import { classGlassesFinalGrade, questionMissStats, buildAssessmentBreakdown, normalizeSharedIdentity, correlationFromPairs, worksheetAnalytics } from '../analytics-extended.mjs';
 import { registerAnalyticsIntegrations } from './analytics-integrations.mjs';
 import { safeRenderWorksheet } from '../shared-worksheets-trusted.mjs';
+import { createTrustedClient } from '../trusted-client.mjs';
+import { normalizeTrustedConfig, readTrustedConfig, writeTrustedConfig } from '../trusted-config.mjs';
+import { buildLoginUrl, startLoopbackReceiver } from '../loopback-auth.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -77,6 +80,7 @@ async function init() {
  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 
  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
+ registerTrustedIpc();
  registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR, backupDir: path.join(app.getPath('userData'), 'backups') });
 
  const icon = logoPath();
@@ -126,6 +130,50 @@ async function init() {
  }
 
  await mainWindow.loadFile(path.join(__dirname, 'renderer.html'));
+}
+
+// ---- trusted backend (online) ----
+// The signed-in session lives in memory only; the only persisted data is the
+// server/login URLs. Sign-in happens in the system browser via a loopback redirect.
+const trustedSession = { idToken: null };
+let trustedConfigCache = null;
+
+function trustedConfigPath() {
+ return path.join(app.getPath('userData'), 'trusted-backend.json');
+}
+
+function trustedConfig() {
+ trustedConfigCache ??= readTrustedConfig(trustedConfigPath());
+ return trustedConfigCache;
+}
+
+function registerTrustedIpc() {
+ ipcMain.handle('sms:trustedConfigGet', () => ({ ...trustedConfig(), signedIn: Boolean(trustedSession.idToken) }));
+ ipcMain.handle('sms:trustedConfigSet', (_e, data = {}) => {
+  trustedConfigCache = writeTrustedConfig(trustedConfigPath(), normalizeTrustedConfig(data));
+  return { ...trustedConfigCache, signedIn: Boolean(trustedSession.idToken) };
+ });
+ ipcMain.handle('sms:trustedSignIn', async () => {
+  const cfg = trustedConfig();
+  if (!cfg.serverUrl || !cfg.loginUrl) throw new Error('invalid-argument: set the server and login page URLs first');
+  const receiver = await startLoopbackReceiver();
+  try {
+   await shell.openExternal(buildLoginUrl(cfg.loginUrl, { redirectUri: receiver.redirectUri, state: receiver.state }));
+   const { idToken } = await receiver.promise;
+   trustedSession.idToken = idToken; // memory only; never persisted
+   return { signedIn: true };
+  } finally {
+   receiver.close();
+  }
+ });
+ ipcMain.handle('sms:trustedSignOut', () => { trustedSession.idToken = null; return { signedIn: false }; });
+ ipcMain.handle('sms:trustedParentPortal', async () => {
+  const cfg = trustedConfig();
+  if (!cfg.serverUrl) throw new Error('invalid-argument: trusted server not configured');
+  if (!trustedSession.idToken) throw new Error('unauthenticated: sign in first');
+  const client = createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
+  return client.parentPortal();
+ });
 }
 
 function registerIpc() {
