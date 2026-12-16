@@ -382,14 +382,29 @@ $('exportForm').addEventListener('submit', async (e) => {
   const ioMsg = (text, ok = false) => { const n = $('ioMsg'); n.textContent = text; n.classList.toggle('msg-ok', Boolean(ok)); n.classList.toggle('msg-err', Boolean(text) && !ok); };
   try {
     const type = $('exportType').value;
-    const res = await fetch(`${API}/v1/export?type=${encodeURIComponent(type)}`, { headers: { authorization: `Bearer ${token}` } });
+    const classId = $('exportClassId') ? $('exportClassId').value.trim() : '';
+    const termId = $('exportTermId') ? $('exportTermId').value.trim() : '';
+    // PASMS-HANDOFF: Pedalion roster export (pedalion.pasms.roster-import.v1)
+    const url = type === 'pedalion_roster'
+      ? `${API}/v1/export/pedalion-roster?class_id=${encodeURIComponent(classId)}&term_id=${encodeURIComponent(termId)}`
+      : `${API}/v1/export?type=${encodeURIComponent(type)}`;
+    const res = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-    a.download = `${type}.csv`;
-    a.click();
-    ioMsg('Export ready.', true);
+    if (type === 'pedalion_roster') {
+      const json = await res.json();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' }));
+      a.download = 'pasms-pedalion-roster.json';
+      a.click();
+      ioMsg('Pedalion roster JSON ready.', true);
+    } else {
+      const text = await res.text();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+      a.download = `${type}.csv`;
+      a.click();
+      ioMsg('Export ready.', true);
+    }
   } catch (err) { ioMsg(`Could not export: ${String(err?.message || err)}`); }
 });
 
@@ -405,6 +420,25 @@ $('importForm').addEventListener('submit', async (e) => {
     $('importFile').value = '';
     await loadGrades();
   } catch (err) { ioMsg(`Could not import: ${String(err?.message || err)}`); }
+});
+
+// PASMS-HANDOFF: validate/import Pedalion assignment export JSON
+$('importPedalionForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ioMsg = (text, ok = false) => { const n = $('ioMsg'); n.textContent = text; n.classList.toggle('msg-ok', Boolean(ok)); n.classList.toggle('msg-err', Boolean(text) && !ok); };
+  const result = $('pedalionImportResult');
+  result.textContent = '';
+  const file = $('importPedalionFile').files[0];
+  if (!file) { ioMsg('Choose a Pedalion JSON file first.'); return; }
+  try {
+    const payload = JSON.parse(await file.text());
+    const out = await api('/v1/import/pedalion-assignments', payload);
+    const rows = Array.isArray(out.rows) ? out.rows : [];
+    const lines = rows.map(r => `${r.ok ? 'OK' : 'ERR'} ${r.assignment_id || '(no assignment id)'} student=${r.student_id || '(none)'} known_in_pasms=${r.known_in_pasms}${r.error ? ' - '+r.error : ''}`);
+    result.textContent = `Status: ${out.status} | accepted ${out.accepted}/${out.total}\n` + lines.join('\n');
+    ioMsg(`Pedalion JSON ${out.status}: ${out.accepted}/${out.total} accepted.`, out.accepted === out.total);
+    $('importPedalionFile').value = '';
+  } catch (err) { ioMsg(`Could not validate/import Pedalion JSON: ${String(err?.message || err)}`); }
 });
 
 $('logoutBtn').addEventListener('click', () => {

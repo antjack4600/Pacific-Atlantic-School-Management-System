@@ -14,6 +14,9 @@ import { listStaffAttendance } from './staff-attendance-service.mjs';
 import { gradesToCsv, csvEscape } from './gradebook-export.mjs';
 import { financeToCsv } from './finance-export.mjs';
 import { payrollToCsv } from './payroll.mjs';
+import { listRosterStudents, exportPedalionRoster } from './roster-service.mjs';
+
+export { exportPedalionRoster };
 
 export const EXPORT_TYPES = ['grades', 'attendance', 'finance', 'payroll', 'staff_attendance'];
 

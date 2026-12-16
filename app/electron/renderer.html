@@ -89,7 +89,11 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
  <section id="roster" class="panel" hidden aria-labelledby="roster-h">
  <h2 id="roster-h">Roster</h2>
  <form id="studentForm" class="inline-form">
-    <div class="io-row inline-form"><button type="button" class="io-import" data-type="students">Import CSV/XLSX</button><button type="button" class="io-export" data-type="students">Export CSV</button></div>
+    <div class="io-row inline-form"><button type="button" class="io-import" data-type="students">Import CSV/XLSX</button><button type="button" class="io-export" data-type="students">Export CSV</button><button type="button" id="exportPedalionRoster">Export Pedalion Roster JSON</button></div>
+    <p class="muted" id="exportPedalionRosterMsg" role="status" aria-live="polite"></p>
+    <div class="io-row inline-form"><label class="btn-like">Import Pedalion Assignments JSON<input type="file" id="importPedalionAssignmentsFile" accept=".json,application/json" hidden></label></div>
+    <p class="muted" id="importPedalionAssignmentsMsg" role="status" aria-live="polite"></p>
+    <pre id="importPedalionAssignmentsResult" class="muted" aria-live="polite"></pre>
  <label>Name <input name="name" required autocomplete="off"></label>
  <label>Student ID <input name="student_id" autocomplete="off"></label>
  <label>Grade <input name="grade_level" autocomplete="off"></label>

@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('sms', {
  getPortal: (args) => ipcRenderer.invoke('sms:getPortal', args || {}),
   importSpreadsheet: (args) => ipcRenderer.invoke('sms:importSpreadsheet', args || {}),
   exportData: (args) => ipcRenderer.invoke('sms:exportData', args || {}),
+  importPedalionAssignments: (payload) => ipcRenderer.invoke('sms:importPedalionAssignments', payload || {}),
   exportBackup: () => ipcRenderer.invoke('sms:exportBackup'),
   generateReportCard: (args) => ipcRenderer.invoke('sms:generateReportCard', args || {}),
   calculatePay: (data) => ipcRenderer.invoke('sms:calculatePay', data || {}),

@@ -1,9 +1,9 @@
 <!doctype html><html lang="en" data-type="software" data-site-kind="software"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your school — Pacific Atlantic School Management System</title><meta name="description" content="Your school dashboard.">
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head><body>
 <a class="skip" href="#main">Skip to content</a>
-<nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="enroll.html">Enroll my school</a></div></nav>
+<nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="../assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="enroll.html">Enroll my school</a></div></nav>
 <main id="main" class="wrap">
 
 <div id="notSignedIn" class="auth" hidden>
@@ -155,13 +155,20 @@
  <section class="band" aria-labelledby="h-io">
   <h2 id="h-io">Data import / export</h2>
   <form id="exportForm" class="form" novalidate>
-   <div class="field"><label for="exportType">Export</label><select id="exportType"><option value="grades">grades</option><option value="attendance">attendance</option><option value="finance">finance</option><option value="payroll">payroll</option><option value="staff_attendance">staff attendance</option></select></div>
+   <div class="field"><label for="exportType">Export</label><select id="exportType"><option value="grades">grades</option><option value="attendance">attendance</option><option value="finance">finance</option><option value="payroll">payroll</option><option value="staff_attendance">staff attendance</option><option value="pedalion_roster">Pedalion roster (PASMS JSON)</option></select></div>
+   <div class="field"><label for="exportClassId">Class ID (optional, Pedalion roster)</label><input id="exportClassId" type="text" placeholder="e.g. grade-6-a"></div>
+   <div class="field"><label for="exportTermId">Term ID (optional, Pedalion roster)</label><input id="exportTermId" type="text" placeholder="e.g. TERM-2026-1"></div>
    <button class="btn" type="submit">Download CSV</button>
   </form>
   <form id="importForm" class="form" novalidate>
    <div class="field"><label for="importFile">Import grades CSV (columns: student_id, subject_id, score_percent, term)</label><input id="importFile" type="file" accept=".csv,text/csv"></div>
    <button class="btn ghost" type="submit">Import grades</button>
   </form>
+  <form id="importPedalionForm" class="form" novalidate>
+   <div class="field"><label for="importPedalionFile">Import Pedalion assignments (JSON: pedalion.pasms.assignment-export.v1)</label><input id="importPedalionFile" type="file" accept=".json,application/json"></div>
+   <button class="btn ghost" type="submit">Validate / Import Pedalion JSON</button>
+  </form>
+  <div id="pedalionImportResult" class="muted" aria-live="polite"></div>
   <p class="form-msg" id="ioMsg" role="status" aria-live="polite"></p>
  </section>
 

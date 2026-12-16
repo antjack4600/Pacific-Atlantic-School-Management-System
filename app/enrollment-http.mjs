@@ -12,7 +12,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
-import { addStudent, removeStudent, addClass } from './roster-service.mjs';
+import { addStudent, removeStudent, addClass, validatePedalionAssignmentExport } from './roster-service.mjs';
 import { recordGrade, listGrades } from './gradebook-service.mjs';
 import { recordAttendance, listAttendance } from './attendance-service.mjs';
 import { getPortal } from './portal-service.mjs';
@@ -22,7 +22,7 @@ import { recordPayroll, listPayroll } from './payroll-service.mjs';
 import { checkInStaff, checkOutStaff, listStaffAttendance } from './staff-attendance-service.mjs';
 import { getAnalytics } from './analytics-service.mjs';
 import { getReportCard } from './report-card-service.mjs';
-import { exportCsv } from './export-service.mjs';
+import { exportCsv, exportPedalionRoster } from './export-service.mjs';
 import { importGradesCsv } from './import-service.mjs';
 import { staffTemplate, previewStaffCsv, importStaffCsv } from './onboarding-service.mjs';
 import { canManageUsers } from './school-accounts.mjs';
@@ -49,7 +49,9 @@ export const STAFF_CHECK_OUT_PATH = '/v1/staff-attendance/check-out';
 export const ANALYTICS_PATH = '/v1/analytics';
 export const REPORT_CARD_PATH = '/v1/report-card';
 export const EXPORT_PATH = '/v1/export';
+export const EXPORT_PEDALION_ROSTER_PATH = '/v1/export/pedalion-roster';
 export const IMPORT_GRADES_PATH = '/v1/import/grades';
+export const IMPORT_PEDALION_ASSIGNMENTS_PATH = '/v1/import/pedalion-assignments';
 export const ONBOARDING_TEMPLATE_PATH = '/v1/onboarding/staff/template';
 export const ONBOARDING_PREVIEW_PATH = '/v1/onboarding/staff/preview';
 export const ONBOARDING_IMPORT_PATH = '/v1/onboarding/staff';
@@ -274,6 +276,17 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       return;
     }
 
+    if (url.pathname === EXPORT_PEDALION_ROSTER_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try {
+        const payload = await exportPedalionRoster({ actor, store, class_id: url.searchParams.get('class_id') || '', term_id: url.searchParams.get('term_id') || '' });
+        send(200, payload);
+      } catch (e) { mapError(e); }
+      return;
+    }
+
     if (url.pathname === IMPORT_GRADES_PATH) {
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
       const actor = await resolveActor();
@@ -281,6 +294,17 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try { send(201, await importGradesCsv({ ...payload, actor, store })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    // PASMS-HANDOFF: validate/import Pedalion assignment export JSON
+    if (url.pathname === IMPORT_PEDALION_ASSIGNMENTS_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      try { send(200, await validatePedalionAssignmentExport({ actor, store, payload })); } catch (e) { mapError(e); }
       return;
     }
 

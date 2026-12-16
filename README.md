@@ -14,10 +14,13 @@ Phase-1 SMS core (seeded from build progress). **No secrets in repo.**
 - `sms/sms-types.mjs` — Phase-1 Firestore shapes + validators (`/users`,`/classes`,`/subjects`,`/attendance`,`/grades`; grade `letter`/`passed`/`level` re-derived; `isValidGrade`).
 - `sms/sms-store.mjs` — `createGradeStore`; `submitGrade` / `getGrades`; per-class teacher scoping + roster; admin full; trusted server-auth; read re-validation. Ruled shape carries **no `class_id`**.
 - `sms/sms-api.mjs` — `createSmsApi`; server-authoritative actor from `/users` (+`/parents`); `SmsError`. **Must be wrapped as a trusted callable** (verified `ctx.auth`); `/grades` writes should be server-only in production.
-- `website-sms-grades.js` — client hook `window.PedalionSmsGrades`; **does not forward client `auth`**. (Note: filename currently `*`; rename before shipping as a non- product.)
+- `website-sms-grades.js` — client hook `window.PasmsGrades` (legacy name `PedalionSmsGrades` noted for history; do not rename public hook without a migration); **does not forward client `auth`**. <!-- PASMS-HANDOFF: Pedalion/PASMS client grade hook; IDs/fields must stay PASMS-compatible. -->
 - `firestore.rules` — standalone SMS rules (separate Firebase project required; not emulator-verified here).
 - `tests/` — `node --test`. Run `npm test`.
 
+
+## Legal / FERPA (draft)
+- See `docs/LEGAL_AND_FERPA_DISCLAIMER_DRAFT.md` (draft for owner/legal review). PASMS does not process payments/taxes/disbursement and provides no legal/compliance guarantee.
 ## School data analytics (2026-12-04) — cohort / rank / attendance / staffing
 
 Approved approach (brainstorming): pure module `app/analytics.mjs` + server IPC `sms:getAnalytics` (behind `can` `analytics.read`, server-side `ACTOR`) + renderer Analytics tab.
@@ -93,4 +96,4 @@ Approved safe subset in `docs/superpowers/plans/2026-12-03-school-onboarding-fin
 - Trusted Firebase callable + `/grades` server-only recommended; trusted scaffold not wired/emulator-verified; see `firestore.server-only.rules`.
 - Spreadsheet XLSX+CSV export **implemented**: gradebook (`sms:exportGradebook`, `app/gradebook-export.mjs`) and finance (`app/finance-export.mjs`, `sms:exportData`); flat scalar; `scrubFinance` no secrets. (CSV/XLSX export-compatible; not a GAAP report.)
 - `isValidClass` `student_ids` element validation minor.
-- Client hook name `PedalionSmsGrades` reflects history; rename before non- release.
+- Client hook name `PasmsGrades` is current (legacy name `PedalionSmsGrades` kept only as history in docs; avoid breaking rename without migration).

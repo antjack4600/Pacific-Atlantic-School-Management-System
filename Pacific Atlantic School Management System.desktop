@@ -3,6 +3,6 @@ Type=Application
 Name=Pacific Atlantic School Management System
 Comment=Separate school management app (not Pedalion)
 Exec="/home/anthony/Documents/Pacific Atlantic School Management System/release/linux-unpacked/pacific-atlantic-school-management-system" --no-sandbox
-Icon=/home/anthony/Documents/Pacific Atlantic School Management System/assets/icon.png
+Icon=/home/anthony/Documents/Pacific Atlantic School Management System/assets/logo.svg
 Categories=Education;
 Terminal=false

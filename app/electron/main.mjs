@@ -29,6 +29,7 @@ import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio, c
 import { classGlassesFinalGrade, questionMissStats, buildAssessmentBreakdown, normalizeSharedIdentity, correlationFromPairs, worksheetAnalytics } from '../analytics-extended.mjs';
 import { registerAnalyticsIntegrations } from './analytics-integrations.mjs';
 import { safeRenderWorksheet } from '../shared-worksheets-trusted.mjs';
+import { exportPedalionRoster, validatePedalionAssignmentExport } from '../roster-service.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -490,7 +491,16 @@ ipcMain.handle('sms:getReconciliation', async (_e, args = {}) => {
 // NO payment; NO tax; disbursement=not_processed; tax_withholding=not_calculated; round money 2; no nested cells.
 ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    if (!can(ACTOR, 'admin', { type: 'export' })) throw new Error('permission-denied: server-side admin required');
-   const type = safeCollectionName(requireString(args.type ?? 'grades', 'type')); // no `__proto__`; no `a/b`; preserve collection names
+   const rawType = requireString(args.type ?? 'grades', 'type');
+   // PASMS-HANDOFF: Pedalion roster export (pedalion.pasms.roster-import.v1)
+   if (rawType === 'pedalion_roster') {
+     const payload = await exportPedalionRoster({ actor: ACTOR, db, class_id: typeof args.class_id === 'string' ? args.class_id : '', term_id: typeof args.term_id === 'string' ? args.term_id : '' });
+     const res = await dialog.showSaveDialog(mainWindow, { title: 'Export Pedalion Roster', defaultPath: 'pasms-pedalion-roster.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+     if (res.canceled || !res.filePath) return { canceled: true };
+     await fs.promises.writeFile(res.filePath, JSON.stringify(payload, null, 2));
+     return { canceled: false, type: 'pedalion_roster', format: 'json', count: payload.students.length, filePath: res.filePath, schema: payload.schema };
+   }
+   const type = safeCollectionName(rawType); // no `__proto__`; no `a/b`; preserve collection names
    const format = args.format === 'xlsx' ? 'xlsx' : 'csv';
    const snap = await db.collection(type).get();
    const rows = snap.docs.map((d) => scrubFinance({ id: d.id, ...(d.data() || {}) })); // `scrubFinance`; no secrets; no `__proto__`
@@ -501,6 +511,12 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    if (format === 'xlsx') { const buf = await financeToXlsx(scrubFinance(rows)); await fs.promises.writeFile(res.filePath, buf); }
    else { await fs.promises.writeFile(res.filePath, financeToCsv(scrubFinance(rows))); }
    return { canceled: false, type, format, count: rows.length, filePath: res.filePath, no_secrets: true, disbursement: 'not_processed', tax_withholding: 'not_calculated' };
+ });
+
+ // PASMS-HANDOFF: validate/import Pedalion assignment export JSON
+ ipcMain.handle('sms:importPedalionAssignments', async (_e, payload = {}) => {
+   if (!can(ACTOR, 'admin', { type: 'import' })) throw new Error('permission-denied: server-side admin required');
+   return await validatePedalionAssignmentExport({ actor: ACTOR, db, payload });
  });
 
  // Full local backup (all collections) to a single JSON file. No secrets.

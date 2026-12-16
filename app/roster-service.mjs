@@ -80,3 +80,60 @@ export async function addClass({ actor, store, name, grade_level = '', homeroom_
     return { status: 'created', class_id, teacher_id };
   });
 }
+
+// List students for PASMS-integrated exports (school-scoped). PASMS is system of record.
+export async function listRosterStudents({ actor, store, db = null, class_id = '' } = {}) {
+  requireSchoolActor(actor);
+  let rows = [];
+  if (store && typeof store.list === 'function') {
+    rows = await store.list('students');
+  } else if (db && typeof db.collection === 'function') {
+    const snap = await db.collection('students').get();
+    rows = (snap.docs || []).map((d) => ({ id: d.id, ...(d.data?.() || {}) }));
+  } else {
+    throw new EnrollmentError('invalid-argument', 'store or db required');
+  }
+  return rows
+    .filter((s) => s && s.school_id === actor.school_id)
+    .filter((s) => !class_id || s.class_id === class_id)
+    .map((s) => ({
+      student_id: s.student_id || s.id || '',
+      student_name: s.name || s.student_name || '',
+      grade_level: s.grade_level || s.grade || '',
+      class_id: s.class_id || '',
+      section: s.section || '',
+    }))
+    .sort((a, b) => String(a.student_id).localeCompare(String(b.student_id)));
+}
+
+// PASMS-HANDOFF: Pedalion roster import contract pedalion.pasms.roster-import.v1
+export async function exportPedalionRoster({ actor, store, db = null, class_id = '', term_id = '', now = () => new Date().toISOString() } = {}) {
+  requireSchoolActor(actor);
+  const students = await listRosterStudents({ actor, store, db, class_id });
+  return {
+    schema: 'pedalion.pasms.roster-import.v1',
+    exported_at: now(),
+    source_app: 'PASMS',
+    pasms_system_of_record: 'PASMS',
+    school_id: actor.school_id || '',
+    class_id: class_id || '',
+    term_id: term_id || '',
+    students,
+  };
+}
+
+// PASMS-HANDOFF: validate/import Pedalion assignment export (pedalion.pasms.assignment-export.v1).
+export async function validatePedalionAssignmentExport({ actor, store, db = null, payload } = {}) {
+  requireSchoolActor(actor);
+  if (!payload || typeof payload !== 'object') throw new EnrollmentError('invalid-argument', 'payload required');
+  if (payload.schema !== 'pedalion.pasms.assignment-export.v1') throw new EnrollmentError('invalid-argument', 'schema must be pedalion.pasms.assignment-export.v1');
+  if (!Array.isArray(payload.assignments)) throw new EnrollmentError('invalid-argument', 'assignments must be an array');
+  const known = new Set((await listRosterStudents({ actor, store, db })).map((s) => s.student_id));
+  const rows = payload.assignments.map((a, i) => {
+    if (!a || typeof a !== 'object') return { index: i, ok: false, error: 'assignment must be object' };
+    const student_id = a.student_id || null;
+    const ok = Boolean(a.assignment_id || a.worksheet_id) && (!student_id || known.has(student_id));
+    return { index: i, ok, assignment_id: a.assignment_id || null, worksheet_id: a.worksheet_id || null, student_id, known_in_pasms: student_id ? known.has(student_id) : null, error: ok ? null : 'missing id or unknown student_id' };
+  });
+  return { status: rows.every((r) => r.ok) ? 'validated' : 'validated_with_errors', total: rows.length, accepted: rows.filter((r) => r.ok).length, rows };
+}

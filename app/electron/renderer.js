@@ -564,6 +564,35 @@ refresh();
 document.querySelectorAll('.io-import').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { const r=await window.sms.importSpreadsheet({type, dryRun: ioDryRun(), mode: ioMode()}); const m=document.querySelector('#ioMsg')||document.querySelector('#reportCardMsg'); if(m) m.textContent=ioImportSummary(r); await refresh(); } catch(e){ showError(e); } }));
 document.querySelectorAll('.io-export').forEach((btn)=>btn.addEventListener('click', async () => { const type=btn.dataset.type; try { await window.sms.exportData({type}); } catch(e){ showError(e); } }));
 
+// PASMS-HANDOFF: Pedalion roster export (pedalion.pasms.roster-import.v1)
+document.querySelector('#exportPedalionRoster')?.addEventListener('click', async () => {
+  const msg = document.querySelector('#exportPedalionRosterMsg');
+  try {
+    const r = await window.sms.exportData({ type: 'pedalion_roster' });
+    if (msg) msg.textContent = r.canceled ? 'canceled' : `Pedalion roster JSON exported (${r.count ?? 0} students).`;
+  } catch (e) { if (msg) msg.textContent = 'Error: ' + (e?.message || e); }
+});
+
+// PASMS-HANDOFF: validate/import Pedalion assignment export JSON
+document.querySelector('#importPedalionAssignmentsFile')?.addEventListener('change', async (e) => {
+  const msg = document.querySelector('#importPedalionAssignmentsMsg');
+  const out = document.querySelector('#importPedalionAssignmentsResult');
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const payload = JSON.parse(await file.text());
+    const r = await window.sms.importPedalionAssignments(payload);
+    const rows = Array.isArray(r.rows) ? r.rows : [];
+    if (msg) msg.textContent = `Pedalion JSON ${r.status}: ${r.accepted}/${r.total} accepted.`;
+    if (out) out.textContent = rows.map(row => `${row.ok ? 'OK' : 'ERR'} ${row.assignment_id || '(no assignment id)'} student=${row.student_id || '(none)'} known_in_pasms=${row.known_in_pasms}${row.error ? ' - '+row.error : ''}`).join('\n');
+  } catch (err) {
+    if (msg) msg.textContent = 'Error: ' + (err?.message || err);
+    if (out) out.textContent = '';
+  } finally {
+    e.target.value = '';
+  }
+});
+
 // Generate Report Card (accumulative term score; academic only)
 async function generateRC(exportCsv){
   const student_id=(document.querySelector('#rcStudent')?.value||'').trim();

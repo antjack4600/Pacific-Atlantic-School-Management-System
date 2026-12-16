@@ -1,4 +1,5 @@
 // SMS teacher grade entry UI hooks (Task 3).
+// PASMS-HANDOFF: browser hook for PASMS grade submit/get. Pedalion/other apps must treat PASMS as system of record; no client auth forwarding.
 // Thin client-side layer over window.PasmsApi (a trusted `createSmsApi`
 // result OR, in production, a Firebase callable wrapper that injects verified
 // `context.auth` server-side). Guards `window` (no SSR assumption).
