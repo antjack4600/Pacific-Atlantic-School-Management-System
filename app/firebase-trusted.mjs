@@ -24,7 +24,7 @@ import { reconcile } from './finance-reconciliation.mjs'
 import { createIfAbsent, checkReferences, safeDocId, safeCollectionName } from './referential-integrity.mjs'
 import { loadClosedPeriods } from './finance-period.mjs'
 import { scrubFinance } from './finance-export.mjs'
-import { parentMayRecordFor, linkedStudentId } from './parent-link.mjs'
+import { parentMayRecordFor, linkedStudentId, pickParentLink } from './parent-link.mjs'
 import { buildPortal } from './portals.mjs'
 
 const APP_NAME = 'Pacific Atlantic School Management System'
@@ -135,10 +135,9 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
     // ---- parent portal (verified actor; linked child from /parents server records ONLY) ----
     async getParentPortal(idToken) {
       const a = await actor(idToken, 'portal.read', { type: 'portal' })
-      // The linked child is server-side truth: /parents/{uid}.student_id. A client-supplied
-      // child id is never read here.
-      const parentSnap = await db.collection('parents').doc(a.uid).get()
-      const parent = parentSnap.exists ? (parentSnap.data() || {}) : null
+      // The linked child is server-side truth in /parents (keyed by parent_id with a uid
+      // field, or by uid). A client-supplied child id is never read here.
+      const parent = pickParentLink(await readCollection(db, 'parents', {}), a.uid)
       const childId = linkedStudentId(parent)
       if (!childId) throw new Error('permission-denied')
       const childSnap = await db.collection('students').doc(childId).get()

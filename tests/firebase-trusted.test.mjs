@@ -230,7 +230,7 @@ test('school-scoped actor cannot read another school via filters; exportData is 
 test('getParentPortal: parent sees only their linked child (grades/attendance/classes), other students excluded', async () => {
   const db = new LocalFirestore(undefined);
   await db.collection('users').doc('p1').set({ role: 'parent', school_id: 'sc1' });
-  await db.collection('parents').doc('p1').set({ parent_id: 'p1', student_id: 's1' });
+  await db.collection('parents').doc('daw-hla').set({ parent_id: 'daw-hla', uid: 'p1', student_id: 's1' });
   await db.collection('students').doc('s1').set({ student_id: 's1', school_id: 'sc1', name: 'Child One' });
   await db.collection('students').doc('s2').set({ student_id: 's2', school_id: 'sc1', name: 'Other Child' });
   await db.collection('classes').doc('c1').set({ class_id: 'c1', school_id: 'sc1', student_ids: ['s1'] });
