@@ -101,3 +101,7 @@ table.review input,table.review select{width:100%;min-height:38px;padding:6px 8p
 .row-add{margin:6px 0 18px}
 .msg-ok{color:#137a46}.msg-err{color:#b42318}
 @media(max-width:640px){.row2{grid-template-columns:1fr}}
+
+/* online app frame */
+.app-frame-main{max-width:100%;padding:0}
+.app-frame{border:0;width:100%;height:100vh;display:block}
