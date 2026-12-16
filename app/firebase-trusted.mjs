@@ -24,7 +24,8 @@ import { reconcile } from './finance-reconciliation.mjs'
 import { createIfAbsent, checkReferences, safeDocId, safeCollectionName } from './referential-integrity.mjs'
 import { loadClosedPeriods } from './finance-period.mjs'
 import { scrubFinance } from './finance-export.mjs'
-import { parentMayRecordFor } from './parent-link.mjs'
+import { parentMayRecordFor, linkedStudentId } from './parent-link.mjs'
+import { buildPortal } from './portals.mjs'
 
 const APP_NAME = 'Pacific Atlantic School Management System'
 
@@ -130,6 +131,35 @@ export function createTrustedSmsApi({ adminApp, db, now = () => new Date().toISO
   return {
     appName: APP_NAME,
     TRUSTED_SERVER_ONLY_COLLECTIONS,
+
+    // ---- parent portal (verified actor; linked child from /parents server records ONLY) ----
+    async getParentPortal(idToken) {
+      const a = await actor(idToken, 'portal.read', { type: 'portal' })
+      // The linked child is server-side truth: /parents/{uid}.student_id. A client-supplied
+      // child id is never read here.
+      const parentSnap = await db.collection('parents').doc(a.uid).get()
+      const parent = parentSnap.exists ? (parentSnap.data() || {}) : null
+      const childId = linkedStudentId(parent)
+      if (!childId) throw new Error('permission-denied')
+      const childSnap = await db.collection('students').doc(childId).get()
+      if (!childSnap.exists) throw new Error('permission-denied')
+      const child = { id: childSnap.id, ...(childSnap.data() || {}) }
+      const schoolId = child.school_id || parent.school_id || null
+      const [students, classes, grades, attendance] = await Promise.all([
+        readCollection(db, 'students', { school_id: schoolId, student_id: childId }),
+        readCollection(db, 'classes', { school_id: schoolId }),
+        readCollection(db, 'grades', { school_id: schoolId, student_id: childId }),
+        readCollection(db, 'attendance', { school_id: schoolId, student_id: childId }),
+      ])
+      const portal = buildPortal('parent', a.uid, {
+        classes,
+        students: students.filter((s) => (s.student_id || s.id) === childId),
+        grades,
+        attendance,
+        parents: [{ parent_id: a.uid, student_id: childId }],
+      })
+      return scrub(portal)
+    },
 
     // ---- grades (kept; server-only) ----
     async submitGrade(data, idToken) {

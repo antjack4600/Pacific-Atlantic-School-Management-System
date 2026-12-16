@@ -94,6 +94,8 @@ const PERMISSIONS = Object.assign(Object.create(null), {
  'grade.read': { roles: ['admin', 'teacher', 'student', 'parent'] },
  // analytics: scoped server-side per role (admin all; teacher own; student self; parent own)
  'analytics.read': { roles: ['admin', 'teacher', 'student', 'parent'] },
+ // portal: role-scoped read-only view; parent data limited to the server-linked child
+ 'portal.read': { roles: ['admin', 'teacher', 'student', 'parent'] },
 });
 
 // accepted spellings -> canonical action. Unknown -> denied.
