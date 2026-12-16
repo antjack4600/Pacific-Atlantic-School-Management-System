@@ -25,23 +25,36 @@ Branch: `next-backend-wiring` (from `main` b84fb23).
    `tests/firebase-trusted.test.mjs`, `tests/trusted-client.test.mjs`.
    Full suite: 535 tests, 534 pass, 0 fail, 1 skipped.
 
-## App-side wiring: blocked on an auth UX decision
+## App-side wiring: loopback browser sign-in (approved by Anthony)
 
-The Electron renderer is deliberately forbidden from containing password fields
-(`tests/renderer-smoke.test.mjs` secret patterns), so the app cannot simply show a
-school-account login form. Options to decide:
+The Electron renderer is forbidden from containing password fields
+(`tests/renderer-smoke.test.mjs` secret patterns), so sign-in happens in the system browser:
 
-- **Loopback sign-in**: app opens the system browser to the PASMS website login, receives a
-  token on `http://127.0.0.1:<port>` (no password ever in the app).
-- **Main-process credential dialog**: a separate native dialog (not the renderer) asks for
-  credentials and the main process keeps the token in memory.
-- **Token file for development**: `PASMS_ID_TOKEN` env or a 0600 token file, dev/testing only.
+1. `sms:trustedSignIn` (main process) starts a one-shot receiver on `127.0.0.1:<random port>`
+   (`app/loopback-auth.mjs`) with a random `state` nonce,
+2. opens `loginUrl?redirect_uri=http://127.0.0.1:<port>/&state=<nonce>` in the browser,
+3. after a successful login the website (`website/login.js`) redirects to
+   `http://127.0.0.1:<port>/callback#state=...&id_token=...` - only an exact 127.0.0.1 origin,
+   token in the fragment so it never reaches a web server,
+4. the callback page POSTs the fragment to `/token`; the receiver rejects a wrong/missing
+   state and resolves exactly once (5 minute timeout).
 
-Until that decision, the app stays local-first; the trusted path is complete server-side
-and reachable from the website or any client that has an ID token.
+Config: `userData/trusted-backend.json` (mode 600) holds ONLY `serverUrl` + `loginUrl`
+(`app/trusted-config.mjs`). The signed-in session is memory-only in the main process - no
+token is ever written to disk, and the renderer never sees it.
+
+IPC (preload `window.sms`): `trustedConfigGet`, `trustedConfigSet`, `trustedSignIn`,
+`trustedSignOut`, `trustedParentPortal`. Settings tab has the URLs + sign-in/out; the Portal
+tab shows "Open online parent portal" once signed in (renders with the same portal view).
+
+## Tests
+
+`tests/trusted-server.test.mjs`, `tests/trusted-client.test.mjs`, `tests/trusted-config.test.mjs`,
+`tests/loopback-auth.test.mjs`, `tests/trusted-app-wiring.test.mjs`, parent-portal cases in
+`tests/firebase-trusted.test.mjs`. Full suite 545 tests, 544 pass, 0 fail, 1 skipped.
+Runtime: `SMOKE=1 electron .` renders; website pages load with no console errors.
 
 ## Next
 
-- Decide the sign-in UX above, then wire `sms:*` IPC handlers to `createTrustedClient`
-  (portal, grades, finance reads) with local fallback.
 - Merge `next-backend-wiring` into `main` after review.
+- Wire the remaining data flows (grades, finance reads) through the same client when needed.
