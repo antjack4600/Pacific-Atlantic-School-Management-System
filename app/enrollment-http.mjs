@@ -27,6 +27,7 @@ import { importGradesCsv } from './import-service.mjs';
 import { staffTemplate, previewStaffCsv, importStaffCsv } from './onboarding-service.mjs';
 import { canManageUsers } from './school-accounts.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
+import { pickParentLink } from './parent-link.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
 export const SUMMARY_PATH = '/v1/schools/summary';
@@ -123,7 +124,15 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
         if (!doc) return null;
         const status = String(doc.status || 'active');
         if (['suspended', 'inactive', 'archived'].includes(status)) return null; // a suspended account has no access
-        return { ...doc, user_id: doc.user_id || uid };
+        const actor = { ...doc, user_id: doc.user_id || uid };
+        // A parent's linked child is server truth in /parents (same source as the trusted API);
+        // a stale users.student_id must never widen or redirect what a parent can see.
+        if (doc.role === 'parent') {
+          const link = pickParentLink(await store.list('parents').catch(() => []), uid);
+          const linked = link && typeof link.student_id === 'string' ? link.student_id : '';
+          if (linked) actor.student_id = linked;
+        }
+        return actor;
       } catch { return null; }
     };
 

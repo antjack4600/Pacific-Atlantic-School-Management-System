@@ -4,6 +4,17 @@
 import { schoolLoginEmail, validateSchoolLogin } from '../app/school-auth.mjs';
 
 const $ = (id) => document.getElementById(id);
+
+// Loopback hand-off for the desktop app: only an exact 127.0.0.1 origin is accepted.
+function redirectToLoopback(idToken) {
+  const params = new URLSearchParams(location.search);
+  const redirect = params.get('redirect_uri') || '';
+  const state = params.get('state') || '';
+  if (!idToken || !/^http:\/\/127\.0\.0\.1:\d{1,5}\/$/.test(redirect)) return false;
+  location.replace(`${redirect}callback#state=${encodeURIComponent(state)}&id_token=${encodeURIComponent(idToken)}`);
+  return true;
+}
+
 const msg = (text, ok = false) => {
   const node = $('loginMsg');
   node.textContent = text;
@@ -34,6 +45,9 @@ $('loginForm').addEventListener('submit', async (e) => {
     sessionStorage.setItem('pasms_id_token', body.idToken);
     sessionStorage.setItem('pasms_username', username);
     $('li-pass').value = '';
+    // Desktop app sign-in (loopback): hand the id token back to 127.0.0.1 only.
+    // The token travels in the fragment so it is never sent to a web server.
+    if (redirectToLoopback(body.idToken)) return;
     msg(`Welcome ${username}.`, true);
     $('loginForm').hidden = true;
     $('sessionOut').hidden = false;
@@ -46,10 +60,14 @@ $('loginForm').addEventListener('submit', async (e) => {
 
 const existing = sessionStorage.getItem('pasms_username');
 if (existing) {
-  $('loginForm').hidden = true;
-  $('sessionOut').hidden = false;
-  $('sessionName').textContent = existing;
-  $('dashboardLink').hidden = false;
+  if (redirectToLoopback(sessionStorage.getItem('pasms_id_token'))) {
+    // already signed in: hand the current session to the desktop app
+  } else {
+    $('loginForm').hidden = true;
+    $('sessionOut').hidden = false;
+    $('sessionName').textContent = existing;
+    $('dashboardLink').hidden = false;
+  }
 }
 
 $('logoutBtn')?.addEventListener('click', () => {

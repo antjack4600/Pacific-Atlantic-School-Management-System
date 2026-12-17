@@ -178,6 +178,7 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
  <label>Your ID <input name="uid" id="portalUid" required autocomplete="off"></label>
  <button type="submit">Open portal</button>
  </form>
+ <p><button id="onlinePortalBtn" type="button" hidden>Open online parent portal</button></p>
  <div id="portalView" aria-live="polite"></div>
  </section>
  <section id="messages" class="panel" hidden aria-labelledby="msg-h">
@@ -398,6 +399,20 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
   <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
   <span class="muted">backup before write · no overwrite · no secrets</span>
  </div>
+
+ <fieldset class="group"><legend>Trusted backend (online)</legend>
+  <p class="muted">Sign in through your web browser. The app never asks for your password here and keeps the session in memory only.</p>
+  <div class="inline-form">
+   <label>Server URL <input id="trustedServerUrl" autocomplete="off" placeholder="https://api.example.com"></label>
+   <label>Login page URL <input id="trustedLoginUrl" autocomplete="off" placeholder="https://school.example.com/login.html"></label>
+   <button id="trustedSave" type="button">Save</button>
+  </div>
+  <div class="inline-form">
+   <button id="trustedSignIn" type="button">Sign in with browser</button>
+   <button id="trustedSignOut" type="button" class="ghost">Sign out</button>
+  </div>
+  <p id="trustedStatus" class="muted" aria-live="polite"></p>
+ </fieldset>
  </section>
 </main>
 

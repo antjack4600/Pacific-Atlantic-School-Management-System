@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { gradeFromPercent } from './grading.mjs';
 import { isValidGrade } from './sms-types.mjs';
 import { can } from '../app/roles.mjs'; // server-side role; no client role; no grading change
+import { pickParentLink } from '../app/parent-link.mjs';
 
 const GRADES_COLLECTION = 'grades';
 const CLASSES_COLLECTION = 'classes';
@@ -162,8 +163,11 @@ export function createGradeStore(options = {}) {
  if (f.student_id != null && f.student_id !== actor.uid) fail('permission-denied', 'students read their own grades only');
  scope.student_id = actor.uid;
  } else if (role === 'parent') {
- const pSnap = await db.collection(PARENTS_COLLECTION).doc(actor.uid).get();
- const childId = pSnap.exists ? (pSnap.data() || {}).student_id : null;
+ // /parents docs are keyed by parent_id with a uid field (or by uid); accept both.
+ const pSnap = await db.collection(PARENTS_COLLECTION).get();
+ const pRows = (pSnap && Array.isArray(pSnap.docs) ? pSnap.docs : []).map((d) => ({ ...((d.data ? d.data() : d) || {}), id: d.id }));
+ const pLink = pickParentLink(pRows, actor.uid);
+ const childId = pLink ? pLink.student_id : null;
  if (!isNonEmptyString(childId)) fail('permission-denied', 'no linked child');
  if (f.student_id != null && f.student_id !== childId) fail('permission-denied', 'parents read their own child only');
  scope.student_id = childId;

@@ -225,3 +225,54 @@ test('school-scoped actor cannot read another school via filters; exportData is 
   assert.ok(exported.rows.every((r) => r.school_id === 'school-a'));
   await assert.rejects(() => api.exportData({ type: 'users' }, 'tok'), /not allowed/);
 });
+
+// ================= Parent portal: linked child from server records only =================
+test('getParentPortal: parent sees only their linked child (grades/attendance/classes), other students excluded', async () => {
+  const db = new LocalFirestore(undefined);
+  await db.collection('users').doc('p1').set({ role: 'parent', school_id: 'sc1' });
+  await db.collection('parents').doc('daw-hla').set({ parent_id: 'daw-hla', uid: 'p1', student_id: 's1' });
+  await db.collection('students').doc('s1').set({ student_id: 's1', school_id: 'sc1', name: 'Child One' });
+  await db.collection('students').doc('s2').set({ student_id: 's2', school_id: 'sc1', name: 'Other Child' });
+  await db.collection('classes').doc('c1').set({ class_id: 'c1', school_id: 'sc1', student_ids: ['s1'] });
+  await db.collection('classes').doc('c2').set({ class_id: 'c2', school_id: 'sc1', student_ids: ['s2'] });
+  await db.collection('grades').doc('g1').set({ grade_id: 'g1', school_id: 'sc1', student_id: 's1', percent: 90 });
+  await db.collection('grades').doc('g2').set({ grade_id: 'g2', school_id: 'sc1', student_id: 's2', percent: 50 });
+  await db.collection('attendance').doc('a1').set({ attendance_id: 'a1', school_id: 'sc1', student_id: 's1', status: 'present' });
+  await db.collection('attendance').doc('a2').set({ attendance_id: 'a2', school_id: 'sc1', student_id: 's2', status: 'absent' });
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin({ uid: 'p1' }), db });
+  const portal = await api.getParentPortal('tok');
+  assert.equal(portal.role, 'parent');
+  assert.equal(portal.childId, 's1');
+  assert.equal(portal.student.student_id, 's1');
+  assert.deepEqual(portal.grades.map((g) => g.grade_id), ['g1']);
+  assert.deepEqual(portal.attendance.map((a) => a.attendance_id), ['a1']);
+  assert.deepEqual(portal.classes.map((c) => c.class_id), ['c1']);
+  assert.equal(portal.readOnly, true);
+  assert.equal(portal.canGrade, false);
+});
+
+test('getParentPortal: no linked child or missing child record is permission-denied', async () => {
+  const db = new LocalFirestore(undefined);
+  await db.collection('users').doc('p1').set({ role: 'parent' });
+  await db.collection('parents').doc('p1').set({ parent_id: 'p1' }); // no student_id
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin({ uid: 'p1' }), db });
+  await assert.rejects(() => api.getParentPortal('tok'), /permission-denied/);
+
+  await db.collection('parents').doc('p1').set({ parent_id: 'p1', student_id: 'ghost' });
+  await assert.rejects(() => api.getParentPortal('tok'), /permission-denied/);
+  await assert.rejects(() => api.getParentPortal(''), /unauthenticated/);
+});
+
+test('getParentPortal: no secrets and no other school rows in the output', async () => {
+  const db = new LocalFirestore(undefined);
+  await db.collection('users').doc('p1').set({ role: 'parent' });
+  await db.collection('parents').doc('p1').set({ parent_id: 'p1', student_id: 's1', api_key: 'should-not-leak' });
+  await db.collection('students').doc('s1').set({ student_id: 's1', school_id: 'sc1', password: 'nope' });
+  await db.collection('grades').doc('g9').set({ grade_id: 'g9', school_id: 'sc2', student_id: 's1', percent: 10 });
+  const api = createTrustedSmsApi({ adminApp: fakeAdmin({ uid: 'p1' }), db });
+  const portal = await api.getParentPortal('tok');
+  const raw = JSON.stringify(portal);
+  assert.ok(!raw.includes('should-not-leak'));
+  assert.ok(!raw.includes('nope'));
+  assert.deepEqual(portal.grades, []);
+});

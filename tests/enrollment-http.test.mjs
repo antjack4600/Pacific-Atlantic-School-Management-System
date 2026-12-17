@@ -5,6 +5,7 @@ import * as nodeCrypto from 'node:crypto';
 import { createEnrollmentHandler } from '../app/enrollment-http.mjs';
 import { enrollSchool, createMemoryStore } from '../app/school-enrollment-service.mjs';
 import { configureCrypto } from '../app/school-accounts.mjs';
+import { recordGrade } from '../app/gradebook-service.mjs';
 
 configureCrypto(nodeCrypto);
 
@@ -439,4 +440,38 @@ test('GET /v1/portal returns the role-scoped portal; 401 without token', async (
     assert.deepEqual(body.counts, { teachers: 1, classes: 1, students: 1 });
     assert.ok(!JSON.stringify(body).includes('password'));
   });
+});
+
+test('parent child scope comes from /parents, not a stale users.student_id', async () => {
+  const store = createMemoryStore();
+  let n = 0;
+  await enrollSchool({
+    school: { name: 'Stardom', city: 'Yangon' }, account: { password: 'GoodPassw0rd!' },
+    teachers: [{ name: 'Thuzar', subject_hint: 'Math' }],
+    classes: [{ name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Thuzar' }],
+    students: [{ name: 'Aung Min', class_id: 'grade-1-kangaroo' }, { name: 'Thiri Win', class_id: 'grade-1-kangaroo' }],
+    parents: [{ name: 'Daw Hla', student_id: 'STU-0001' }],
+  }, { store, rng: () => 0.42, makeUid: () => `uid-${++n}` });
+  const school = await store.findUserByUsername('StardomYangon');
+  const parent = (await store.listUsers('parent'))[0];
+  // stale/incorrect link on the users doc (e.g. an old admin edit)
+  await store.runTransaction(async (tx) => { await tx.update('users', parent.user_id, { student_id: 'STU-0002' }); });
+  await recordGrade({ actor: school, store, student_id: 'STU-0001', subject_id: 'math', score_percent: 90 });
+  await recordGrade({ actor: school, store, student_id: 'STU-0002', subject_id: 'math', score_percent: 50 });
+
+  const server = http.createServer(createEnrollmentHandler({
+    service: async () => ({ status: 'stub' }),
+    store,
+    auth: { verifyIdToken: async (t) => ({ uid: t }) },
+  }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const res = await fetch(base + '/v1/gradebook', { headers: { authorization: `Bearer ${parent.user_id}` } });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.grades.map((g) => g.student_id), ['STU-0001'], 'the /parents link wins over the stale users field');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
 });
