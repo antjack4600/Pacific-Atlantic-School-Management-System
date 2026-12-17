@@ -12,9 +12,12 @@ import { isValidClass } from '../sms/sms-types.mjs';
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 function requireSchoolActor(actor) {
-  if (!canManageUsers(actor)) throw new EnrollmentError('permission-denied', 'school account required');
+  // Allow school accounts and local desktop admin (local-only, no client role claim).
+  const localAdmin = actor && actor.role === 'admin' && !actor.account_kind && (actor.uid === 'local-admin' || !actor.school_id);
+  if (!localAdmin && !canManageUsers(actor)) throw new EnrollmentError('permission-denied', 'school account required');
 }
 function requireOwnSchool(actor, record) {
+  if (!actor?.school_id) return; // local desktop admin: no school scoping
   if (record.school_id && record.school_id !== actor.school_id) throw new EnrollmentError('permission-denied', 'record is not in your school');
 }
 
@@ -136,4 +139,62 @@ export async function validatePedalionAssignmentExport({ actor, store, db = null
     return { index: i, ok, assignment_id: a.assignment_id || null, worksheet_id: a.worksheet_id || null, student_id, known_in_pasms: student_id ? known.has(student_id) : null, error: ok ? null : 'missing id or unknown student_id' };
   });
   return { status: rows.every((r) => r.ok) ? 'validated' : 'validated_with_errors', total: rows.length, accepted: rows.filter((r) => r.ok).length, rows };
+}
+
+// PASMS-HANDOFF: import (validate + persist) Pedalion assignment export.
+// PASMS remains system of record; accepted rows are stored as import records (no silent overwrite).
+export async function importPedalionAssignments({ actor, store, db = null, payload, now = () => new Date().toISOString() } = {}) {
+  const validated = await validatePedalionAssignmentExport({ actor, store, db, payload });
+  const assignments = Array.isArray(payload?.assignments) ? payload.assignments : [];
+  let persisted = 0;
+  let skipped_existing = 0;
+  const persist_rows = [];
+
+  for (const row of validated.rows) {
+    if (!row.ok) { persist_rows.push({ ...row, persisted: false, reason: 'not_accepted' }); continue; }
+    const src = assignments[row.index] || {};
+    const record_id = String(src.assignment_id || src.worksheet_id || `row-${row.index}`) + '__' + String(src.student_id || 'no-student');
+    const record = {
+      import_id: record_id,
+      schema: 'pedalion.pasms.assignment-import-record.v1',
+      source_app: 'Pedalion',
+      pasms_system_of_record: 'PASMS',
+      school_id: actor.school_id || '',
+      assignment_id: src.assignment_id || src.worksheet_id || null,
+      worksheet_id: src.worksheet_id || null,
+      student_id: src.student_id || null,
+      class_id: src.class_id || null,
+      subject: src.subject || null,
+      grade_level: src.grade_level || null,
+      status: src.status || 'assigned',
+      score_percent: typeof src.score_percent === 'number' ? src.score_percent : null,
+      imported_at: now(),
+      imported_by: actor.user_id || actor.uid || 'local-admin',
+    };
+
+    let existing = null;
+    if (store && typeof store.getDoc === 'function') existing = await store.getDoc('pedalion_assignment_imports', record_id);
+    else if (store && typeof store.get === 'function') existing = await store.get('pedalion_assignment_imports', record_id);
+    else if (store && typeof store.list === 'function') existing = (await store.list('pedalion_assignment_imports')).find(r => r?.import_id === record_id || r?.id === record_id) || null;
+    else if (db && typeof db.collection === 'function') {
+      const doc = await db.collection('pedalion_assignment_imports').doc(record_id).get();
+      existing = doc && doc.exists ? (doc.data?.() || { id: record_id }) : null;
+    }
+
+    if (existing) { skipped_existing += 1; persist_rows.push({ ...row, persisted: false, reason: 'already_imported' }); continue; }
+
+    if (store && typeof store.runTransaction === 'function') {
+      await store.runTransaction(async (tx) => { await tx.put('pedalion_assignment_imports', record_id, record); });
+    } else if (store && typeof store.put === 'function') {
+      await store.put('pedalion_assignment_imports', record_id, record);
+    } else if (db && typeof db.collection === 'function') {
+      await db.collection('pedalion_assignment_imports').doc(record_id).set(record);
+    } else {
+      throw new EnrollmentError('invalid-argument', 'store or db required');
+    }
+    persisted += 1;
+    persist_rows.push({ ...row, persisted: true });
+  }
+
+  return { ...validated, status: validated.rows.every((r) => r.ok) ? 'imported' : 'imported_with_errors', persisted, skipped_existing, rows: persist_rows };
 }

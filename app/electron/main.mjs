@@ -29,7 +29,7 @@ import { cohortAverage, studentPercentile, attendanceAggregate, staffingRatio, c
 import { classGlassesFinalGrade, questionMissStats, buildAssessmentBreakdown, normalizeSharedIdentity, correlationFromPairs, worksheetAnalytics } from '../analytics-extended.mjs';
 import { registerAnalyticsIntegrations } from './analytics-integrations.mjs';
 import { safeRenderWorksheet } from '../shared-worksheets-trusted.mjs';
-import { exportPedalionRoster, validatePedalionAssignmentExport } from '../roster-service.mjs';
+import { exportPedalionRoster, validatePedalionAssignmentExport, importPedalionAssignments } from '../roster-service.mjs';
 import { createTrustedClient } from '../trusted-client.mjs';
 import { createTrustedFlows } from './trusted-flows.mjs';
 import { normalizeTrustedConfig, readTrustedConfig, writeTrustedConfig } from '../trusted-config.mjs';
@@ -580,10 +580,10 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    return { canceled: false, type, format, count: rows.length, filePath: res.filePath, no_secrets: true, disbursement: 'not_processed', tax_withholding: 'not_calculated' };
  });
 
- // PASMS-HANDOFF: validate/import Pedalion assignment export JSON
+ // PASMS-HANDOFF: validate/import Pedalion assignment export JSON (persists accepted rows)
  ipcMain.handle('sms:importPedalionAssignments', async (_e, payload = {}) => {
    if (!can(ACTOR, 'admin', { type: 'import' })) throw new Error('permission-denied: server-side admin required');
-   return await validatePedalionAssignmentExport({ actor: ACTOR, db, payload });
+   return await importPedalionAssignments({ actor: ACTOR, db, payload });
  });
 
  // Full local backup (all collections) to a single JSON file. No secrets.

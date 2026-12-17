@@ -434,9 +434,10 @@ $('importPedalionForm').addEventListener('submit', async (e) => {
     const payload = JSON.parse(await file.text());
     const out = await api('/v1/import/pedalion-assignments', payload);
     const rows = Array.isArray(out.rows) ? out.rows : [];
-    const lines = rows.map(r => `${r.ok ? 'OK' : 'ERR'} ${r.assignment_id || '(no assignment id)'} student=${r.student_id || '(none)'} known_in_pasms=${r.known_in_pasms}${r.error ? ' - '+r.error : ''}`);
-    result.textContent = `Status: ${out.status} | accepted ${out.accepted}/${out.total}\n` + lines.join('\n');
-    ioMsg(`Pedalion JSON ${out.status}: ${out.accepted}/${out.total} accepted.`, out.accepted === out.total);
+    const lines = rows.map(r => `${r.ok ? 'OK' : 'ERR'} ${r.assignment_id || '(no assignment id)'} student=${r.student_id || '(none)'} known_in_pasms=${r.known_in_pasms}${r.persisted ? ' persisted=yes' : (r.reason ? ` persisted=no(${r.reason})` : '')}${r.error ? ' - '+r.error : ''}`);
+    const persisted = typeof out.persisted === 'number' ? ` | persisted ${out.persisted}` : '';
+    result.textContent = `Status: ${out.status} | accepted ${out.accepted}/${out.total}${persisted}\n` + lines.join('\n');
+    ioMsg(`Pedalion JSON ${out.status}: ${out.accepted}/${out.total} accepted${persisted}.`, out.accepted === out.total);
     $('importPedalionFile').value = '';
   } catch (err) { ioMsg(`Could not validate/import Pedalion JSON: ${String(err?.message || err)}`); }
 });

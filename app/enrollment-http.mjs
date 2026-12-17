@@ -12,7 +12,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
-import { addStudent, removeStudent, addClass, validatePedalionAssignmentExport } from './roster-service.mjs';
+import { addStudent, removeStudent, addClass, validatePedalionAssignmentExport, importPedalionAssignments } from './roster-service.mjs';
 import { recordGrade, listGrades } from './gradebook-service.mjs';
 import { recordAttendance, listAttendance } from './attendance-service.mjs';
 import { getPortal } from './portal-service.mjs';
@@ -306,14 +306,14 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       return;
     }
 
-    // PASMS-HANDOFF: validate/import Pedalion assignment export JSON
+    // PASMS-HANDOFF: validate/import Pedalion assignment export JSON (persists accepted rows)
     if (url.pathname === IMPORT_PEDALION_ASSIGNMENTS_PATH) {
       if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       const payload = await readBody();
       if (payload === null) return;
-      try { send(200, await validatePedalionAssignmentExport({ actor, store, payload })); } catch (e) { mapError(e); }
+      try { send(200, await importPedalionAssignments({ actor, store, payload })); } catch (e) { mapError(e); }
       return;
     }
 

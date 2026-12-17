@@ -584,8 +584,9 @@ document.querySelector('#importPedalionAssignmentsFile')?.addEventListener('chan
     const payload = JSON.parse(await file.text());
     const r = await window.sms.importPedalionAssignments(payload);
     const rows = Array.isArray(r.rows) ? r.rows : [];
-    if (msg) msg.textContent = `Pedalion JSON ${r.status}: ${r.accepted}/${r.total} accepted.`;
-    if (out) out.textContent = rows.map(row => `${row.ok ? 'OK' : 'ERR'} ${row.assignment_id || '(no assignment id)'} student=${row.student_id || '(none)'} known_in_pasms=${row.known_in_pasms}${row.error ? ' - '+row.error : ''}`).join('\n');
+    const persisted = typeof r.persisted === 'number' ? ` | persisted ${r.persisted}` : '';
+    if (msg) msg.textContent = `Pedalion JSON ${r.status}: ${r.accepted}/${r.total} accepted${persisted}.`;
+    if (out) out.textContent = rows.map(row => `${row.ok ? 'OK' : 'ERR'} ${row.assignment_id || '(no assignment id)'} student=${row.student_id || '(none)'} known_in_pasms=${row.known_in_pasms}${row.persisted ? ' persisted=yes' : (row.reason ? ` persisted=no(${row.reason})` : '')}${row.error ? ' - '+row.error : ''}`).join('\n');
   } catch (err) {
     if (msg) msg.textContent = 'Error: ' + (err?.message || err);
     if (out) out.textContent = '';
