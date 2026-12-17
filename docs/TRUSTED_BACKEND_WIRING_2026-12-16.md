@@ -54,7 +54,18 @@ tab shows "Open online parent portal" once signed in (renders with the same port
 `tests/firebase-trusted.test.mjs`. Full suite 545 tests, 544 pass, 0 fail, 1 skipped.
 Runtime: `SMOKE=1 electron .` renders; website pages load with no console errors.
 
+## Grades/finance reads (added 2026-12-17)
+
+- `app/electron/trusted-flows.mjs` switches the `sms:getGrades` and `sms:getFinance`
+  IPC handlers to the trusted API whenever a session exists, and keeps the local-first
+  path otherwise. Responses carry `source: 'trusted' | 'local'`; the Finance tab shows it.
+- The trusted finance response is normalized back to the local view (records, totals,
+  balance, aging, by period/account) and scrubbed; no client role or unknown args are
+  forwarded to the server.
+- Tests: `tests/trusted-flows.test.mjs`, wiring checks in `tests/trusted-app-wiring.test.mjs`.
+  Full suite 561 tests, 560 pass, 0 fail, 1 skipped; Electron `SMOKE=1` renders.
+
 ## Next
 
-- Merge `next-backend-wiring` into `main` after review.
-- Wire the remaining data flows (grades, finance reads) through the same client when needed.
+- Merge into `main` after review.
+- Remaining PASMS items need outside resources: payments, iOS, legal review, rules emulator.

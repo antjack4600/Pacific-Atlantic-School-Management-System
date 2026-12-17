@@ -29,6 +29,13 @@ test('main registers the trusted IPC handlers and keeps the session in memory', 
   assert.ok(!/ipcMain\.handle\('sms:trustedSignIn'[\s\S]{0,400}_e\b/.test(MAIN), 'sign-in takes no renderer data');
 });
 
+test('grades/finance reads go through the trusted flows with local fallback', () => {
+  assert.match(MAIN, /import \{ createTrustedFlows \} from '\.\/trusted-flows\.mjs'/);
+  assert.match(MAIN, /trustedFlows\(\)\.getGrades\(filters \|\| \{\}\)/);
+  assert.match(MAIN, /trustedFlows\(\)\.getFinance\(args \|\| \{\}\)/);
+  assert.match(MAIN, /if \(!cfg\.serverUrl \|\| !trustedSession\.idToken\) return null/);
+});
+
 test('preload exposes the trusted methods (no raw ipcRenderer)', () => {
   for (const m of ['trustedConfigGet', 'trustedConfigSet', 'trustedSignIn', 'trustedSignOut', 'trustedParentPortal']) {
     assert.ok(PRELOAD.includes(m), m);

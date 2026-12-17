@@ -299,8 +299,9 @@ async function refreshFinance(filterStudent) {
   try {
     const sid = typeof filterStudent === 'string' ? filterStudent.trim() : (document.querySelector('#finStudentFilter')?.value || '').trim();
     const args = sid ? { student_id: sid } : {};
-    const { records, totals, studentBalance, aging, byPeriod, byAccountTag, disbursement, tax_withholding, no_payment } =
+    const { records, totals, studentBalance, aging, byPeriod, byAccountTag, disbursement, tax_withholding, no_payment, source } =
       await window.sms.getFinance(args);
+    setText('#financeSource', source === 'trusted' ? 'Data source: trusted backend (online).' : 'Data source: local.');
     renderFinanceTotals(totals || {});
     renderFinanceBalance(sid, studentBalance, totals || {});
     renderFinanceRecords(records || []);

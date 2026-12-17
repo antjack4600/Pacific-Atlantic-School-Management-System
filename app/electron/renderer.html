@@ -278,6 +278,7 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
  <!-- Totals + balance -->
  <fieldset class="finance-section" id="financeTotalsPanel"><legend>Totals + balance (round money 2)</legend>
    <div id="financeTotals" class="muted" role="status" aria-live="polite"></div>
+   <p id="financeSource" class="muted"></p>
    <div class="inline-form">
      <label>Student ID (blank = whole school) <input id="finStudentFilter" autocomplete="off"></label>
      <button type="button" id="finBalance">Show balance</button>

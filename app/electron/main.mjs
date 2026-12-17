@@ -31,6 +31,7 @@ import { registerAnalyticsIntegrations } from './analytics-integrations.mjs';
 import { safeRenderWorksheet } from '../shared-worksheets-trusted.mjs';
 import { exportPedalionRoster, validatePedalionAssignmentExport } from '../roster-service.mjs';
 import { createTrustedClient } from '../trusted-client.mjs';
+import { createTrustedFlows } from './trusted-flows.mjs';
 import { normalizeTrustedConfig, readTrustedConfig, writeTrustedConfig } from '../trusted-config.mjs';
 import { buildLoginUrl, startLoopbackReceiver } from '../loopback-auth.mjs';
 
@@ -175,6 +176,31 @@ function registerTrustedIpc() {
   const client = createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
   return client.parentPortal();
  });
+}
+
+// Grades/finance reads: trusted API when signed in online, local-first otherwise.
+let trustedFlowsInstance = null;
+function trustedFlows() {
+ trustedFlowsInstance ??= createTrustedFlows({
+  getClient: () => {
+   const cfg = trustedConfig();
+   if (!cfg.serverUrl || !trustedSession.idToken) return null; // offline / signed out -> local
+   return createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
+  },
+  local: {
+   getGrades: async (filters) => scrubFinance(await store.getGrades(filters || {}, ACTOR)),
+   getFinance: async (args) => {
+    const snap = await db.collection('finance').get();
+    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+    const student_id = typeof args?.student_id === 'string' ? args.student_id : null;
+    const scopedRaw = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
+    const scoped = scopedRaw.map((r) => scrubFinance(r));
+    const sorted = scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || '')));
+    return scrubFinance({ records: sorted, totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, scopedRaw) : null, aging: aging(scoped), byPeriod: byPeriod(scoped), byAccountTag: byAccountTag(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true });
+   },
+  },
+ });
+ return trustedFlowsInstance;
 }
 
 function registerIpc() {
@@ -463,14 +489,7 @@ ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
 
  ipcMain.handle('sms:getFinance', async (_e, args = {}) => {
  if (!can(ACTOR, 'finance.read', { type: 'finance' })) throw new Error('permission-denied: server-side admin required');
- const snap = await db.collection('finance').get();
- const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
- const student_id = typeof args?.student_id === 'string' ? args.student_id : null;
- const scopedRaw = student_id ? rows.filter((r) => r.student_id === student_id) : rows;
- // Fix round 1/5 finding #4: no secrets on read; scrub secret keys (incl `authorization`) from records + derived; defense-in-depth
- const scoped = scopedRaw.map((r) => scrubFinance(r));
- const sorted = scoped.sort((a, b) => String(b.recorded_at || '').localeCompare(String(a.recorded_at || '')));
- return scrubFinance({ records: sorted, totals: totals(scoped), studentBalance: student_id ? studentBalance(student_id, scopedRaw) : null, aging: aging(scoped), byPeriod: byPeriod(scoped), byAccountTag: byAccountTag(scoped), disbursement: 'not_processed', tax_withholding: 'not_calculated', no_payment: true });
+ return trustedFlows().getFinance(args || {});
  });
 
  // ---- Task 6 finance tab: expense + vendor (Task 4 createExpense/createVendor). SERVER-SIDE `can`; NO client role;
@@ -765,7 +784,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
 
  ipcMain.handle('sms:getGrades', async (_e, filters = {}) => {
  if (!can(ACTOR, 'grade.read', { type: 'grade' })) throw new Error('permission-denied: server-side role check failed'); // `sms:getGrades` `can`
- return scrubFinance(await store.getGrades(filters || {}, ACTOR)); // `scrubFinance`; no grading change
+ return trustedFlows().getGrades(filters || {}); // trusted when signed in online; local-first otherwise
 });
 
  ipcMain.handle('sms:getAnalytics', async (args = {}) => {
