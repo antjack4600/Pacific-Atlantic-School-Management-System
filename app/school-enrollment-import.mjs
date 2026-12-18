@@ -134,10 +134,20 @@ export function parseTeacherFolderName(folderName) {
  * Infer a whole-school enrollment review model from a downloaded Drive tree.
  * Inputs are buffers only; nothing is written or modified.
  */
-export async function collectSchoolEnrollment({ gradebookFiles = [], progressFiles = [], teacherFolderNames = [] } = {}) {
+export async function collectSchoolEnrollment({ gradebookFiles = [], progressFiles = [], teacherFolderNames = [], repairWorkbook = null } = {}) {
   const students = [];
   const classMap = new Map();
   const issues = [];
+  // Real school exports contain damaged workbooks. Callers may inject a
+  // repairer (e.g. strip broken drawing parts) that returns a clean buffer.
+  const parseWithRepair = async (buffer, parse) => {
+    try { return await parse(buffer); } catch (e) {
+      if (typeof repairWorkbook !== 'function') throw e;
+      const repaired = await repairWorkbook(buffer);
+      if (!repaired) throw e;
+      return parse(repaired);
+    }
+  };
   const subjects = new Map(); // lowercase -> display name (first seen)
   let school_name = '';
 
@@ -147,19 +157,32 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
     if (!classMap.has(class_id)) classMap.set(class_id, { class_id, name, grade_level: grade, section, homeroom_teacher: '', student_ids: [] });
     return classMap.get(class_id);
   };
+  // Grade folders may carry the class in parentheses: "Grade 5 ( Amazon )".
+  const parseGradeFolder = (name) => {
+    const m = String(name ?? '').match(/^(.*?)\s*\(\s*([^)]+)\s*\)\s*$/);
+    if (m) return { grade: m[1].trim(), section: m[2].trim() };
+    return { grade: String(name ?? '').trim(), section: '' };
+  };
   const gradeFromPath = (p) => {
     const parts = String(p).split('/');
     if (parts.length < 2) return { grade: '', section: '' };
-    const grade = parts[0] || '';
-    const section = parts.length >= 4 ? parts[1] : '';
-    return { grade, section };
+    const g = parseGradeFolder(parts[0]);
+    const section = parts.length >= 4 ? (parts[1] || '') : g.section;
+    return { grade: g.grade, section };
   };
 
   const isTemplate = (path) => /template/i.test(String(path).split('/').pop() || '');
 
   for (const file of gradebookFiles) {
     if (isTemplate(file.path)) continue; // template workbooks are not students
-    const parsed = await parseGradebookWorkbook(file.buffer, { filename: String(file.path).split('/').pop() });
+    let parsed;
+    try {
+      parsed = await parseWithRepair(file.buffer, (buf) => parseGradebookWorkbook(buf, { filename: String(file.path).split('/').pop() }));
+    } catch (e) {
+      // real school exports contain damaged workbooks: report, never abort the whole school
+      issues.push({ type: 'unreadable_workbook', path: file.path, error: String(e?.message || e).slice(0, 120) });
+      continue;
+    }
     if (!school_name && parsed.school_name) school_name = parsed.school_name;
     for (const s of Object.keys(parsed.subjects)) {
       const key = s.trim();
@@ -190,7 +213,13 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
 
   for (const file of progressFiles) {
     if (isTemplate(file.path)) continue; // template workbooks are not students
-    const parsed = await parseProgressReportWorkbook(file.buffer);
+    let parsed;
+    try {
+      parsed = await parseWithRepair(file.buffer, (buf) => parseProgressReportWorkbook(buf));
+    } catch (e) {
+      issues.push({ type: 'unreadable_workbook', path: file.path, error: String(e?.message || e).slice(0, 120) });
+      continue;
+    }
     if (!school_name && parsed.grade) { /* school name only comes from gradebooks */ }
     const { grade, section } = gradeFromPath(file.path);
     const cls = classFor(grade, section);
@@ -232,6 +261,41 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
     subjects: [...subjects.values()].sort(),
     issues,
     totals: { students: students.length, teachers: teacherList.length, classes: classMap.size },
+  };
+}
+
+/**
+ * Map the review model to the `enrollSchool` payload (app/school-enrollment-service.mjs).
+ * The caller supplies the school account password (never logged, never stored here).
+ * Parents are not in a Stardom-style folder drop, so they are omitted unless given.
+ */
+export function reviewToEnrollmentPayload(review, { password = '', school = {}, parents = [] } = {}) {
+  const r = review && typeof review === 'object' ? review : {};
+  const classes = (Array.isArray(r.classes) ? r.classes : []).map((c) => ({
+    name: String(c.name || '').trim(),
+    grade_level: String(c.grade_level || '').trim(),
+    homeroom_teacher: String(c.homeroom_teacher || '').trim(),
+  })).filter((c) => c.name);
+  const classIds = new Set(classes.map((c) => slug(c.name)));
+  const students = (Array.isArray(r.students) ? r.students : []).map((s) => ({
+    name: String(s.name || '').trim(),
+    class_id: String(s.class_id || slug([s.grade, s.section].filter(Boolean).join(' '))),
+  })).filter((s) => s.name && classIds.has(s.class_id));
+  const teachers = (Array.isArray(r.teachers) ? r.teachers : []).map((t) => ({
+    name: String(t.name || '').trim(),
+    subject_hint: String(t.subject_hint || '').trim(),
+  })).filter((t) => t.name);
+  return {
+    request_type: 'school_enrollment',
+    school: {
+      name: String(school.name || r.school?.name || '').trim(),
+      city: String(school.city || r.school?.city || '').trim(),
+    },
+    account: { password: String(password || '') },
+    teachers,
+    classes,
+    students,
+    parents: Array.isArray(parents) ? parents : [],
   };
 }
 

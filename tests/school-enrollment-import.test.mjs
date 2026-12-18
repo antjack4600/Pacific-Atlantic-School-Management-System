@@ -242,3 +242,61 @@ test('template workbooks are skipped, not enrolled as students', async () => {
   assert.equal(out.totals.students, 0);
   assert.equal(out.issues.filter((i) => i.type === 'progress_without_gradebook').length, 0);
 });
+
+// ---- seam: real-folder robustness (2026-2027 school drop) ----
+
+test('grade folders with the class in parentheses become grade + section', async () => {
+  const out = await collectSchoolEnrollment({
+    gradebookFiles: [
+      { path: 'Grade 5 ( Amazon )/Grading System/Aung Min.xlsx', buffer: await gradebookBuffer() },
+      { path: 'Grade 4/Apple/Grading System/Aung Min.xlsx', buffer: await gradebookBuffer() },
+    ],
+  });
+  const names = out.classes.map((c) => c.name).sort();
+  assert.deepEqual(names, ['Grade 4 Apple', 'Grade 5 Amazon']);
+  const g5 = out.classes.find((c) => c.name === 'Grade 5 Amazon');
+  assert.equal(g5.grade_level, 'Grade 5');
+  assert.equal(g5.section, 'Amazon');
+});
+
+test('a broken workbook is reported as an issue and repaired when a repairer is provided', async () => {
+  const good = await gradebookBuffer();
+  const broken = Buffer.from('this is not a workbook');
+  const withoutRepair = await collectSchoolEnrollment({
+    gradebookFiles: [{ path: 'Grade 1/Kangaroo/Grading System/Aung Min.xlsx', buffer: broken }],
+  });
+  assert.deepEqual(withoutRepair.issues.map((i) => i.type), ['unreadable_workbook']);
+  assert.equal(withoutRepair.students.length, 0);
+
+  const repaired = await collectSchoolEnrollment({
+    gradebookFiles: [{ path: 'Grade 1/Kangaroo/Grading System/Aung Min.xlsx', buffer: broken }],
+    repairWorkbook: async () => good,
+  });
+  assert.deepEqual(repaired.issues.map((i) => i.type), []);
+  assert.equal(repaired.students.length, 1);
+});
+
+test('reviewToEnrollmentPayload maps the review model to the enrollSchool payload', async () => {
+  const { reviewToEnrollmentPayload } = await import('../app/school-enrollment-import.mjs');
+  const review = {
+    school: { name: SCHOOL, city: 'Yangon' },
+    classes: [
+      { class_id: 'grade-1-kangaroo', name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Safia' },
+    ],
+    students: [
+      { name: 'Aung Min', class_id: 'grade-1-kangaroo' },
+      { name: 'Ghost', class_id: 'no-such-class' },
+    ],
+    teachers: [{ name: 'Safia', subject_hint: '' }, { name: '' }],
+  };
+  const payload = reviewToEnrollmentPayload(review, { password: 'GoodPassw0rd!' });
+  assert.equal(payload.request_type, 'school_enrollment');
+  assert.deepEqual(payload.school, { name: SCHOOL, city: 'Yangon' });
+  assert.equal(payload.account.password, 'GoodPassw0rd!');
+  assert.deepEqual(payload.teachers, [{ name: 'Safia', subject_hint: '' }]);
+  assert.deepEqual(payload.classes, [{ name: 'Grade 1 Kangaroo', grade_level: 'Grade 1', homeroom_teacher: 'Safia' }]);
+  assert.deepEqual(payload.students, [{ name: 'Aung Min', class_id: 'grade-1-kangaroo' }], 'student of an unknown class is dropped');
+  assert.deepEqual(payload.parents, []);
+  // no password is invented
+  assert.equal(reviewToEnrollmentPayload(review).account.password, '');
+});
