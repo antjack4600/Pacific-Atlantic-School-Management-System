@@ -84,14 +84,30 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
 
   return async function enrollmentHandler(req, res) {
     const url = new URL(req.url || '/', 'http://localhost');
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    const allowOrigin = corsOrigin && corsOrigin !== '*' ? corsOrigin : (corsOrigin === '*' ? '*' : '');
     const cors = {
-      'access-control-allow-origin': corsOrigin,
+      ...(allowOrigin ? { 'access-control-allow-origin': allowOrigin } : {}),
       'access-control-allow-methods': 'GET, POST, OPTIONS',
       'access-control-allow-headers': 'content-type, authorization',
       'access-control-max-age': '3600',
+      'vary': 'Origin',
+    };
+    const security = {
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      'x-frame-options': 'DENY',
+      'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+      'cache-control': 'no-store',
     };
     const send = (status, body, extra = {}) => {
-      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...cors, ...extra });
+      // If origin is explicitly allowlisted, echo it only when matched; reject mismatches are handled below.
+      const headers = { 'content-type': 'application/json; charset=utf-8', ...security, ...cors, ...extra };
+      if (allowOrigin && allowOrigin !== '*' && origin && origin !== allowOrigin) {
+        // don't reflect untrusted origins
+        delete headers['access-control-allow-origin'];
+      }
+      res.writeHead(status, headers);
       res.end(JSON.stringify(body));
     };
     const mapError = (e) => {

@@ -6,20 +6,27 @@
 <nav class="nav" aria-label="Main"><div class="wrap nav-inner"><a class="brand" href="index.html"><img class="logo" src="../assets/logo.svg" alt="" width="36" height="36"><span>Pacific Atlantic School Management System</span></a><a class="btn btn-sm" href="login.html">Log in</a></div></nav>
 <main id="main" class="wrap"><section class="band">
 <h1>Privacy Policy</h1>
-<p class="lead"><strong>Draft for legal review.</strong> This page describes how PASMS actually handles data today; final wording still needs a lawyer's review.</p>
+<p class="lead"><strong>Draft for legal review.</strong> Last updated: 2026-12-18. This page describes how PASMS actually handles data today; final wording still needs a lawyer's review.</p>
 
 <h2>Who we are</h2>
 <p>PASMS (Pacific Atlantic School Management System) is school administration software. Schools use it to manage their students, staff, classes, grades, attendance, messages and finance records.</p>
 
-<h2>What data is handled</h2>
+<h2>Data we may collect</h2>
 <ul>
- <li><strong>School account:</strong> school name, city, contact email, username and a password stored only as a salted hash (never in plain text).</li>
- <li><strong>People records:</strong> names, usernames and roles of staff, students and parents created by the school.</li>
- <li><strong>School records:</strong> grades, attendance, messages and finance entries the school enters or imports.</li>
+ <li>Account and school information provided by administrators (school name, city, contact email, usernames, roles). Passwords are stored only as salted hashes, never in plain text.</li>
+ <li>School records entered by authorized users (students, classes, attendance, grades, messages, finance records) as needed for school operations.</li>
+ <li>Technical data required to operate the service (device/browser info, logs, security events).</li>
 </ul>
 
-<h2>Children's data (COPPA / FERPA)</h2>
-<p>PASMS stores records about students, many of them minors, on behalf of the school. Schools and parents/guardians are responsible for consent and for requesting access, correction or deletion - contact your school administrator. PASMS does not use student data for advertising, profiling or any secondary purpose.</p>
+<h2>How we use data</h2>
+<ul>
+ <li>To provide school management features and maintain records.</li>
+ <li>To secure accounts and prevent abuse.</li>
+ <li>To support and improve the service.</li>
+</ul>
+
+<h2>Children and student data (COPPA / FERPA)</h2>
+<p>PASMS may be used by schools to manage student records, many of them minors. Schools/administrators are responsible for obtaining required permissions and consents, and parents/guardians should contact their school for access, correction or deletion. PASMS does not use student data for advertising or profiling, and does not knowingly collect personal information directly from children under 13.</p>
 
 <h2>What we do not do</h2>
 <ul>
@@ -28,18 +35,22 @@
  <li>No payment processing (PASMS records tuition entries only).</li>
 </ul>
 
+<h2>Cookies and tracking</h2>
+<p>Non-essential cookies/scripts are blocked until you choose in the cookie banner (accept, reject or customize). Necessary storage is used for core functionality and to remember your choice. Your choice is stored on this device only.</p>
+
 <h2>Where data lives</h2>
 <p>PASMS is local-first: school data is stored on the school's own device(s). If a school connects the optional trusted backend, data is also stored in its configured Firebase project, protected by server-side access control.</p>
 
-<h2>Retention and deletion</h2>
-<p>Schools control their data. To request deletion of a school account and its data, contact your school administrator or the PASMS team. Deletion removes the school account, people records and school records from the connected systems.</p>
+<h2>Data retention and deletion</h2>
+<p>Data is retained as needed for school operations and legal/administrative requirements. Authorized administrators can request account deletion from the Settings page; the PASMS team completes it after review. Contact us for deletion requests and timelines.</p>
 
 <h2>Security</h2>
-<p>Passwords are salted and hashed, API access uses verified identity tokens with server-side roles, and the web pages run with a strict content security policy. No system is perfectly secure; report problems through the Contact page.</p>
+<p>We use reasonable technical and organizational measures (hashed passwords, verified identity tokens, server-side roles, strict content security policy), but no system is 100% secure. Do not share credentials. Report problems through the <a href="contact.html">Contact page</a>.</p>
 
 <h2>Contact</h2>
-<p>Privacy questions: use the <a href="contact.html">Contact page</a> (topic: Other).</p>
+<p>Privacy questions: <a href="mailto:support@pacificatlanticsms.com">support@pacificatlanticsms.com</a> (placeholder - replace with the official contact) or the <a href="contact.html">Contact page</a>.</p>
 </section></main>
 <footer class="foot grad-dark"><div class="wrap muted small">Pacific Atlantic School Management System · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></div></footer>
 <script src="site.js"></script>
+<script src="cookie-consent.js"></script>
 </body></html>

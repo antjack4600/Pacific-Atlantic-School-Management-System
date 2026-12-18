@@ -108,3 +108,18 @@ table.review input,table.review select{width:100%;min-height:38px;padding:6px 8p
 
 /* mobile touch targets: repeated nav/footer links get a 44px hit area */
 @media (max-width:720px){.foot a,.nav-links a,.auth-alt a{display:inline-block;padding:11px 8px;min-height:44px}.btn,.btn-sm{min-height:44px}}
+/* 2026-12-18 visual polish + accessibility pass */
+:root { --focus: var(--blue); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.btn, button { transition: transform .08s ease, box-shadow .12s ease, opacity .12s ease; }
+.btn:hover, button:hover { transform: translateY(-1px); }
+.btn:active, button:active { transform: translateY(0); }
+.muted { opacity: .86; }
+.card, .tile { border-radius: 14px; }
+input, select, textarea { border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
