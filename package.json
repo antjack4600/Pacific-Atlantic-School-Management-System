@@ -66,5 +66,8 @@
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "firebase-admin": "^14.5.1"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

@@ -64,11 +64,13 @@ function tr(key, fallback = key) { return t(key) || fallback; }
 
 function renderLangList() {
  if (!langList) return;
- langList.innerHTML = LANGS.map((l) => `
-  <button type="button" class="lang-option${l.id === currentLang ? ' active' : ''}" data-lang-set="${escapeHtml(l.id)}" lang="${escapeHtml(l.id)}">
-   <span class="lang-option-flag" aria-hidden="true">${escapeHtml(l.flag)}</span>
-   <span class="lang-option-label">${escapeHtml(l.label)}</span>
-  </button>`).join('');
+ clearEl(langList);
+ for (const l of LANGS) {
+  langList.append(mk('button', { type: 'button', className: `lang-option${l.id === currentLang ? ' active' : ''}`, 'data-lang-set': l.id, lang: l.id }, [
+   mk('span', { className: 'lang-option-flag', 'aria-hidden': 'true', text: l.flag }),
+   mk('span', { className: 'lang-option-label', text: l.label })
+  ]));
+ }
 }
 function renderLanguageFace() {
  const l = langDef();
@@ -141,6 +143,20 @@ applySavedColor(); currentLang = restoreLang(); renderLangList(); syncPopovers()
 function escapeHtml(v) {
  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function clearEl(el) { if (el) el.replaceChildren(); }
+function txt(v) { return document.createTextNode(String(v == null ? '' : v)); }
+function mk(tag, props = {}, children = []) {
+ const n = document.createElement(tag);
+ for (const [k, val] of Object.entries(props || {})) {
+  if (k === 'className') n.className = val;
+  else if (k === 'text') n.textContent = val == null ? '' : String(val);
+  else if (k === 'dataset') Object.assign(n.dataset, val);
+  else if (k.startsWith('on') && typeof val === 'function') n.addEventListener(k.slice(2).toLowerCase(), val);
+  else if (val !== false && val != null) n.setAttribute(k, val === true ? '' : String(val));
+ }
+ for (const c of [].concat(children)) { if (c == null) continue; n.append(c.nodeType ? c : txt(c)); }
+ return n;
+}
 
 let state = { classes: [], students: [], teachers: [], grades: [], counts: {} };
 
@@ -163,57 +179,73 @@ function showError(e) { console.error('SMS error', e); const r = $('#gradeResult
 function renderCounts() {
  const c = state.counts || {};
  const items = [['Classes', c.classes], ['Students', c.students], ['Teachers', c.teachers], ['Grades', c.grades]];
- $('#counts').innerHTML = items.map(([k, v]) => `<div class="card"><div class="num">${escapeHtml(v ?? 0)}</div><div class="lbl">${escapeHtml(k)}</div></div>`).join('');
+ const host = $('#counts');
+ clearEl(host);
+ for (const [k, v] of items) host.append(mk('div', { className: 'card' }, [mk('div', { className: 'num', text: v ?? 0 }), mk('div', { className: 'lbl', text: k })]));
 }
 
 function renderStudents() {
- $('#studentsBody').innerHTML = (state.students || []).map((s) => `<tr><td>${escapeHtml(s.student_id ?? s.id)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.grade_level ?? '')}</td></tr>`).join('') || `<tr><td colspan="3" class="muted">No students yet.</td></tr>`;
+ const body = $('#studentsBody');
+ clearEl(body);
+ const rows = state.students || [];
+ if (!rows.length) { body.append(mk('tr', {}, [mk('td', { colspan: '3', className: 'muted', text: 'No students yet.' })])); return; }
+ for (const s of rows) body.append(mk('tr', {}, [mk('td', { text: s.student_id ?? s.id }), mk('td', { text: s.name }), mk('td', { text: s.grade_level ?? '' })]));
 }
 
 function renderClasses() {
- $('#classesBody').innerHTML = (state.classes || []).map((c) => `<tr><td>${escapeHtml(c.class_id ?? c.id)}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.subject_id ?? '')}</td><td>${escapeHtml(c.teacher_id ?? '')}</td><td>${(c.student_ids || []).length}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">No classes yet.</td></tr>`;
+ const body = $('#classesBody');
+ clearEl(body);
+ const rows = state.classes || [];
+ if (!rows.length) { body.append(mk('tr', {}, [mk('td', { colspan: '5', className: 'muted', text: 'No classes yet.' })])); return; }
+ for (const c of rows) body.append(mk('tr', {}, [mk('td', { text: c.class_id ?? c.id }), mk('td', { text: c.name }), mk('td', { text: c.subject_id ?? '' }), mk('td', { text: c.teacher_id ?? '' }), mk('td', { text: (c.student_ids || []).length })]));
 }
 
 function renderGradebook() {
+ const body = $('#gradesBody');
+ clearEl(body);
  const rows = (state.grades || []).slice().sort((a, b) => String(b.graded_at || '').localeCompare(String(a.graded_at || '')));
- $('#gradesBody').innerHTML = rows.map((g) => `<tr><td>${escapeHtml(g.student_id)}</td><td>${escapeHtml(g.subject_id ?? '')}</td><td>${escapeHtml(g.score_percent)}</td><td>${escapeHtml(g.letter)}</td><td>${g.passed ? 'Pass' : 'Fail'}</td><td>${escapeHtml(g.term ?? '')}</td><td>${escapeHtml(g.graded_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="7" class="muted">No grades yet.</td></tr>`;
+ if (!rows.length) { body.append(mk('tr', {}, [mk('td', { colspan: '7', className: 'muted', text: 'No grades yet.' })])); return; }
+ for (const g of rows) body.append(mk('tr', {}, [mk('td',{text:g.student_id}), mk('td',{text:g.subject_id ?? ''}), mk('td',{text:g.score_percent}), mk('td',{text:g.letter}), mk('td',{text:g.passed ? 'Pass' : 'Fail'}), mk('td',{text:g.term ?? ''}), mk('td',{text:g.graded_at ?? ''})]));
 }
 
 function fillGradeSelects() {
  const classes = state.classes || [];
  const students = state.students || [];
- $('#gradeClass').innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
- $('#gradeStudent').innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
- // attendance selects
- const attClass = document.querySelector('#attClass'); const attStudent = document.querySelector('#attStudent');
- if (attClass) attClass.innerHTML = classes.map((c) => `<option value="${escapeHtml(c.class_id ?? c.id)}">${escapeHtml(c.name)}</option>`).join('');
- if (attStudent) attStudent.innerHTML = students.map((s) => `<option value="${escapeHtml(s.student_id ?? s.id)}">${escapeHtml(s.name)}</option>`).join('');
+ const fill = (sel, items, getVal, getLabel) => { if (!sel) return; clearEl(sel); for (const it of items) sel.append(mk('option', { value: getVal(it), text: getLabel(it) })); };
+ fill($('#gradeClass'), classes, c => c.class_id ?? c.id, c => c.name);
+ fill($('#gradeStudent'), students, s => s.student_id ?? s.id, s => s.name);
+ fill(document.querySelector('#attClass'), classes, c => c.class_id ?? c.id, c => c.name);
+ fill(document.querySelector('#attStudent'), students, s => s.student_id ?? s.id, s => s.name);
 }
 
 // Task 8: staff attendance-mode selector (manual toggle target staff member).
 function fillAttendanceModeStaff() {
  const sel = document.querySelector('#attModeStaff');
  if (!sel) return;
+ clearEl(sel);
  const teachers = state.teachers || [];
- sel.innerHTML = teachers.map((t) => `<option value="${escapeHtml(t.teacher_id ?? t.id ?? '')}">${escapeHtml(t.name ?? t.teacher_id ?? '')}</option>`).join('');
- if (sel && !teachers.length) sel.innerHTML = '<option value="">Select staff…</option>';
+ if (!teachers.length) { sel.append(mk('option', { value: '', text: 'Select staff…' })); return; }
+ for (const t of teachers) sel.append(mk('option', { value: t.teacher_id ?? t.id ?? '', text: t.name ?? t.teacher_id ?? '' }));
 }
 
 // Task 8: per-class attendance take buttons ("Students are present" check-all) rendered from roster.
 function renderClassAttendance() {
  const host = document.querySelector('#classAttendance');
  if (!host) return;
- host.innerHTML = (state.classes || []).map((c) => {
+ clearEl(host);
+ const rows = state.classes || [];
+ if (!rows.length) { host.append(mk('p', { className: 'muted', text: 'No classes yet.' })); return; }
+ for (const c of rows) {
   const roster = Array.isArray(c.student_ids) ? c.student_ids : [];
-  return `<button type="button" class="take-attendance-btn" data-class-id="${escapeHtml(c.class_id ?? c.id ?? '')}">Mark all present — ${escapeHtml(c.name ?? c.class_id ?? '')} (${roster.length} student${roster.length === 1 ? '' : 's'})</button>`;
- }).join('') || `<p class="muted">No classes yet.</p>`;
+  host.append(mk('button', { type: 'button', className: 'take-attendance-btn', 'data-class-id': c.class_id ?? c.id ?? '', text: `Mark all present — ${c.name ?? c.class_id ?? ''} (${roster.length} student${roster.length === 1 ? '' : 's'})` }));
+ }
 }
 
 function renderAttendance() {
  const body = document.querySelector('#attendanceBody');
  if (!body) return;
  const rows = (state.attendance || []).slice().sort((a, b) => String(b.taken_at || '').localeCompare(String(a.taken_at || '')));
- body.innerHTML = rows.map((a) => `<tr><td>${escapeHtml(a.student_id)}</td><td>${escapeHtml(a.class_id)}</td><td>${escapeHtml(a.status)}</td><td>${escapeHtml(a.taken_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">No attendance yet.</td></tr>`;
+ setSafeHTML(body, rows.map((a) => `<tr><td>${escapeHtml(a.student_id)}</td><td>${escapeHtml(a.class_id)}</td><td>${escapeHtml(a.status)}</td><td>${escapeHtml(a.taken_at ?? '')}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">No attendance yet.</td></tr>`);
 }
 
 // Tabs
@@ -255,7 +287,7 @@ const portalForm = document.querySelector('#portalForm');
 if (portalForm) portalForm.addEventListener('submit', async (e) => {
  e.preventDefault();
  const fd = Object.fromEntries(new FormData(e.target).entries());
- try { const p = await window.sms.getPortal(fd); renderPortal(p); } catch (err) { document.querySelector('#portalView').innerHTML = `<p class="muted">Error: ${escapeHtml(err?.message||err)}</p>`; }
+ try { const p = await window.sms.getPortal(fd); renderPortal(p); } catch (err) { setSafeHTML(document.querySelector('#portalView'), `<p class="muted">Error: ${escapeHtml(err?.message||err)}</p>`); }
 });
 
 function renderPortal(p) {
@@ -263,12 +295,12 @@ function renderPortal(p) {
  if (!host) return;
  const ro = p.readOnly ? 'read-only' : 'can edit/grade';
  const people = (p.students || (p.student ? [p.student] : []));
- host.innerHTML = `
+ setSafeHTML(host, `
  <p class="muted">Role <strong>${escapeHtml(p.role)}</strong> · ${escapeHtml(ro)} · ${p.classes.length} class(es) · ${people.length} student(s) · ${p.grades.length} grade(s) · ${p.attendance.length} attendance</p>
  <h3>Classes</h3><ul>${p.classes.map((c)=>`<li>${escapeHtml(c.name)} (${escapeHtml(c.class_id ?? c.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
  <h3>Student(s)</h3><ul>${people.map((s)=>`<li>${escapeHtml(s.name)} (${escapeHtml(s.student_id ?? s.id)})</li>`).join('')||'<li class="muted">none</li>'}</ul>
  <h3>Grades</h3><ul>${p.grades.map((g)=>`<li>${escapeHtml(g.student_id)} · ${escapeHtml(g.subject_id ?? '')} · ${escapeHtml(g.score_percent)}% · <strong>${escapeHtml(g.letter)}</strong> · ${g.passed?'Pass':'Fail'}</li>`).join('')||'<li class="muted">none</li>'}</ul>
- <h3>Attendance</h3><ul>${p.attendance.map((a)=>`<li>${escapeHtml(a.student_id)} · ${escapeHtml(a.status)} · ${escapeHtml(a.taken_at ?? '')}</li>`).join('')||'<li class="muted">none</li>'}</ul>`;
+ <h3>Attendance</h3><ul>${p.attendance.map((a)=>`<li>${escapeHtml(a.student_id)} · ${escapeHtml(a.status)} · ${escapeHtml(a.taken_at ?? '')}</li>`).join('')||'<li class="muted">none</li>'}</ul>`);
 }
 
 // messages + finance
@@ -284,7 +316,7 @@ if (financeForm) financeForm.addEventListener('submit', async (e) => {
   try { await window.sms.createFinance(fd); e.target.reset(); await refreshFinance(); } catch (err) { showError(err); }
 });
 
-async function refreshMessages() { try { const { messages } = await window.sms.getMessages({}); const ul=document.querySelector('#messagesBody'); if(ul) ul.innerHTML=messages.map((m)=>`<li><strong>${escapeHtml(m.from)}→${escapeHtml(m.to)}</strong> ${escapeHtml(m.subject||'')}: ${escapeHtml(m.body)}</li>`).join('')||'<li class="muted">No messages.</li>'; } catch {} }
+async function refreshMessages() { try { const { messages } = await window.sms.getMessages({}); const ul=document.querySelector('#messagesBody'); if(ul) setSafeHTML(ul, messages.map((m)=>`<li><strong>${escapeHtml(m.from)}→${escapeHtml(m.to)}</strong> ${escapeHtml(m.subject||'')}: ${escapeHtml(m.body)}</li>`).join('')||'<li class="muted">No messages.</li>'); } catch {} }
 
 // ---- Task 6 Finance tab: totals / balance / aging / period / audit / reconciliation / CSV / XLSX / payroll / expense / vendor / no-payment ----
 // Role checked SERVER-SIDE (app/roles.mjs can; ACTOR server-built; NO client role). NO payment processing; NO disbursement; NO tax;
@@ -293,7 +325,20 @@ function round2(n) { const x = Number(n); if (!Number.isFinite(x)) return 0; con
 function money(n) { return round2(n); }
 const AGING_BUCKETS = ['current', '1-30', '31-60', '61-90', '90+'];
 const setText = (sel, t) => { const el = document.querySelector(sel); if (el) el.textContent = t; };
-const setHtml = (sel, h) => { const el = document.querySelector(sel); if (el) el.innerHTML = h; };
+function setSafeHTML(el, html) {
+  if (!el) return;
+  const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+  doc.querySelectorAll('script,iframe,object,embed,link,meta,base').forEach(n => n.remove());
+  doc.querySelectorAll('*').forEach(n => {
+    for (const a of [...n.attributes]) {
+      const name = a.name.toLowerCase();
+      const val = String(a.value || '').trim().toLowerCase();
+      if (name.startsWith('on') || val.startsWith('javascript:') || name === 'srcdoc') n.removeAttribute(a.name);
+    }
+  });
+  el.replaceChildren(...doc.body.childNodes);
+}
+const setHtml = (sel, h) => { const el = document.querySelector(sel); if (el) setSafeHTML(el, h); };
 
 async function refreshFinance(filterStudent) {
   try {
@@ -333,11 +378,11 @@ function renderFinanceRecords(records) {
   // flat scalar; escaped; period + audit columns; no secrets
   const body = document.querySelector('#financeBody');
   if (!body) return;
-  body.innerHTML = records.map((r) => `<tr>
+  setSafeHTML(body, records.map((r) => `<tr>
     <td>${escapeHtml(r.student_id)}</td><td>${escapeHtml(r.type)}</td><td>${money(r.amount)}</td>
     <td>${escapeHtml(r.category ?? '')}</td><td>${escapeHtml(r.term ?? '')}</td><td>${escapeHtml(r.period ?? '')}</td>
     <td>${escapeHtml(r.account_tag ?? '')}</td><td>${escapeHtml(r.audit_id ?? '')}</td></tr>`).join('')
-    || `<tr><td colspan="8" class="muted">No records.</td></tr>`;
+    || `<tr><td colspan="8" class="muted">No records.</td></tr>`);
 }
 
 function renderAging(aging) {
@@ -373,10 +418,10 @@ async function refreshExpenses() {
     const { expenses } = await window.sms.getExpenses({});
     const list = (expenses || []);
     const body = document.querySelector('#expenseBody');
-    if (body) body.innerHTML = list.map((e) => `<tr>
+    if (body) setSafeHTML(body, list.map((e) => `<tr>
       <td>${money(e.amount)}</td><td>${escapeHtml(e.category ?? '')}</td><td>${escapeHtml(e.vendor_id ?? '')}</td>
       <td>${escapeHtml(e.account_tag ?? '')}</td><td>${escapeHtml(e.period ?? '')}</td><td>${escapeHtml(e.approval_status ?? '')}</td></tr>`).join('')
-      || '<tr><td colspan="6" class="muted">No expenses. no payment; disbursement=not_processed; tax_withholding=not_calculated.</td></tr>';
+      || '<tr><td colspan="6" class="muted">No expenses. no payment; disbursement=not_processed; tax_withholding=not_calculated.</td></tr>');
   } catch { /* optional channel */ }
 }
 
@@ -385,10 +430,10 @@ async function refreshVendors() {
     const { vendors } = await window.sms.getVendors({});
     const list = (vendors || []);
     const body = document.querySelector('#vendorBody');
-    if (body) body.innerHTML = list.map((v) => `<tr>
+    if (body) setSafeHTML(body, list.map((v) => `<tr>
       <td>${escapeHtml(v.name ?? '')}</td><td>${escapeHtml(v.vendor_id ?? '')}</td>
       <td>${escapeHtml(v.contact ?? v.email ?? '')}</td><td>${escapeHtml(v.category ?? '')}</td></tr>`).join('')
-      || '<tr><td colspan="4" class="muted">No vendors. no payment; no bank details; no secrets.</td></tr>';
+      || '<tr><td colspan="4" class="muted">No vendors. no payment; no bank details; no secrets.</td></tr>');
   } catch { /* optional channel */ }
 }
 
@@ -421,13 +466,13 @@ function renderQuestionAnalytics(p) {
  const q=p.questionAnalytics||{}; const misses=Array.isArray(p.questionMissStats)?p.questionMissStats:(q.questionMissStats||[]); const worksheets=p.worksheetAnalytics||{}; return `<div class="chart-card"><h3>Per-question miss stats + worksheet analytics</h3><p class="muted small">Which question students missed; missed_count; total_count; miss_rate; per-worksheet; per-student; per-class; per-subject; per-teacher; per-term; accuracy; completion; trends; printed IDs; source app.</p><div class="cards"><div class="card"><div class="card-label">Accuracy</div><div class="card-value">${analyticsPct(q.accuracyRate)}</div></div><div class="card"><div class="card-label">Incorrect</div><div class="card-value">${escapeHtml(q.incorrectCount??0)}</div></div><div class="card"><div class="card-label">Worst question</div><div class="card-value smalltext">${escapeHtml(q.worstQuestion?.question_id || 'No data')}</div></div><div class="card"><div class="card-label">Worksheets</div><div class="card-value">${escapeHtml(worksheets.worksheetCount??0)}</div></div></div><div class="table-wrap"><table class="table"><caption>N students missed question X</caption><thead><tr><th>Question</th><th>Missed</th><th>Total</th><th>Miss rate</th></tr></thead><tbody>${misses.map((m)=>`<tr><td>${escapeHtml(m.question_id)}</td><td>${escapeHtml(m.missed_count)}</td><td>${escapeHtml(m.total_count)}</td><td>${analyticsPct(m.miss_rate)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No per-question rows.</td></tr>'}</tbody></table></div><p class="muted small">Skorz / Pedalion / printed worksheets require real <code>question_results</code> + <code>worksheets</code> + shared <code>worksheet_id</code>; no invented answer keys.</p></div>`; }
 function renderAnalytics(p) {
  const host=document.querySelector('#analyticsBody'); if(!host) return; const msg=document.querySelector('#analyticsMsg'); const es='No school/students enrolled yet. Analytics will appear when student data is available.';
- if (p?.emptyState || (!p?.hasSchools && !p?.hasStudents)) { host.innerHTML=`<div class="analytics-empty" role="status"><h3>No analytics yet</h3><p>${es}</p></div>`; if(msg) msg.textContent=''; return; }
+ if (p?.emptyState || (!p?.hasSchools && !p?.hasStudents)) { setSafeHTML(host, `<div class="analytics-empty" role="status"><h3>No analytics yet</h3><p>${es}</p></div>`); if(msg) msg.textContent=''; return; }
  const records=p.classGlasses?.records || []; const score=p.scoreSummary || {}; const letters=p.letterSummary || {}; const attendance=p.attendanceBreakdown || {};
  const selected=p.student || {student_id:'',name:'Student'}; const classRank=p.classRank || {}; const schoolRank=p.schoolRank || {}; const classAvg=p.classAverage; const schoolAvg=p.schoolAverage; const studentAvg=p.studentAverage; const perf=studentAvg==null||classAvg==null ? 'Not enough data yet to compare with class average.' : Math.abs(studentAvg-classAvg)<0.5 ? `Right around the class average (${analyticsPct(classAvg)}).` : studentAvg>classAvg ? `Above class average by ${analyticsNum(studentAvg-classAvg)} points. Good work.` : `Below class average by ${analyticsNum(classAvg-studentAvg)} points. Needs support.`;
  const gradePerf=studentAvg==null||schoolAvg==null ? 'Not enough data yet to compare with school average.' : studentAvg>=schoolAvg ? 'Above school average.' : 'Below school average.';
  const noData=!records.length; const scopeName=p.classGlasses?.classes?.[0]?.name || 'Class';
- if (noData) { host.innerHTML=`<div class="analytics-empty" role="status"><h3>No analytics data in this view</h3><p>No matching grades, attendance, classes, or scoped records. No fake/sample data.</p></div>`; if(msg) msg.textContent=''; return; }
- host.innerHTML=`
+ if (noData) { setSafeHTML(host, `<div class="analytics-empty" role="status"><h3>No analytics data in this view</h3><p>No matching grades, attendance, classes, or scoped records. No fake/sample data.</p></div>`); if(msg) msg.textContent=''; return; }
+ setSafeHTML(host, `
   <section class="student-hero analytics-hero"><div><p class="eyebrow">${escapeHtml(scopeName)} · ${escapeHtml(selected.grade_level || 'PASMS')}</p><h3 class="student-title">${escapeHtml(selected.name || 'School-wide analytics')}</h3><p class="muted">General performance overview (available terms). No other names in rank views.</p></div><div class="hero-pills"><span class="pill ${studentAvg!=null&&classAvg!=null?(studentAvg>=classAvg?'good':'bad'):''}">${studentAvg!=null&&classAvg!=null?(studentAvg>=classAvg?'▲ Above class average':'▼ Below class average'):'● Near class average'}</span>${classRank.rank===1?'<span class="pill celebrate">🏆 Top 1 in class</span>':''}${schoolRank.rank===1?'<span class="pill celebrate">🏆 Top 1 in school</span>':''}</div></section>
   <div class="dashboard-layout analytics-layout">
    <aside class="side-rail">${renderRankGrid('Class rank','All class students; per-student average; no names except selected.',p.classPeers,selected,classRank.rank,classRank.total)}</aside>
@@ -450,7 +495,7 @@ function renderAnalytics(p) {
     <div class="chart-card"><h3>Assessments, benchmarks &amp; exams</h3><p class="muted small">PASMS per-subject + per-class breakdown; per-assessment drilldown requires real <code>assessment_name</code> + per-classmate scores.</p><div class="assessment-list">${(p.subjectBreakdown||[]).map((r)=>`<div class="assessment-row"><span class="assessment-name">${escapeHtml(r.name)}</span><span class="assessment-score ${r.average==null?'':(r.average>=70?'good':'bad')}">${analyticsPct(r.average)}</span><span class="muted small">${analyticsPct(r.passRate)} pass · ${escapeHtml(r.gradeCount)} grades</span></div>`).join('') || '<p class="muted">No scoped subjects.</p>'}</div></div>
    </main>
    <aside class="side-rail">${renderRankGrid('School rank','All school students (available terms); per-student average; no names.',p.schoolPeers,selected,schoolRank.rank,schoolRank.total,'orange')}</aside>
-  </div>`; // Append detailed tables + final grade honesty + risk. Keep renderer simple; all values escaped.
+  </div>`); // Append detailed tables + final grade honesty + risk. Keep renderer simple; all values escaped.
  host.insertAdjacentHTML('beforeend', `
   ${renderBreakdown('Per-class breakdown',p.classBreakdown,'Class rank/performance; PASMS grades reconstruct class from classes.student_ids.','class-breakdown')}
   ${renderBreakdown('Per-subject breakdown',p.subjectBreakdown,'Subject average, spread, pass rate.','subject-breakdown')}
@@ -608,7 +653,7 @@ async function generateRC(exportCsv){
   try {
     const rc=await window.sms.generateReportCard({student_id, term, exportCsv});
     const body=document.querySelector('#reportCardBody');
-    if(body){ body.innerHTML=(rc.subjects||[]).map((s)=>`<tr><td>${escapeHtml(s.subject_id)}</td><td>${s.count}</td><td>${s.accumulative_score_percent}</td><td>${escapeHtml(s.letter)}</td><td>${s.passed?'Pass':'Fail'}</td></tr>`).join('') + `<tr><th colspan="2">OVERALL</th><td>${rc.overall.accumulative_score_percent}</td><td>${escapeHtml(rc.overall.letter)}</td><td>${rc.overall.passed?'Pass':'Fail'}</td></tr>`; }
+    if(body){ setSafeHTML(body, (rc.subjects||[]).map((s)=>`<tr><td>${escapeHtml(s.subject_id)}</td><td>${s.count}</td><td>${s.accumulative_score_percent}</td><td>${escapeHtml(s.letter)}</td><td>${s.passed?'Pass':'Fail'}</td></tr>`).join('') + `<tr><th colspan="2">OVERALL</th><td>${rc.overall.accumulative_score_percent}</td><td>${escapeHtml(rc.overall.letter)}</td><td>${rc.overall.passed?'Pass':'Fail'}</td></tr>`); }
     if(msg) msg.textContent=`Accumulative ${term?('term '+term+' '):''}score ${rc.overall.accumulative_score_percent}% · ${rc.overall.letter} · academic only.`;
   } catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); }
 }
@@ -619,12 +664,12 @@ document.querySelector('#genReportCardGb')?.addEventListener('click', async () =
   const student_id=(document.querySelector('#rcStudentGb')?.value||'').trim(); const term=(document.querySelector('#rcTermGb')?.value||'').trim()||null;
   if(!student_id) return;
   try { const rc=await window.sms.generateReportCard({student_id, term});
-    const body=document.querySelector('#reportCardBody'); if(body){ body.innerHTML=(rc.subjects||[]).map((s)=>`<tr><td>${escapeHtml(s.subject_id)}</td><td>${s.count}</td><td>${s.accumulative_score_percent}</td><td>${escapeHtml(s.letter)}</td><td>${s.passed?'Pass':'Fail'}</td></tr>`).join('')+`<tr><th colspan="2">OVERALL</th><td>${rc.overall.accumulative_score_percent}</td><td>${escapeHtml(rc.overall.letter)}</td><td>${rc.overall.passed?'Pass':'Fail'}</td></tr>`; }
+    const body=document.querySelector('#reportCardBody'); if(body){ setSafeHTML(body, (rc.subjects||[]).map((s)=>`<tr><td>${escapeHtml(s.subject_id)}</td><td>${s.count}</td><td>${s.accumulative_score_percent}</td><td>${escapeHtml(s.letter)}</td><td>${s.passed?'Pass':'Fail'}</td></tr>`).join('')+`<tr><th colspan="2">OVERALL</th><td>${rc.overall.accumulative_score_percent}</td><td>${escapeHtml(rc.overall.letter)}</td><td>${rc.overall.passed?'Pass':'Fail'}</td></tr>`); }
   } catch(e){ showError(e); }
 });
 
 // payroll
-async function refreshPayroll(){ try{ const {payroll}=await window.sms.getPayroll({}); const b=document.querySelector('#payrollBody'); if(b) b.innerHTML=payroll.map(p=>`<tr><td>${escapeHtml(p.staff_name||p.staff_id)}</td><td>${money(p.gross_pay)}</td><td>${money(p.net_pay)}</td><td>${escapeHtml((p.linked_attendance_ids||[]).length)} linked_attendance_ids</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No payroll. no payment; disbursement=not_processed; tax_withholding=not_calculated.</td></tr>'; }catch{} }
+async function refreshPayroll(){ try{ const {payroll}=await window.sms.getPayroll({}); const b=document.querySelector('#payrollBody'); if(b) setSafeHTML(b, payroll.map(p=>`<tr><td>${escapeHtml(p.staff_name||p.staff_id)}</td><td>${money(p.gross_pay)}</td><td>${money(p.net_pay)}</td><td>${escapeHtml((p.linked_attendance_ids||[]).length)} linked_attendance_ids</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No payroll. no payment; disbursement=not_processed; tax_withholding=not_calculated.</td></tr>'); }catch{} }
 document.querySelector('#payCalc')?.addEventListener('click', async ()=>{ const msg=document.querySelector('#payMsg'); try{ const p=await window.sms.calculatePay({ staff_id:(document.querySelector('#payStaff')?.value||'').trim(), pay_type:document.querySelector('#payType')?.value||'salary', base_amount:Number(document.querySelector('#payBase')?.value||0), hours:Number(document.querySelector('#payHours')?.value||0), overtime_hours:Number(document.querySelector('#payOt')?.value||0), period_label:document.querySelector('#payPeriod')?.value||'' }); if(msg) msg.textContent=`Gross ${p.gross_pay} · Net ${p.net_pay} (no disbursement).`; await refreshPayroll(); }catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); } });
 document.querySelector('#payExport')?.addEventListener('click', async ()=>{ try{ await window.sms.exportPayroll({}); }catch(e){ showError(e); } });
 document.querySelector('#tuitionPay')?.addEventListener('click', async ()=>{ const msg=document.querySelector('#payMsg'); try{ await window.sms.recordTuitionPayment({ student_id:(document.querySelector('#tuitionStudent')?.value||'').trim(), amount:Number(document.querySelector('#tuitionAmount')?.value||0) }); if(msg) msg.textContent='Tuition payment recorded (no disbursement).'; await refreshFinance(); }catch(e){ if(msg) msg.textContent='Error: '+(e?.message||e); } });
@@ -807,7 +852,7 @@ document.querySelector('#trustedSignOut')?.addEventListener('click', async () =>
 
 document.querySelector('#onlinePortalBtn')?.addEventListener('click', async () => {
  try { renderPortal(await window.sms.trustedParentPortal()); }
- catch (err) { document.querySelector('#portalView').innerHTML = `<p class="muted">Error: ${escapeHtml(err?.message || err)}</p>`; }
+ catch (err) { setSafeHTML(document.querySelector('#portalView'), `<p class="muted">Error: ${escapeHtml(err?.message || err)}</p>`); }
 });
 
 refreshTrusted();
