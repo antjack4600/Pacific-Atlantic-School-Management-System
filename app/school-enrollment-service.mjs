@@ -122,9 +122,20 @@ export async function enrollSchool(payload = {}, { store, rng = secureRng, makeU
   const usernameCheck = validateSchoolUsername(username);
   if (!usernameCheck.ok) throw new EnrollmentError('invalid-argument', usernameCheck.errors.join('; '));
 
+  // Contact email for the school account (optional here; the website requires it).
+  // When present it becomes the Firebase Auth email so verification mail can be sent.
+  const contactEmail = String(payload?.account?.email ?? '').trim().toLowerCase();
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+    throw new EnrollmentError('invalid-argument', 'valid school email required');
+  }
+
+  // The password is required unless an email is given: in that case the account
+  // gets a random password and the school sets its own through the emailed link
+  // (the desktop/mobile apps never see or hold a password field).
   const password = payload?.account?.password;
   const passwordCheck = validatePassword(password);
-  if (!passwordCheck.ok) throw new EnrollmentError('invalid-argument', passwordCheck.errors.join('; '));
+  if (!passwordCheck.ok && !contactEmail) throw new EnrollmentError('invalid-argument', passwordCheck.errors.join('; '));
+  const finalPassword = passwordCheck.ok ? password : `Tmp-${globalThis.crypto.randomUUID()}`;
 
   const classesIn = Array.isArray(payload.classes) ? payload.classes : [];
   const studentsIn = Array.isArray(payload.students) ? payload.students : [];
@@ -182,7 +193,8 @@ export async function enrollSchool(payload = {}, { store, rng = secureRng, makeU
     const created_at = now().toISOString();
     const schoolUser = {
       ...makeSchoolAccount({ school_id, school_name: name, short_name: name, city, user_id: newUid(), created_at }),
-      ...hashPassword(password),
+      ...hashPassword(finalPassword),
+      ...(contactEmail ? { email: contactEmail } : {}),
     };
 
     const people = [
@@ -265,7 +277,7 @@ export async function enrollSchool(payload = {}, { store, rng = secureRng, makeU
     const parentIds = [];
     for (const p of parents) parentIds.push(await uniqueId('parents', slug(p.name)));
     const parentRecords = parents.map((p, i) => ({ parent_id: parentIds[i], name: p.name, student_id: finalId.get(p.student_id), school_id, uid: parentAccounts[i].user_id, created_at }));
-    await tx.put('schools', school_id, { school_id, name, city, created_at });
+    await tx.put('schools', school_id, { school_id, name, city, created_at, ...(contactEmail ? { email: contactEmail } : {}) });
     await tx.put('users', schoolUser.user_id, schoolUser);
     for (const account of provisioned.accounts) await tx.put('users', account.user_id, account);
     // one ecosystem identity per account: PASMS, Pedalion, Skorz, Class Glasses
@@ -291,7 +303,7 @@ export async function enrollSchool(payload = {}, { store, rng = secureRng, makeU
       school_user_id: schoolUser.user_id,
       counts: { teachers: teachers.length, classes: classRecords.length, students: studentRecords.length },
       credentials, // one-time person passwords; the school password is never returned
-      records: { school: { school_id, name, city, created_at }, teachers, classes: classRecords, students: studentRecords, parents: parentRecords },
+      records: { school: { school_id, name, city, created_at, ...(contactEmail ? { email: contactEmail } : {}) }, teachers, classes: classRecords, students: studentRecords, parents: parentRecords },
     };
   });
 }

@@ -1,7 +1,8 @@
 // School account login against Firebase Auth (REST, no SDK).
 // Username -> synthetic email via app/school-auth.mjs. The id token is kept in
 // sessionStorage only; it is never displayed.
-import { schoolLoginEmail, validateSchoolLogin } from '../app/school-auth.mjs';
+import { loginEmailFor, validateSchoolLogin } from '../app/school-auth.mjs';
+import { validatePassword } from '../app/school-accounts.mjs';
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,17 +25,20 @@ const msg = (text, ok = false) => {
 
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const username = $('li-user').value.trim();
+  const identifier = $('li-user').value.trim();
   const password = $('li-pass').value;
-  const check = validateSchoolLogin({ username, password });
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+  const check = isEmail ? validatePassword(password) : validateSchoolLogin({ username: identifier, password });
   if (!check.ok) { msg(check.errors.join('; ')); return; }
+  let loginEmail;
+  try { loginEmail = loginEmailFor(identifier); } catch (e) { msg(String(e?.message || e)); return; }
   if (!window.PASMS_AUTH_API_KEY) { msg('No auth API key configured (set window.PASMS_AUTH_API_KEY).'); return; }
   msg('Signing in…');
   try {
     const res = await fetch(`${window.PASMS_AUTH_URL}/accounts:signInWithPassword?key=${encodeURIComponent(window.PASMS_AUTH_API_KEY)}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: schoolLoginEmail(username), password, returnSecureToken: true }),
+      body: JSON.stringify({ email: loginEmail, password, returnSecureToken: true }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -42,16 +46,33 @@ $('loginForm').addEventListener('submit', async (e) => {
       msg(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code) ? 'Wrong username or password.' : `Sign-in failed: ${code}`);
       return;
     }
+    // A real school email must be confirmed before the account is usable.
+    if (body.emailVerified === false && body.email && !String(body.email).endsWith('@schools.pasms.local')) {
+      $('verifyGate').hidden = false;
+      $('verifyEmail').textContent = body.email;
+      $('loginMsg').textContent = '';
+      $('verifySend').onclick = async () => {
+        $('verifyMsg').textContent = 'Sending…';
+        try {
+          const r = await fetch(`${window.PASMS_AUTH_URL}/accounts:sendOobCode?key=${encodeURIComponent(window.PASMS_AUTH_API_KEY)}`, {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: body.idToken }),
+          });
+          $('verifyMsg').textContent = r.ok ? 'Confirmation email sent. Check your inbox.' : 'Could not send the email right now.';
+        } catch { $('verifyMsg').textContent = 'Could not reach the sign-in service.'; }
+      };
+      return;
+    }
     sessionStorage.setItem('pasms_id_token', body.idToken);
-    sessionStorage.setItem('pasms_username', username);
+    sessionStorage.setItem('pasms_username', identifier);
     $('li-pass').value = '';
     // Desktop app sign-in (loopback): hand the id token back to 127.0.0.1 only.
     // The token travels in the fragment so it is never sent to a web server.
     if (redirectToLoopback(body.idToken)) return;
-    msg(`Welcome ${username}.`, true);
+    msg(`Welcome ${identifier}.`, true);
     $('loginForm').hidden = true;
     $('sessionOut').hidden = false;
-    $('sessionName').textContent = username;
+    $('sessionName').textContent = identifier;
     $('dashboardLink').hidden = false;
   } catch (err) {
     msg(`Could not reach the sign-in service: ${String(err?.message || err)}`);

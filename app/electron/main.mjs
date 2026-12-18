@@ -32,6 +32,12 @@ import { safeRenderWorksheet } from '../shared-worksheets-trusted.mjs';
 import { exportPedalionRoster, validatePedalionAssignmentExport, importPedalionAssignments } from '../roster-service.mjs';
 import { createTrustedClient } from '../trusted-client.mjs';
 import { createTrustedFlows } from './trusted-flows.mjs';
+import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
+import { collectSchoolEnrollment, configureWorkbookLibrary } from '../school-enrollment-import.mjs';
+import { makeDrawingStripper } from '../workbook-repair.mjs';
+
+configureWorkbookLibrary(ExcelJS);
 import { normalizeTrustedConfig, readTrustedConfig, writeTrustedConfig } from '../trusted-config.mjs';
 import { buildLoginUrl, startLoopbackReceiver } from '../loopback-auth.mjs';
 
@@ -83,6 +89,7 @@ async function init() {
 
  registerIpc(); // register handlers BEFORE creating the window + loading renderer (no race)
  registerTrustedIpc();
+ registerEnrollmentIpc();
  registerAnalyticsIntegrations(ipcMain, { db, store, readJson, createIfAbsent, safeDocId, createMessage, ACTOR, backupDir: path.join(app.getPath('userData'), 'backups') });
 
  const icon = logoPath();
@@ -175,6 +182,47 @@ function registerTrustedIpc() {
   if (!trustedSession.idToken) throw new Error('unauthenticated: sign in first');
   const client = createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
   return client.parentPortal();
+ });
+}
+
+// ---- school enrollment from the app (no password field in the renderer) ----
+// The school account is created with its contact email; the school confirms the
+// email and sets its password from the emailed Firebase link.
+function registerEnrollmentIpc() {
+ ipcMain.handle('sms:parseEnrollmentFiles', async (_e, files = []) => {
+  if (!Array.isArray(files) || files.length > 3000) throw new Error('invalid-argument: files required');
+  const repairWorkbook = makeDrawingStripper(JSZip);
+  const gradebookFiles = [];
+  const progressFiles = [];
+  for (const f of files) {
+   const rel = String(f?.path || f?.name || '');
+   const buf = f?.buffer;
+   if (!buf || !(buf instanceof ArrayBuffer)) continue;
+   if (!/\.(xlsx|xlsm|xls|xlsx_)$/i.test(rel)) continue;
+   if (/template/i.test(rel.split('/').pop() || '')) continue;
+   const buffer = Buffer.from(new Uint8Array(buf));
+   if (/progress\s*report/i.test(rel)) progressFiles.push({ path: rel, buffer });
+   else gradebookFiles.push({ path: rel, buffer });
+  }
+  const model = await collectSchoolEnrollment({ gradebookFiles, progressFiles, repairWorkbook });
+  return {
+   school: model.school,
+   subjects: model.subjects,
+   totals: model.totals,
+   teachers: model.teachers.map((x) => ({ name: x.name, subject_hint: x.subject_hint })),
+   classes: model.classes.map((c) => ({ class_id: c.class_id, name: c.name, grade_level: c.grade_level, homeroom_teacher: c.homeroom_teacher, students: c.student_ids.length })),
+   students: model.students.map((s) => ({ name: s.name, class_id: s.class_id })),
+   issues: model.issues.slice(0, 300),
+  };
+ });
+ ipcMain.handle('sms:submitEnrollment', async (_e, payload = {}) => {
+  const cfg = trustedConfig();
+  if (!cfg.serverUrl) throw new Error('invalid-argument: set the trusted server URL in Settings first');
+  const url = cfg.serverUrl.replace(/\/+$/, '') + '/v1/schools/enroll';
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`enrollment failed (HTTP ${res.status}${body?.error ? ': ' + body.error : ''})`);
+  return body;
  });
 }
 

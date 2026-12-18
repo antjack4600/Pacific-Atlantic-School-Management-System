@@ -69,4 +69,8 @@ contextBridge.exposeInMainWorld('sms', {
  trustedSignIn: () => ipcRenderer.invoke('sms:trustedSignIn'),
  trustedSignOut: () => ipcRenderer.invoke('sms:trustedSignOut'),
  trustedParentPortal: () => ipcRenderer.invoke('sms:trustedParentPortal'),
+ // school enrollment: spreadsheets are parsed in the main process; the renderer
+ // never holds a password (the school sets it from the emailed link).
+ parseEnrollmentFiles: (files) => ipcRenderer.invoke('sms:parseEnrollmentFiles', files || []),
+ submitEnrollment: (payload) => ipcRenderer.invoke('sms:submitEnrollment', payload || {}),
 });

@@ -26,3 +26,14 @@ export function validateSchoolLogin({ username, password } = {}) {
   if (!pCheck.ok) errors.push(...pCheck.errors);
   return { ok: errors.length === 0, errors };
 }
+
+/**
+ * Login email for a typed identifier: a real email is used as-is (school
+ * accounts enroll with their contact email), anything else is a username and
+ * maps to the synthetic address.
+ */
+export function loginEmailFor(identifier) {
+  const value = typeof identifier === 'string' ? identifier.trim() : '';
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return value.toLowerCase();
+  return schoolLoginEmail(value);
+}

@@ -811,3 +811,45 @@ document.querySelector('#onlinePortalBtn')?.addEventListener('click', async () =
 });
 
 refreshTrusted();
+
+// ---- enroll a school (spreadsheet folder -> review -> trusted backend) ----
+let enrollModel = null;
+const setEnrollMsg = (text) => { const el = document.querySelector('#enrollSummary'); if (el) el.textContent = text; };
+
+document.querySelector('#enrollAnalyze')?.addEventListener('click', async () => {
+ try {
+  const input = document.querySelector('#enrollFiles');
+  const files = [...(input?.files || [])];
+  if (!files.length) throw new Error('Choose the school folder first.');
+  setEnrollMsg(`Reading ${files.length} file(s)…`);
+  const items = [];
+  for (const f of files) items.push({ path: f.webkitRelativePath || f.name, buffer: await f.arrayBuffer() });
+  enrollModel = await window.sms.parseEnrollmentFiles(items);
+  const nameInput = document.querySelector('#enrollSchoolName');
+  const cityInput = document.querySelector('#enrollCity');
+  if (!nameInput.value && enrollModel.school?.name) nameInput.value = enrollModel.school.name;
+  if (!cityInput.value && enrollModel.school?.city) cityInput.value = enrollModel.school.city;
+  setEnrollMsg(`${enrollModel.totals.students} students · ${enrollModel.totals.teachers} teachers · ${enrollModel.totals.classes} classes · ${enrollModel.issues.length} issue(s) to review`);
+ } catch (err) { enrollModel = null; setEnrollMsg('Error: ' + (err?.message || err)); }
+});
+
+document.querySelector('#enrollSubmit')?.addEventListener('click', async () => {
+ const out = document.querySelector('#enrollOut');
+ try {
+  if (!enrollModel) throw new Error('Read the spreadsheets first.');
+  const email = document.querySelector('#enrollEmail').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter the school email.');
+  const payload = {
+   request_type: 'school_enrollment',
+   school: { name: document.querySelector('#enrollSchoolName').value.trim(), city: document.querySelector('#enrollCity').value.trim() },
+   account: { email },
+   teachers: enrollModel.teachers,
+   classes: enrollModel.classes.map((c) => ({ name: c.name, grade_level: c.grade_level, homeroom_teacher: c.homeroom_teacher })),
+   students: enrollModel.students.map((s) => ({ name: s.name, class_id: s.class_id })),
+  };
+  setEnrollMsg('Submitting…');
+  const res = await window.sms.submitEnrollment(payload);
+  setEnrollMsg('Enrolled.');
+  if (out) out.textContent = `${res.school_username || 'School'} created: ${res.counts?.students ?? 0} students, ${res.counts?.teachers ?? 0} teachers, ${res.counts?.classes ?? 0} classes. The school confirms ${email} and sets its password from the emailed link.`;
+ } catch (err) { setEnrollMsg('Error: ' + (err?.message || err)); }
+});

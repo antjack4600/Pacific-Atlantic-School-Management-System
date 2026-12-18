@@ -7,11 +7,16 @@
 <main id="main" class="wrap"><div class="auth">
 <h1>Log in</h1>
 <form id="loginForm" class="form" novalidate>
-<div class="field"><label for="li-user">School username</label><input id="li-user" name="username" type="text" autocomplete="username" required></div>
+<div class="field"><label for="li-user">School username or email</label><input id="li-user" name="username" type="text" autocomplete="username" required></div>
 <div class="field"><label for="li-pass">Password</label><input id="li-pass" name="password" type="password" autocomplete="current-password" required></div>
 <button class="btn" type="submit">Log in</button>
 </form>
 <p class="form-msg" id="loginMsg" role="status" aria-live="polite"></p>
+<div id="verifyGate" hidden>
+ <p class="form-msg msg-err">Confirm your email before using your school account. We sent a confirmation link to <strong id="verifyEmail"></strong>.</p>
+ <button class="btn" type="button" id="verifySend">Send the confirmation email again</button>
+ <p class="form-msg" id="verifyMsg" role="status" aria-live="polite"></p>
+</div>
 <div id="sessionOut" hidden>
 <p>Signed in as <strong id="sessionName"></strong>.</p>
 <p><a class="btn" id="dashboardLink" href="school.html" hidden>Open your school dashboard</a></p>

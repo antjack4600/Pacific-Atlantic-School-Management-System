@@ -52,22 +52,25 @@ if (useEmulator) {
 
 const store = createFileStore(dataPath);
 
-async function ensureLoginUser(username, password, uid) {
+async function ensureLoginUser(username, password, uid, email = '') {
   if (!auth) return;
+  // A school account may use its real contact email (so Firebase can send a
+  // verification mail); everyone else keeps the synthetic username address.
+  const loginEmail = email ? String(email).trim().toLowerCase() : schoolLoginEmail(username);
   try {
     // same uid as the stored account so the id token resolves to the PASMS profile
-    await auth.createUser({ uid, email: schoolLoginEmail(username), password, displayName: username });
+    await auth.createUser({ uid, email: loginEmail, password, displayName: username });
   } catch (e) {
     if (e?.code !== 'auth/email-already-exists') throw e;
     // Never silently bind a person to another account's login.
-    const existing = await auth.getUserByEmail(schoolLoginEmail(username));
-    if (existing.uid !== uid) throw new Error(`conflict: auth email ${schoolLoginEmail(username)} already belongs to another user`);
+    const existing = await auth.getUserByEmail(loginEmail);
+    if (existing.uid !== uid) throw new Error(`conflict: auth email ${loginEmail} already belongs to another user`);
   }
 }
 
 const service = async (payload) => {
   const out = await enrollSchool(payload, { store });
-  await ensureLoginUser(out.school_username, payload.account.password, out.school_user_id);
+  await ensureLoginUser(out.school_username, payload.account.password, out.school_user_id, payload?.account?.email);
   for (const c of out.credentials) await ensureLoginUser(c.username, c.password, c.user_id);
   return out;
 };

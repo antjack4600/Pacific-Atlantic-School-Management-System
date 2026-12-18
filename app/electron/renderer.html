@@ -414,6 +414,22 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
   </div>
   <p id="trustedStatus" class="muted" aria-live="polite"></p>
  </fieldset>
+
+ <fieldset class="group"><legend>Enroll a school</legend>
+  <p class="muted">Creates the school on the trusted backend. The school confirms its email and sets its own password from the emailed link.</p>
+  <div class="inline-form">
+   <label>School name <input id="enrollSchoolName" autocomplete="off"></label>
+   <label>City <input id="enrollCity" autocomplete="off"></label>
+   <label>School email <input id="enrollEmail" type="email" autocomplete="off"></label>
+  </div>
+  <label>School folder <input id="enrollFiles" type="file" webkitdirectory multiple></label>
+  <div class="inline-form">
+   <button id="enrollAnalyze" type="button">Read spreadsheets</button>
+   <button id="enrollSubmit" type="button">Enroll school</button>
+  </div>
+  <p id="enrollSummary" class="muted" aria-live="polite"></p>
+  <div id="enrollOut" aria-live="polite"></div>
+ </fieldset>
  </section>
 </main>
 

@@ -162,3 +162,23 @@ test('a second school gets fresh student ids (no reuse) and parent links follow 
   assert.notEqual(second.records.students[0].student_id, 'STU-0001');
   assert.equal(second.records.parents[0].student_id, second.records.students[0].student_id);
 });
+
+test('enrollment stores the school contact email and rejects an invalid one', async () => {
+  const store = createMemoryStore();
+  const base = {
+    school: { name: 'Stardom', city: 'Yangon' },
+    account: { password: 'GoodPassw0rd!', email: 'Principal@Stardom.edu.mm' },
+    teachers: [], classes: [], students: [],
+  };
+  const out = await enrollSchool(base, { store, rng: () => 0.42, makeUid: () => 'uid-1' });
+  assert.equal(out.records.school.email, 'principal@stardom.edu.mm');
+  const schoolUser = await store.findUserByUsername(out.school_username);
+  assert.equal(schoolUser.email, 'principal@stardom.edu.mm');
+  const schoolDoc = await store.getDoc('schools', out.school_id);
+  assert.equal(schoolDoc.email, 'principal@stardom.edu.mm');
+
+  const store2 = createMemoryStore();
+  await assert.rejects(
+    enrollSchool({ ...base, account: { password: 'GoodPassw0rd!', email: 'not-an-email' } }, { store: store2, rng: () => 0.42, makeUid: () => 'uid-2' }),
+    /valid school email/);
+});

@@ -5,9 +5,12 @@
 // The school account password is never exported.
 
 import { collectSchoolEnrollment, configureWorkbookLibrary } from '../app/school-enrollment-import.mjs';
+import { makeDrawingStripper } from '../app/workbook-repair.mjs';
 import { makeSchoolUsername, validatePassword, makeGeneratedUsername } from '../app/school-accounts.mjs';
 
 configureWorkbookLibrary(window.ExcelJS);
+// damaged workbooks from real schools are repaired in memory (drawings stripped)
+const repairWorkbook = window.JSZip ? makeDrawingStripper(window.JSZip, { outputType: 'arraybuffer' }) : null;
 
 const $ = (id) => document.getElementById(id);
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -50,6 +53,14 @@ function syncSchool() {
 }
 $('schoolName').addEventListener('input', syncSchool);
 $('city').addEventListener('input', syncSchool);
+
+function checkEmail() {
+  const value = $('schoolEmail').value.trim();
+  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  setMsg('emailMsg', ok ? 'Email looks good - you will confirm it after sign-in.' : (value ? 'Enter a valid email.' : ''), ok);
+  return ok;
+}
+$('schoolEmail').addEventListener('input', checkEmail);
 
 function checkPassword() {
   const p = $('password').value;
@@ -106,7 +117,7 @@ $('analyzeBtn').addEventListener('click', async () => {
     const { gradebookFiles, progressFiles, teacherFolderNames, files } = await readSelectedFiles();
     if (!files.length) throw new Error('Choose a folder or files first.');
     if (!gradebookFiles.length) throw new Error('No Grading System workbooks found. Choose the folder that holds your student spreadsheets.');
-    const out = await collectSchoolEnrollment({ gradebookFiles, progressFiles, teacherFolderNames });
+    const out = await collectSchoolEnrollment({ gradebookFiles, progressFiles, teacherFolderNames, repairWorkbook });
     if (!state.school.name && out.school.name) { $('schoolName').value = out.school.name; }
     if (!state.school.city && out.school.city) { $('city').value = out.school.city; }
     syncSchool();
@@ -245,6 +256,7 @@ function refreshTotals() {
 $('finishBtn').addEventListener('click', () => {
   syncSchool();
   if (!state.school.name || !state.school.city) { setMsg('passwordMsg', 'School name and city are required.'); $('schoolName').focus(); return; }
+  if (!checkEmail()) { $('schoolEmail').focus(); return; }
   if (!checkPassword()) { $('password').focus(); return; }
   $('finishPanel').hidden = false;
   $('finishSummary').textContent = `School: ${state.school.name} (${state.school.city}) · Username: ${makeSchoolUsername(state.school.name, state.school.city)} · ${state.students.length} students · ${state.teachers.length} teachers · ${state.classes.length} classes`;
@@ -262,7 +274,7 @@ function buildPayload({ includePassword = false } = {}) {
     method: state.method === 'spreadsheets' ? 'spreadsheets' : 'manual',
     school: { name: state.school.name, city: state.school.city, school_id: slug(`${state.school.name} ${state.school.city}`), username },
     // The password is sent only to the trusted backend on submit; it is never downloaded.
-    account: { username, password_set: true, ...(includePassword ? { password: $('password').value } : {}) },
+    account: { username, email: $('schoolEmail').value.trim(), password_set: true, ...(includePassword ? { password: $('password').value } : {}) },
     teachers: state.teachers.map((t, i) => ({ name: t.name, subject_hint: t.subject_hint, generated_username: generatedUsernames(state.teachers)[i] })),
     classes: state.classes.map((c) => ({ class_id: c.class_id, name: c.name, grade_level: c.grade_level, homeroom_teacher: c.homeroom_teacher, student_ids: c.student_ids || [] })),
     students: state.students.map((s, i) => ({ name: s.name, class_id: s.class_id, generated_username: generatedUsernames(state.students)[i] })),
