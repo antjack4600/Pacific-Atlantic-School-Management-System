@@ -1,6 +1,6 @@
 body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6}
-:root{--font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--navy:#0b1b34;--navy2:#07142a;--blue:#2b6fff;--gold:#c9a227;--bg:#f5f7fb;--surface:#fff;--ink:#0e1b2c;--muted:#51607a;--border:#d7dee9;--radius:14px}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1322;--surface:#121d31;--ink:#e8eef7;--muted:#a9b6cc;--border:#27344b}}
+:root{--font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--navy:#0b1b34;--navy2:#07142a;--blue:#1a56db;--gold:#c9a227;--bg:#f5f7fb;--surface:#fff;--ink:#0e1b2c;--muted:#51607a;--border:#d7dee9;--radius:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1322;--surface:#121d31;--ink:#e8eef7;--muted:#a9b6cc;--border:#27344b}a{color:#7fb0ff}}
 *{box-sizing:border-box}
 .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
 .skip{position:absolute;left:-9999px;top:8px;background:#fff;color:#000;padding:10px;z-index:99;border-radius:8px}.skip:focus{left:12px}
@@ -50,7 +50,7 @@ a{color:var(--blue)}a:focus-visible,.btn:focus-visible,button:focus-visible,inpu
 .tile:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 10px 24px rgba(0,0,0,.12)}
 .scale{display:flex;border-radius:12px;overflow:hidden;margin:16px 0;font-weight:800;color:#fff}
 .seg{flex:1;padding:16px;text-align:center}.seg span{display:block;font-size:.8rem;font-weight:600;opacity:.9}
-.seg.f{background:#b42318}.seg.c{background:#c97a1f}.seg.b{background:#2b6fff}.seg.a{background:#137a46}
+.seg.f{background:#b42318}.seg.c{background:#8a4f0c}.seg.b{background:#1a56db}.seg.a{background:#137a46}
 .platforms{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
 .platforms li{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}.platforms h3{margin:0 0 4px;color:var(--ink)}.platforms p{margin:0;color:var(--muted);font-size:.92rem}
 .cta-band{text-align:center}.cta-band .cta{justify-content:center}
@@ -105,3 +105,6 @@ table.review input,table.review select{width:100%;min-height:38px;padding:6px 8p
 /* online app frame */
 .app-frame-main{max-width:100%;padding:0}
 .app-frame{border:0;width:100%;height:100vh;display:block}
+
+/* mobile touch targets: repeated nav/footer links get a 44px hit area */
+@media (max-width:720px){.foot a,.nav-links a,.auth-alt a{display:inline-block;padding:11px 8px;min-height:44px}.btn,.btn-sm{min-height:44px}}
