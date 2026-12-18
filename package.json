@@ -10,7 +10,8 @@
     "trusted-server": "node app/trusted-server.mjs",
     "dist": "electron-builder",
     "collect-enrollment": "node scripts/collect-school-enrollment.mjs",
-    "enroll-from-review": "node scripts/enroll-from-review.mjs"
+    "enroll-from-review": "node scripts/enroll-from-review.mjs",
+    "test:rules": "firebase emulators:exec --config firebase.rules-test.json --only firestore,auth --project pacific-atlantic-sms \"node --test tests/worksheet-firestore-rules.test.mjs\""
   },
   "license": "UNLICENSED",
   "devDependencies": {

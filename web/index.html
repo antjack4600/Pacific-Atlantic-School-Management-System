@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pacific Atlantic School Management System</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none';">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="../pacific_atlantic_school_management_logo.svg" type="image/svg+xml">
 </head>
@@ -21,9 +21,22 @@
  <button class="tab" data-tab="portal">Portal</button>
  <button class="tab" data-tab="messages">Messages</button>
  <button class="tab" data-tab="finance">Finance</button>
+ <button class="tab" data-tab="enroll">Enroll</button>
 </nav>
 <main id="main">
  <section id="dashboard" class="panel"><h2>Dashboard</h2><p class="muted">Separate project. American scale (fail &lt;70; C 70–79; B 80–89; A 90–100). Local-first; no network.</p><div id="counts" class="cards" aria-live="polite"></div></section>
+ <section id="enroll" class="panel" hidden aria-labelledby="enroll-h">
+  <h2 id="enroll-h">Enroll a school</h2>
+  <p class="muted">Creates the school account on the enrollment server. The school confirms its email before signing in.</p>
+  <form id="enrollForm" class="form">
+   <label>School name <input id="en-school" required autocomplete="organization"></label>
+   <label>City <input id="en-city" required></label>
+   <label>School email <input id="en-email" type="email" required autocomplete="email"></label>
+   <label>Enrollment server <input id="en-endpoint" placeholder="https://your-pasms.example" autocomplete="off"></label>
+   <button class="btn" type="submit">Enroll school</button>
+  </form>
+  <p id="enrollMsg" class="muted" role="status" aria-live="polite"></p>
+ </section>
 </main>
 <footer class="appfoot muted">Pacific Atlantic School Management System · mobile · local </footer>
 <script type="module" src="sms-shim.mjs"></script>
