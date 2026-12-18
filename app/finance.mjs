@@ -11,6 +11,7 @@ import { aging } from './finance-aging.mjs';
 import { assertPeriodOpen, byPeriod, isPeriodOpen, PERIOD_STATUSES } from './finance-period.mjs';
 import { createFinanceAudit } from './finance-audit.mjs';
 import { safeDocId, checkReferencesSync, PARTY_TYPES } from './referential-integrity.mjs';
+import { randomHex } from './random-id.mjs';
 
 export const FINANCE_TYPES = ['charge', 'payment', 'credit', 'refund'];
 
@@ -67,7 +68,7 @@ function optString(value, def = '', field = 'field') {
  throw new Error(`invalid-argument: ${field} must be a flat scalar string`);
 }
 
-function newAuditId() { return `audit-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`; }
+function newAuditId() { return `audit-${Date.now()}-${randomHex(4)}`; }
 
 /**
  * @param {object} input
@@ -134,7 +135,7 @@ export function createFinanceRecord(input = {}, opts = {}) {
 
  // no secrets in output; known keys only
  const record = {
-  record_id: safeDocId(optString(own(src, 'record_id'), '', 'record_id') || `fin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+  record_id: safeDocId(optString(own(src, 'record_id'), '', 'record_id') || `fin-${Date.now()}-${randomHex(4)}`),
   student_id,
   amount, // raw finite; round2 applied on outputs
   type,
@@ -270,7 +271,7 @@ export function createExpense(input = {}, opts = {}) {
  const incurred = own(src, 'incurred_at') ?? own(src, 'recorded_at');
  const incurred_at = (typeof incurred === 'string' && incurred.trim()) ? incurred.trim() : new Date().toISOString();
 
- const expense_id = safeDocId(optString(own(src, 'expense_id'), '', 'expense_id') || `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+ const expense_id = safeDocId(optString(own(src, 'expense_id'), '', 'expense_id') || `exp-${Date.now()}-${randomHex(4)}`);
  const audit_id = safeDocId(optString(own(src, 'audit_id'), '', 'audit_id') || newAuditId());
  const rec = {
   expense_id,

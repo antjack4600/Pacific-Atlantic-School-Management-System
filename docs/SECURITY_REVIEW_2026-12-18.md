@@ -109,3 +109,17 @@ or move the session into an httpOnly cookie via the backend.
 3. Privacy policy, terms, account deletion (L-3, L-4).
 4. Replace `Math.random` IDs (L-1).
 5. Re-check exceljs/unzipper when upstream fixes land (H-1).
+
+## Remediation applied (2026-12-18)
+
+| ID | Status | Change |
+|---|---|---|
+| H-1 | Accepted risk | Dependency has no non-breaking upstream fix; exceljs only reads selected workbooks, never extracts untrusted archives to disk. Re-check when exceljs updates. |
+| M-1 | Fixed | `enrollment-server.mjs` refuses wildcard CORS and requires the enrollment secret when `NODE_ENV=production`. |
+| M-2 | Fixed | `website/session.js` guard: expired tokens are cleared and real-email accounts with unconfirmed email are sent back to login. Used by school/profile/settings/onboarding/portal pages and the login page's existing-session path. |
+| L-1 | Fixed | Record-id suffixes use `app/random-id.mjs` (`crypto.getRandomValues`) instead of `Math.random`. |
+| L-2 | Accepted | Token stays in `sessionStorage` (tab-scoped, cleared on close). Mitigated by the strict CSP and the absence of XSS sinks; a proper fix needs backend-issued httpOnly cookie sessions. |
+| L-3 | Partially fixed | `POST /v1/account/deletion-request` records the request on the school (idempotent, school admin only) and the Settings page has the request button; the operator completes the deletion after retention review. |
+| L-4 | Fixed (draft) | `website/privacy.html` and `website/terms.html` added and linked from every website page. Both are clearly marked drafts pending legal review. |
+
+Tests: `tests/security-review-fixes.test.mjs`, deletion-request case in `tests/school-dashboard.test.mjs`.

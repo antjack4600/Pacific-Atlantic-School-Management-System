@@ -40,6 +40,7 @@ import { makeDrawingStripper } from '../workbook-repair.mjs';
 configureWorkbookLibrary(ExcelJS);
 import { normalizeTrustedConfig, readTrustedConfig, writeTrustedConfig } from '../trusted-config.mjs';
 import { buildLoginUrl, startLoopbackReceiver } from '../loopback-auth.mjs';
+import { randomHex } from '../random-id.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -809,7 +810,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    if (!Number.isFinite(amount) || amount < 0) throw new Error('invalid-argument: amount');
    const closedPeriods = await loadClosedPeriods(db); // persisted closed; no silent edit
    const period = typeof args.period === 'string' ? args.period : ''; // period='' default ok
-   const rec = createFinanceRecord({ record_id: safeDocId(args.record_id ?? `tuition-${Date.now()}-${Math.random().toString(36).slice(2,8)}`), student_id, amount, type: 'payment', category: 'tuition', term: typeof args.term==='string'?args.term:'', period, note: 'tuition payment recorded (no disbursement; no payment processing)', created_by: ACTOR.uid }, { closedPeriods });
+   const rec = createFinanceRecord({ record_id: safeDocId(args.record_id ?? `tuition-${Date.now()}-${randomHex(4)}`), student_id, amount, type: 'payment', category: 'tuition', term: typeof args.term==='string'?args.term:'', period, note: 'tuition payment recorded (no disbursement; no payment processing)', created_by: ACTOR.uid }, { closedPeriods });
    // referential integrity: student_id->student; no silent unknown
    const refs = await checkReferences(db, 'finance', rec, { closedPeriods });
    if (!refs.ok) throw new Error(`invalid-argument: referential integrity: ${refs.errors.map((e) => e.field + ' ' + e.message).join('; ')}`);

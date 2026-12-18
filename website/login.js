@@ -3,6 +3,7 @@
 // sessionStorage only; it is never displayed.
 import { loginEmailFor, validateSchoolLogin } from '../app/school-auth.mjs';
 import { validatePassword } from '../app/school-accounts.mjs';
+import { decodeClaims, needsEmailConfirmation } from './session.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -81,14 +82,21 @@ $('loginForm').addEventListener('submit', async (e) => {
 
 const existing = sessionStorage.getItem('pasms_username');
 if (existing) {
+  const claims = decodeClaims(sessionStorage.getItem('pasms_id_token') || '');
   if (redirectToLoopback(sessionStorage.getItem('pasms_id_token'))) {
     // already signed in: hand the current session to the desktop app
+  } else if (needsEmailConfirmation(claims)) {
+    $('verifyGate').hidden = false;
+    $('verifyEmail').textContent = claims.email;
+    $('loginMsg').textContent = '';
   } else {
     $('loginForm').hidden = true;
     $('sessionOut').hidden = false;
     $('sessionName').textContent = existing;
     $('dashboardLink').hidden = false;
   }
+} else if (new URLSearchParams(location.search).get('verify') === '1') {
+  msg('Confirm your email first - open the link we sent you, then log in again.');
 }
 
 $('logoutBtn')?.addEventListener('click', () => {

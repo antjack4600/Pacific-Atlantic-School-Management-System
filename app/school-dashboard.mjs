@@ -96,3 +96,21 @@ export async function changeOwnPassword({ actor, store, auth, current_password, 
   if (auth && typeof auth.updateUser === 'function') await auth.updateUser(actor.user_id, { password: new_password });
   return { status: 'updated' };
 }
+
+/**
+ * Record a school's account-deletion request (the operator performs the
+ * deletion after the retention check). Idempotent; school admin only.
+ * @returns {Promise<{status: string, school_id: string, requested_at: string}>}
+ */
+export async function requestAccountDeletion(store, { actor, now = () => new Date() } = {}) {
+  if (!actor || typeof actor.school_id !== 'string' || !actor.school_id) throw new EnrollmentError('permission-denied', 'school account required');
+  if (!(actor.account_kind === 'school' || actor.role === 'admin')) throw new EnrollmentError('permission-denied', 'school admin required');
+  const at = now().toISOString();
+  return store.runTransaction(async (tx) => {
+    const school = await tx.get('schools', actor.school_id);
+    if (!school) throw new EnrollmentError('not-found', 'school not found');
+    if (school.deletion_requested_at) return { status: 'deletion-requested', school_id: actor.school_id, requested_at: school.deletion_requested_at };
+    await tx.update('schools', actor.school_id, { deletion_requested_at: at, deletion_requested_by: actor.user_id || '' });
+    return { status: 'deletion-requested', school_id: actor.school_id, requested_at: at };
+  });
+}

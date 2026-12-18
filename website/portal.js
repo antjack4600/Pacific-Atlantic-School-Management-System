@@ -1,8 +1,9 @@
 // Portal page: one role-scoped view for school, teacher, student and parent.
 // The server decides what each role may see; this page only renders it.
+import { verifiedToken } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = sessionStorage.getItem('pasms_id_token');
+const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
 
 function row(cells) {
   const tr = document.createElement('tr');

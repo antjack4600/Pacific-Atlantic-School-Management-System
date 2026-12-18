@@ -11,6 +11,7 @@
 import { staffHours, filterAttendance, slugId } from './staff-attendance.mjs';
 import { safeDocId, checkReferencesSync } from './referential-integrity.mjs';
 import { assertPeriodOpen } from './finance-period.mjs';
+import { randomHex } from './random-id.mjs';
 
 export const PAY_TYPES = ['salary', 'hourly'];
 export const ALLOWANCE_TYPES = ['allowance'];
@@ -111,7 +112,7 @@ export function calculatePay(input = {}, opts = {}) {
   if (net < 0) throw new Error('invalid-argument: no negative net_pay (deductions cannot exceed gross; no negative except credit/refund)');
 
   const payroll = {
-    payroll_id: safeDocId(input.payroll_id ?? `pay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    payroll_id: safeDocId(input.payroll_id ?? `pay-${Date.now()}-${randomHex(4)}`),
     staff_id, staff_name: typeof input.staff_name === 'string' ? input.staff_name : '',
     pay_type, base_amount: round2(base_amount),
     period_label: typeof input.period_label === 'string' ? input.period_label : '',

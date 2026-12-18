@@ -1,8 +1,9 @@
 // Staff onboarding page: template download, dry-run preview, all-or-nothing import.
 // Requires a school-account id token in sessionStorage (set by login.js).
+import { verifiedToken } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = sessionStorage.getItem('pasms_id_token');
+const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
 
 const msg = (text, ok = false) => {
   const node = $('onbMsg');

@@ -1,8 +1,9 @@
 // Profile page: load + save the signed-in user's optional profile fields.
 // Identity (name, role, username) is never edited here.
+import { verifiedToken } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = sessionStorage.getItem('pasms_id_token');
+const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
 const FIELDS = ['birthday', 'photo_url', 'birthplace', 'current_city', 'education', 'school_history', 'bio'];
 
 const msg = (text, ok = false) => {

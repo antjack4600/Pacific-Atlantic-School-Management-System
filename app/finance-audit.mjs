@@ -9,6 +9,7 @@
 // `audit_id` safeDocId; no `__proto__`; append-only `appendFinanceAudit` no-overwrite /audit.
 
 import { safeDocId, createIfAbsent } from './referential-integrity.mjs';
+import { randomHex } from './random-id.mjs';
 
 const SECRET_KEY_RE = /password|passwd|secret|token|api[-_]?key|apikey|private[-_]?key|access[-_]?key|secret[-_]?key|credential|service[-_]?account|client[-_]?secret|bearer|session|cookie|authorization/i;
 
@@ -38,7 +39,7 @@ function scrub(value, depth = 0) {
 
 function str(v, def = '') { if (v == null) return def; if (typeof v !== 'string') { if (typeof v === 'number' || typeof v === 'boolean') return String(v); return def; } return v.trim(); }
 
-function newAuditId() { return `audit-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`; }
+function newAuditId() { return `audit-${Date.now()}-${randomHex(4)}`; }
 
 /**
  * @param {object} input

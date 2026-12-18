@@ -31,7 +31,9 @@ const opt = (name, fallback) => { const i = args.indexOf(name); return i >= 0 &&
 
 const port = Number(opt('--port', process.env.PORT || 8787));
 const dataPath = opt('--data', process.env.PASMS_ENROLL_DATA || 'enrollment-local.json');
-const corsOrigin = opt('--cors', process.env.PASMS_ENROLL_CORS || '*');
+const isProd = process.env.NODE_ENV === 'production';
+// In production the browser origin must be explicit: no wildcard CORS.
+const corsOrigin = opt('--cors', process.env.PASMS_ENROLL_CORS || (isProd ? '' : '*'));
 const useEmulator = args.includes('--emulator') || process.env.PASMS_ENROLL_EMULATOR === '1';
 
 let auth = null;
@@ -88,8 +90,12 @@ const server = http.createServer(createEnrollmentHandler({
   enrollmentSecret: process.env.PASMS_ENROLLMENT_SECRET || '',
 }));
 if (!process.env.PASMS_ENROLLMENT_SECRET) {
-  if (process.env.NODE_ENV === 'production') { console.error('PASMS_ENROLLMENT_SECRET is required in production'); process.exit(1); }
+  if (isProd) { console.error('PASMS_ENROLLMENT_SECRET is required in production'); process.exit(1); }
   console.log('warning: PASMS_ENROLLMENT_SECRET not set; the public enrollment endpoint relies on rate limiting only');
+}
+if (isProd && (!corsOrigin || corsOrigin === '*')) {
+  console.error('PASMS_ENROLL_CORS must be one exact website origin in production (wildcard refused)');
+  process.exit(1);
 }
 
 const host = process.env.HOST || '127.0.0.1'; // containers set HOST=0.0.0.0

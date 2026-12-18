@@ -10,7 +10,7 @@
 // runs against local stores/emulators in development and Firestore/Auth in production.
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from './school-dashboard.mjs';
+import { getSchoolSummary, changeAccountCredentials, changeOwnPassword, requestAccountDeletion } from './school-dashboard.mjs';
 import { mergeProfile } from './profiles.mjs';
 import { addStudent, removeStudent, addClass, validatePedalionAssignmentExport, importPedalionAssignments } from './roster-service.mjs';
 import { recordGrade, listGrades } from './gradebook-service.mjs';
@@ -33,6 +33,7 @@ export const ENROLL_PATH = '/v1/schools/enroll';
 export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
 export const OWN_PASSWORD_PATH = '/v1/account/password';
+export const DELETION_REQUEST_PATH = '/v1/account/deletion-request';
 export const PROFILE_PATH = '/v1/profile';
 export const ROSTER_STUDENTS_PATH = '/v1/roster/students';
 export const ROSTER_STUDENT_REMOVE_PATH = '/v1/roster/students/remove';
@@ -154,6 +155,14 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const actor = await resolveActor();
       if (!actor) { send(401, { error: 'unauthorized' }); return; }
       try { send(200, await getSchoolSummary(store, { actor })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === DELETION_REQUEST_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try { send(200, await requestAccountDeletion(store, { actor })); } catch (e) { mapError(e); }
       return;
     }
 

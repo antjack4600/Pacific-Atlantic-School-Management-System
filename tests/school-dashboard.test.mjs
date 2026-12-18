@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as nodeCrypto from 'node:crypto';
 import { createMemoryStore } from '../app/school-enrollment-service.mjs';
 import { enrollSchool } from '../app/school-enrollment-service.mjs';
-import { getSchoolSummary, changeAccountCredentials, changeOwnPassword } from '../app/school-dashboard.mjs';
+import { getSchoolSummary, changeAccountCredentials, changeOwnPassword, requestAccountDeletion } from '../app/school-dashboard.mjs';
 import { configureCrypto, verifyPassword } from '../app/school-accounts.mjs';
 
 configureCrypto(nodeCrypto);
@@ -122,4 +122,18 @@ test('credential changes reject non-school actors, taken usernames and weak pass
   await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: teacher.user_id, new_username: schoolUser.username, new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'conflict');
   await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: teacher.user_id, new_username: 'OkName1', new_password: 'short' }), (e) => e.code === 'invalid-argument');
   await assert.rejects(changeAccountCredentials({ actor: schoolUser, store, auth, target_user_id: 'uid-missing', new_username: 'OkName1', new_password: 'AnotherPassw0rd!' }), (e) => e.code === 'not-found');
+});
+
+test('account deletion request is recorded once (school admin only)', async () => {
+  const { store, schoolUser } = await enrolled();
+  const first = await requestAccountDeletion(store, { actor: schoolUser, now: () => new Date('2026-12-18T10:00:00Z') });
+  assert.equal(first.status, 'deletion-requested');
+  assert.equal(first.requested_at, '2026-12-18T10:00:00.000Z');
+  const schoolDoc = await store.getDoc('schools', 'stardom-yangon');
+  assert.equal(schoolDoc.deletion_requested_at, '2026-12-18T10:00:00.000Z');
+  const again = await requestAccountDeletion(store, { actor: schoolUser, now: () => new Date('2026-12-19T10:00:00Z') });
+  assert.equal(again.requested_at, '2026-12-18T10:00:00.000Z', 'idempotent');
+  const student = (await store.listUsers('student'))[0];
+  await assert.rejects(requestAccountDeletion(store, { actor: student }), /permission-denied/);
+  await assert.rejects(requestAccountDeletion(store, { actor: { school_id: 'ghost', role: 'admin' } }), /not found/);
 });
