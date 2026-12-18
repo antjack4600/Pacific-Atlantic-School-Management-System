@@ -8,6 +8,8 @@ import { EnrollmentError } from './school-enrollment-service.mjs';
 import { canManageUsers } from './school-accounts.mjs';
 import { assignStudentIds } from './school-enrollment-import.mjs';
 import { isValidClass } from '../sms/sms-types.mjs';
+import { createGradeStore } from '../sms/sms-store.mjs';
+import { recordGrade } from './gradebook-service.mjs';
 
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -97,7 +99,11 @@ export async function listRosterStudents({ actor, store, db = null, class_id = '
     throw new EnrollmentError('invalid-argument', 'store or db required');
   }
   return rows
-    .filter((s) => s && s.school_id === actor.school_id)
+    .filter((s) => {
+      if (!s) return false;
+      if (!actor?.school_id) return true; // local desktop admin: no school scope
+      return s.school_id === actor.school_id;
+    })
     .filter((s) => !class_id || s.class_id === class_id)
     .map((s) => ({
       student_id: s.student_id || s.id || '',
@@ -193,7 +199,43 @@ export async function importPedalionAssignments({ actor, store, db = null, paylo
       throw new EnrollmentError('invalid-argument', 'store or db required');
     }
     persisted += 1;
-    persist_rows.push({ ...row, persisted: true });
+
+    // Optional gradebook submission: only when score_percent is numeric and required mapping exists.
+    // PASMS is system of record; grading goes through PASMS grading authority/server-side checks.
+    let grade_result = null;
+    const score = typeof src.score_percent === 'number' ? src.score_percent : null;
+    if (score !== null && src.student_id) {
+      try {
+        if (db && typeof db.collection === 'function' && src.class_id) {
+          const gradeStore = createGradeStore({ db, now });
+          grade_result = await gradeStore.submitGrade({
+            student_id: String(src.student_id),
+            class_id: String(src.class_id),
+            score_percent: score,
+            subject_id: src.subject || src.subject_id || undefined,
+            term: src.term || undefined,
+          }, actor);
+        } else if (store && typeof store.runTransaction === 'function' && actor?.school_id) {
+          grade_result = await recordGrade({
+            actor,
+            store,
+            student_id: String(src.student_id),
+            subject_id: String(src.subject || src.subject_id || 'general'),
+            score_percent: score,
+            term: String(src.term || ''),
+            now,
+          });
+        } else {
+          grade_result = { skipped: true, reason: 'missing_class_or_store_context' };
+        }
+      } catch (e) {
+        grade_result = { error: e?.message || String(e) };
+      }
+    } else {
+      grade_result = { skipped: true, reason: score === null ? 'no_score_percent' : 'missing_student_id' };
+    }
+
+    persist_rows.push({ ...row, persisted: true, grade: grade_result });
   }
 
   return { ...validated, status: validated.rows.every((r) => r.ok) ? 'imported' : 'imported_with_errors', persisted, skipped_existing, rows: persist_rows };

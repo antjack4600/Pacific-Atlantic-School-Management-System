@@ -586,7 +586,11 @@ document.querySelector('#importPedalionAssignmentsFile')?.addEventListener('chan
     const rows = Array.isArray(r.rows) ? r.rows : [];
     const persisted = typeof r.persisted === 'number' ? ` | persisted ${r.persisted}` : '';
     if (msg) msg.textContent = `Pedalion JSON ${r.status}: ${r.accepted}/${r.total} accepted${persisted}.`;
-    if (out) out.textContent = rows.map(row => `${row.ok ? 'OK' : 'ERR'} ${row.assignment_id || '(no assignment id)'} student=${row.student_id || '(none)'} known_in_pasms=${row.known_in_pasms}${row.persisted ? ' persisted=yes' : (row.reason ? ` persisted=no(${row.reason})` : '')}${row.error ? ' - '+row.error : ''}`).join('\n');
+    if (out) out.textContent = rows.map(row => {
+      const g = row.grade;
+      const gtxt = g ? (g.grade_id ? ` grade=${g.letter||''}(${g.score_percent ?? ''}%)` : g.error ? ` grade_error=${g.error}` : g.reason ? ` grade_skipped=${g.reason}` : '') : '';
+      return `${row.ok ? 'OK' : 'ERR'} ${row.assignment_id || '(no assignment id)'} student=${row.student_id || '(none)'} known_in_pasms=${row.known_in_pasms}${row.persisted ? ' persisted=yes' : (row.reason ? ` persisted=no(${row.reason})` : '')}${gtxt}${row.error ? ' - '+row.error : ''}`;
+    }).join('\n');
   } catch (err) {
     if (msg) msg.textContent = 'Error: ' + (err?.message || err);
     if (out) out.textContent = '';

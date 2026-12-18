@@ -71,9 +71,10 @@ Notes:
 - Smoke test used local desktop data (no Firebase credentials, no secrets).
 - The Pedalion export button was clicked in the real GUI; the exported payload was captured from the app’s export data for the import step to avoid a blocking native save-dialog in automation.
 
-## Step 2 decision (implemented)
-**Decision:** persist accepted Pedalion assignment imports as PASMS-side records (implemented) — **but do not auto-post to gradebook grades yet**.
+## Step 2 (implemented)
+**Decision/implementation:** persist accepted Pedalion assignment imports as PASMS-side records, and submit to gradebook when safe.
 
 - Implemented: `importPedalionAssignments()` validates and persists accepted rows into `pedalion_assignment_imports` (idempotent by assignment+student; no silent overwrite). PASMS desktop/web import now reports persisted count.
-- Why not auto-gradebook yet: imported rows may not include score/subject/term/class mapping required for PASMS grade records, and PASMS grading must go through the single grading authority (`gradeFromPercent`) with proper class/teacher scoping. Auto-creating grades without those fields would be unsafe.
-- Next follow-up (when ready): map accepted Pedalion assignment rows with `score_percent` (+ class/subject/term) to PASMS gradebook submissions via the existing grading authority and server-side role checks.
+- Gradebook mapping (now implemented): when an accepted row includes numeric `score_percent` + `student_id` (+ `class_id` for desktop/db path), PASMS submits the grade through the existing PASMS grading authority/server-side checks (`createGradeStore`/`gradeFromPercent` on db path; `recordGrade` on store path). Rows without score are persisted as import records and reported as `grade_skipped=no_score_percent`.
+- Safety: no silent overwrite (idempotent import record); no grade bypass (PASMS grading authority only); errors reported per row.
+- Verified by unit-style check: scored row (92%) produced PASMS grade `A` via `importPedalionAssignments()`; no-score row persisted with `grade_skipped=no_score_percent`.

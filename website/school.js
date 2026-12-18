@@ -434,7 +434,11 @@ $('importPedalionForm').addEventListener('submit', async (e) => {
     const payload = JSON.parse(await file.text());
     const out = await api('/v1/import/pedalion-assignments', payload);
     const rows = Array.isArray(out.rows) ? out.rows : [];
-    const lines = rows.map(r => `${r.ok ? 'OK' : 'ERR'} ${r.assignment_id || '(no assignment id)'} student=${r.student_id || '(none)'} known_in_pasms=${r.known_in_pasms}${r.persisted ? ' persisted=yes' : (r.reason ? ` persisted=no(${r.reason})` : '')}${r.error ? ' - '+r.error : ''}`);
+    const lines = rows.map(r => {
+      const g = r.grade;
+      const gtxt = g ? (g.grade_id ? ` grade=${g.letter||''}(${g.score_percent ?? ''}%)` : g.error ? ` grade_error=${g.error}` : g.reason ? ` grade_skipped=${g.reason}` : '') : '';
+      return `${r.ok ? 'OK' : 'ERR'} ${r.assignment_id || '(no assignment id)'} student=${r.student_id || '(none)'} known_in_pasms=${r.known_in_pasms}${r.persisted ? ' persisted=yes' : (r.reason ? ` persisted=no(${r.reason})` : '')}${gtxt}${r.error ? ' - '+r.error : ''}`;
+    });
     const persisted = typeof out.persisted === 'number' ? ` | persisted ${out.persisted}` : '';
     result.textContent = `Status: ${out.status} | accepted ${out.accepted}/${out.total}${persisted}\n` + lines.join('\n');
     ioMsg(`Pedalion JSON ${out.status}: ${out.accepted}/${out.total} accepted${persisted}.`, out.accepted === out.total);
