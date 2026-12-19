@@ -11,19 +11,20 @@
     if (document.getElementById('cookieBanner')) return;
     const banner = document.createElement('div');
     banner.id = 'cookieBanner';
+    banner.className = 'cookie-banner';
     banner.setAttribute('role', 'dialog');
     banner.setAttribute('aria-label', 'Cookie preferences');
-    banner.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#111827;color:#fff;padding:16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:12px;flex-wrap:wrap;align-items:center;max-width:980px;margin:0 auto;';
+    // classes only: the site CSP (style-src 'self') blocks inline styles.
     banner.innerHTML = `
-      <div style="flex:1;min-width:240px;font:14px/1.5 system-ui,sans-serif;">
+      <div class="cookie-banner-text">
         <strong>Cookie choices</strong><br>
         We use necessary storage for core site function. Non-essential analytics/marketing scripts are blocked until you choose.
-        <a href="privacy.html" style="color:#93c5fd;">Privacy Policy</a> · <a href="terms.html" style="color:#93c5fd;">Terms</a>
+        <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="cookieReject" type="button" style="padding:10px 14px;border-radius:8px;border:1px solid #475569;background:#1f2937;color:#fff;cursor:pointer;">Reject non-essential</button>
-        <button id="cookieCustomize" type="button" style="padding:10px 14px;border-radius:8px;border:1px solid #475569;background:#1f2937;color:#fff;cursor:pointer;">Necessary only</button>
-        <button id="cookieAccept" type="button" style="padding:10px 14px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer;font-weight:600;">Accept all</button>
+      <div class="cookie-banner-actions">
+        <button id="cookieReject" class="cookie-btn" type="button">Reject non-essential</button>
+        <button id="cookieCustomize" class="cookie-btn" type="button">Necessary only</button>
+        <button id="cookieAccept" class="cookie-btn primary" type="button">Accept all</button>
       </div>`;
     document.body.appendChild(banner);
     const close = (status) => { const v = { status, ts: new Date().toISOString() }; write(v); apply(v); banner.remove(); };

@@ -123,3 +123,11 @@ input, select, textarea { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* cookie consent banner (classes only - CSP style-src 'self' blocks inline styles) */
+.cookie-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#111827;color:#fff;padding:16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:12px;flex-wrap:wrap;align-items:center;max-width:980px;margin:0 auto}
+.cookie-banner-text{flex:1;min-width:240px;font:14px/1.5 var(--font)}
+.cookie-banner-text a{color:#93c5fd}
+.cookie-banner-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cookie-btn{padding:10px 14px;border-radius:8px;border:1px solid #475569;background:#1f2937;color:#fff;cursor:pointer;font:inherit}
+.cookie-btn.primary{border:0;background:#2563eb;font-weight:600}
