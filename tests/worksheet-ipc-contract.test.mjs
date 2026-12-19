@@ -1,25 +1,36 @@
+// Worksheet IPC contract (ported from skorz-scan-a1, adapted to the current app):
+// the handlers live in app/electron/analytics-integrations.mjs (registered by main.mjs),
+// the preload exposes them, and the renderer CSP stays locked to local content.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-test('main registers worksheet IPC and narrow media permission', () => {
-  const main = fs.readFileSync(new URL('../app/electron/main.mjs', import.meta.url), 'utf8');
-  assert.match(main, /sms:importWorksheets/);
-  assert.match(main, /sms:getWorksheets/);
-  assert.match(main, /sms:getQuestionResults/);
-  assert.match(main, /sms:recordQuestionResults/);
-  assert.match(main, /permission\s*===\s*'media'/);
-  assert.doesNotMatch(main, /setPermissionRequestHandler\(\(_wc, _perm, cb\) => cb\(false\)\)/);
+const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+
+test('worksheet IPC is registered and imported by main', () => {
+  const main = read('../app/electron/main.mjs');
+  const integrations = read('../app/electron/analytics-integrations.mjs');
+  assert.match(main, /registerAnalyticsIntegrations\(ipcMain/);
+  for (const ch of ['sms:importWorksheets', 'sms:getWorksheets', 'sms:getQuestionResults', 'sms:recordQuestionResults']) {
+    assert.match(integrations, new RegExp(ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), ch);
+  }
+});
+
+test('permission requests stay denied (the scan tab reads files, not the camera)', () => {
+  const main = read('../app/electron/main.mjs');
+  const renderer = read('../app/electron/renderer.js');
+  assert.match(main, /setPermissionRequestHandler\(\(_wc, _perm, cb\) => cb\(false\)\)/);
+  assert.doesNotMatch(renderer, /getUserMedia|mediaDevices/);
 });
 
 test('preload exposes worksheet channels', () => {
-  const pre = fs.readFileSync(new URL('../app/electron/preload.cjs', import.meta.url), 'utf8');
-  for (const ch of ['importWorksheets','getWorksheets','getQuestionResults','recordQuestionResults']) assert.match(pre, new RegExp(ch));
+  const pre = read('../app/electron/preload.cjs');
+  for (const ch of ['importWorksheets', 'getWorksheets', 'getQuestionResults', 'recordQuestionResults']) assert.match(pre, new RegExp(ch));
 });
 
-test('renderer CSP allows local blob media/img but keeps connect-src none', () => {
-  const html = fs.readFileSync(new URL('../app/electron/renderer.html', import.meta.url), 'utf8');
-  assert.match(html, /media-src\s+'self'\s+blob:/);
-  assert.match(html, /img-src\s+'self'\s+data:\s+blob:/);
+test('renderer CSP keeps connect-src none and no remote sources', () => {
+  const html = read('../app/electron/renderer.html');
   assert.match(html, /connect-src\s+'none'/);
+  assert.match(html, /default-src\s+'self'/);
+  assert.doesNotMatch(html, /(?:src|href)\s*=\s*["']https?:/, 'no remote resource loads');
 });
