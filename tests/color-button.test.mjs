@@ -76,7 +76,7 @@ test('language + color shared buttons match owner signature spec exactly', () =>
   assert.ok(js.includes("DEFAULT_THEME = 'blue'") && js.includes("DEFAULT_MODE = 'light'"));
   assert.ok(js.includes("root.setAttribute('data-theme'") && js.includes("root.setAttribute('data-mode'"));
   assert.ok(js.includes("currentMode === 'dark' ? 'light' : 'dark'"));
-  assert.ok(css.includes('[data-theme="blue"]') && css.includes('--swatch-color: #168BE8'));
+  assert.ok(css.includes('[data-theme="blue"]') && css.includes('--swatch-color: #1273BF'));
   for (const snippet of [
     '.swatch { width: 20px; height: 20px;', '.swatch::before { content: ""; position: absolute; inset: 3px; border-radius: 999px; background: var(--swatch-color);',
     '.swatch:hover::before { transform: scale(1.12);', '.swatch[aria-pressed="true"]::before { transform: scale(1.15);', '.swatch { width: 18px; height: 18px; }',

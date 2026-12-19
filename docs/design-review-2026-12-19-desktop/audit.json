@@ -1,0 +1,25 @@
+{
+  "renderer.html @1280": {
+    "overflowX": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "headings": [
+      "h1 Pacific Atlantic School Management Syste",
+      "h2 Dashboard"
+    ],
+    "contrast": [],
+    "touch": [],
+    "fontSmall": [],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "contrasts": 0,
+      "touch": 0,
+      "fontSmall": 0,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": []
+  }
+}

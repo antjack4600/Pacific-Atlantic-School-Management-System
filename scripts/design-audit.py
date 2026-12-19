@@ -16,8 +16,12 @@ OUT = Path(sys.argv[2] if len(sys.argv) > 2 else 'docs/design-review-2026-12-18'
 SHOTS = OUT / 'screenshots'
 SHOTS.mkdir(parents=True, exist_ok=True)
 
-PAGES = ['index.html', 'login.html', 'enroll.html', 'school.html', 'settings.html', 'portal.html', 'profile.html']
+DEFAULT_PAGES = ['index.html', 'login.html', 'enroll.html', 'school.html', 'settings.html', 'portal.html', 'profile.html']
+PAGES = [a for a in sys.argv[3:] if not a.startswith('--')] or DEFAULT_PAGES
 WIDTHS = [('mobile', 375, 812), ('tablet', 768, 1024), ('desktop', 1280, 800)]
+only = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('--widths=')), '')
+if only:
+    WIDTHS = [w for w in WIDTHS if w[0] in only.split(',')]
 
 AUDIT_JS = r"""
 () => {
@@ -101,9 +105,9 @@ with sync_playwright() as p:
             page.wait_for_timeout(400)
             shot = SHOTS / f'review-{name.replace(".html", "")}-{label}-{w}.png'
             page.screenshot(path=str(shot), full_page=True)
-            if label == 'mobile':
+            if label == WIDTHS[0][0]:
                 audit = page.evaluate(AUDIT_JS)
-                results[name] = audit
+                results[f'{name} @{w}'] = audit
             page.close()
     browser.close()
 

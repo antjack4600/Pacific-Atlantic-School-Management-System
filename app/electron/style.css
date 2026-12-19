@@ -22,7 +22,7 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font); di
 img, svg { max-width: 100%; height: auto; }
 ::selection { background: #CFE0FF; }
 
-.skip { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 100; }
+.skip { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 12px 14px; min-height: 44px; border-radius: 8px; z-index: 100; }
 .skip:focus { left: 12px; }
 
 /* App bar */
@@ -56,7 +56,7 @@ img, svg { max-width: 100%; height: auto; }
 .swatch::before { content: ""; position: absolute; inset: 3px; border-radius: 999px; background: var(--swatch-color); box-shadow: 0 0 0 1px rgba(0,0,0,0.08); transition: transform .15s ease, box-shadow .15s ease; }
 .swatch:hover::before { transform: scale(1.12); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
 .swatch[aria-pressed="true"]::before { transform: scale(1.15); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
-.swatch[data-theme-set="blue"] { --swatch-color: #168BE8; }
+.swatch[data-theme-set="blue"] { --swatch-color: #1273BF; }
 .swatch[data-theme-set="purple"] { --swatch-color: #7025CE; }
 .swatch[data-theme-set="navy"] { --swatch-color: #101F55; }
 .swatch[data-theme-set="green"] { --swatch-color: #55B65D; }
@@ -134,14 +134,14 @@ button:active { transform: translateY(1px); }
 @media (prefers-contrast: more) { :root { --muted: #2a3a52; --border: #6b7c95; --border-strong: #3a4a63; } .table tbody tr:hover { background: var(--surface); } }
 /* Class Glasses color themes; PASMS CSS token mapping. Default theme blue; default mode light. */
 :root { --card: var(--surface); --text: var(--ink); --brand: var(--navy); }
-[data-theme="blue"] { --navy:#168BE8; --navy-2:#101F55; --blue:#168BE8; --accent:#168BE8; --focus:#168BE8; --gold:#FF851B; --bg:#f5f9ff; --surface-2:#edf6ff; --brand:#168BE8; --brand-dark:#101F55; --brand-soft:#edf6ff; --purple:#168BE8; }
+[data-theme="blue"] { --navy:#1273BF; --navy-2:#101F55; --blue:#1273BF; --accent:#1273BF; --focus:#1273BF; --gold:#FF851B; --bg:#f5f9ff; --surface-2:#edf6ff; --brand:#1273BF; --brand-dark:#101F55; --brand-soft:#edf6ff; --purple:#1273BF; }
 [data-theme="purple"] { --navy:#7025CE; --navy-2:#35105f; --blue:#7025CE; --accent:#7025CE; --focus:#7025CE; --gold:#7025CE; --bg:#faf7ff; --surface-2:#f5f0ff; --brand:#7025CE; --brand-dark:#35105f; --brand-soft:#f5f0ff; --purple:#7025CE; }
 [data-theme="navy"] { --navy:#2f5ea8; --navy-2:#101F55; --blue:#2f5ea8; --accent:#2f5ea8; --focus:#2f5ea8; --gold:#2f5ea8; --bg:#f5f7fb; --surface-2:#eef3fb; --brand:#2f5ea8; --brand-dark:#101F55; --brand-soft:#eef3fb; --purple:#2f5ea8; }
-[data-theme="green"] { --navy:#2f9a57; --navy-2:#145a32; --blue:#2f9a57; --accent:#2f9a57; --focus:#2f9a57; --gold:#2f9a57; --bg:#f6fbf7; --surface-2:#eff9f2; --brand:#2f9a57; --brand-dark:#145a32; --brand-soft:#eff9f2; --purple:#2f9a57; }
-[data-theme="orange"] { --navy:#e67a12; --navy-2:#8a4300; --blue:#e67a12; --accent:#e67a12; --focus:#e67a12; --gold:#e67a12; --bg:#fffaf5; --surface-2:#fff7ef; --brand:#e67a12; --brand-dark:#8a4300; --brand-soft:#fff7ef; --purple:#e67a12; }
-[data-theme="pink"] { --navy:#d94a86; --navy-2:#7a1f49; --blue:#d94a86; --accent:#d94a86; --focus:#d94a86; --gold:#d94a86; --bg:#fff7fa; --surface-2:#fff1f7; --brand:#d94a86; --brand-dark:#7a1f49; --brand-soft:#fff1f7; --purple:#d94a86; }
-[data-theme="teal"] { --navy:#0c9a8b; --navy-2:#0a5f58; --blue:#0c9a8b; --accent:#0c9a8b; --focus:#0c9a8b; --gold:#0c9a8b; --bg:#f5fbfa; --surface-2:#effaf8; --brand:#0c9a8b; --brand-dark:#0a5f58; --brand-soft:#effaf8; --purple:#0c9a8b; }
-[data-theme="red"] { --navy:#d94a4a; --navy-2:#7d1f1f; --blue:#d94a4a; --accent:#d94a4a; --focus:#d94a4a; --gold:#d94a4a; --bg:#fff8f8; --surface-2:#fff2f2; --brand:#d94a4a; --brand-dark:#7d1f1f; --brand-soft:#fff2f2; --purple:#d94a4a; }
+[data-theme="green"] { --navy:#278149; --navy-2:#145a32; --blue:#278149; --accent:#278149; --focus:#278149; --gold:#278149; --bg:#f6fbf7; --surface-2:#eff9f2; --brand:#278149; --brand-dark:#145a32; --brand-soft:#eff9f2; --purple:#278149; }
+[data-theme="orange"] { --navy:#AF5D0E; --navy-2:#8a4300; --blue:#AF5D0E; --accent:#AF5D0E; --focus:#AF5D0E; --gold:#AF5D0E; --bg:#fffaf5; --surface-2:#fff7ef; --brand:#AF5D0E; --brand-dark:#8a4300; --brand-soft:#fff7ef; --purple:#AF5D0E; }
+[data-theme="pink"] { --navy:#BD4175; --navy-2:#7a1f49; --blue:#BD4175; --accent:#BD4175; --focus:#BD4175; --gold:#BD4175; --bg:#fff7fa; --surface-2:#fff1f7; --brand:#BD4175; --brand-dark:#7a1f49; --brand-soft:#fff1f7; --purple:#BD4175; }
+[data-theme="teal"] { --navy:#0A8074; --navy-2:#0a5f58; --blue:#0A8074; --accent:#0A8074; --focus:#0A8074; --gold:#0A8074; --bg:#f5fbfa; --surface-2:#effaf8; --brand:#0A8074; --brand-dark:#0a5f58; --brand-soft:#effaf8; --purple:#0A8074; }
+[data-theme="red"] { --navy:#C44343; --navy-2:#7d1f1f; --blue:#C44343; --accent:#C44343; --focus:#C44343; --gold:#C44343; --bg:#fff8f8; --surface-2:#fff2f2; --brand:#C44343; --brand-dark:#7d1f1f; --brand-soft:#fff2f2; --purple:#C44343; }
 
 @media (prefers-color-scheme: dark) { :root:not([data-mode]) { color-scheme: dark; --bg:#0b1322; --surface:#121d31; --surface-2:#182540; --ink:#e8eef7; --muted:#a9b6cc; --border:#27344b; --border-strong:#3a4a63; } }
 :root[data-mode="light"] { color-scheme: light; }
@@ -286,7 +286,7 @@ details.chart-card summary { cursor:pointer; font-weight:700; min-height:44px; }
 .analytics-panel .assessment-row:hover { border-color:var(--brand); transform:translateY(-1px); background:color-mix(in srgb, var(--card) 92%,transparent); }
 .analytics-panel .assessment-name { font-weight:700; flex:1; min-width:0; overflow-wrap:anywhere; }
 .analytics-panel .assessment-score { font-weight:800; font-size:18px; font-variant-numeric:tabular-nums; }
-.analytics-panel .assessment-score.good { color:#1f7a4a; } .analytics-panel .assessment-score.bad { color:#d94a4a; }
+.analytics-panel .assessment-score.good { color:#1f7a4a; } .analytics-panel .assessment-score.bad { color:#C44343; }
 .analytics-panel .assessment-link { color:var(--brand); font-weight:700; text-align:right; }
 
 @media (max-width: 80rem) { .analytics-panel .dashboard-layout { grid-template-columns:280px minmax(0, 1fr) 280px; } }

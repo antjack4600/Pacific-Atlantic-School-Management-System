@@ -15,7 +15,7 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font); di
 img, svg { max-width: 100%; height: auto; }
 ::selection { background: #CFE0FF; }
 
-.skip { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 100; }
+.skip { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 100; ; min-height: 44px }
 .skip:focus { left: 12px; }
 
 /* App bar */
