@@ -54,10 +54,7 @@
         "dmg"
       ]
     },
-    "icon": "assets/logo.svg",
-    "extraMetadata": {
-      "name": null
-    }
+    "icon": "assets/logo.svg"
   },
   "desktopName": "pacific-atlantic-school-management-system",
   "dependencies": {
