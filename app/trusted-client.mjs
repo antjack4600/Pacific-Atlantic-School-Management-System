@@ -47,7 +47,9 @@ export function createTrustedClient({ baseUrl, getIdToken, fetchImpl = globalThi
   return {
     parentPortal: () => call('/api/parent/portal'),
     grades: (query) => call('/api/grades', { query }),
+    submitGrade: (data) => call('/api/grades', { method: 'POST', body: data || {} }),
     finance: (query) => call('/api/finance', { query }),
+    createFinance: (data) => call('/api/finance', { method: 'POST', body: data || {} }),
     payroll: (query) => call('/api/payroll', { query }),
     staffAttendance: (query) => call('/api/staff-attendance', { query }),
     audit: (query) => call('/api/audit', { query }),

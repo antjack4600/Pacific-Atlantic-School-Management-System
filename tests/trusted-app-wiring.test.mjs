@@ -36,6 +36,12 @@ test('grades/finance reads go through the trusted flows with local fallback', ()
   assert.match(MAIN, /if \(!cfg\.serverUrl \|\| !trustedSession\.idToken\) return null/);
 });
 
+test('grade and finance writes go through the trusted client when signed in', () => {
+  assert.match(MAIN, /function trustedClientOrNull\(\)/);
+  assert.match(MAIN, /trusted\.submitGrade\(data\)/);
+  assert.match(MAIN, /trusted\.createFinance\(data\)/);
+});
+
 test('preload exposes the trusted methods (no raw ipcRenderer)', () => {
   for (const m of ['trustedConfigGet', 'trustedConfigSet', 'trustedSignIn', 'trustedSignOut', 'trustedParentPortal']) {
     assert.ok(PRELOAD.includes(m), m);

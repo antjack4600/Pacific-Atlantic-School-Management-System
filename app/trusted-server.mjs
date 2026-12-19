@@ -73,18 +73,21 @@ function statusFor(error) {
 export function createTrustedHandler({ api, allowedOrigin = null } = {}) {
   if (!api || typeof api !== 'object') throw new Error('invalid-argument: api required')
 
-  // path -> { method, op }
+  // '<METHOD> <path>' -> op. A path may accept several methods.
   const ROUTES = new Map([
-    ['/api/parent/portal', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getParentPortal(token) }],
-    ['/api/grades', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getGrades(filtersFromUrl(url), token) }],
-    ['/api/finance', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getFinance(filtersFromUrl(url), token) }],
-    ['/api/payroll', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getPayroll(filtersFromUrl(url), token) }],
-    ['/api/staff-attendance', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getStaffAttendance(filtersFromUrl(url), token) }],
-    ['/api/audit', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getAudit(filtersFromUrl(url), token) }],
-    ['/api/organizations', { method: 'GET', op: (apiRef, url, body, token) => apiRef.getOrganizations(filtersFromUrl(url), token) }],
-    ['/api/reconciliation', { method: 'POST', op: (apiRef, url, body, token) => apiRef.getReconciliation(body, token) }],
-    ['/api/export', { method: 'POST', op: (apiRef, url, body, token) => apiRef.exportData(body, token) }],
-  ])
+    ['GET /api/parent/portal', (apiRef, url, body, token) => apiRef.getParentPortal(token)],
+    ['GET /api/grades', (apiRef, url, body, token) => apiRef.getGrades(filtersFromUrl(url), token)],
+    ['POST /api/grades', (apiRef, url, body, token) => apiRef.submitGrade(body, token)],
+    ['GET /api/finance', (apiRef, url, body, token) => apiRef.getFinance(filtersFromUrl(url), token)],
+    ['POST /api/finance', (apiRef, url, body, token) => apiRef.createFinance(body, token)],
+    ['GET /api/payroll', (apiRef, url, body, token) => apiRef.getPayroll(filtersFromUrl(url), token)],
+    ['GET /api/staff-attendance', (apiRef, url, body, token) => apiRef.getStaffAttendance(filtersFromUrl(url), token)],
+    ['GET /api/audit', (apiRef, url, body, token) => apiRef.getAudit(filtersFromUrl(url), token)],
+    ['GET /api/organizations', (apiRef, url, body, token) => apiRef.getOrganizations(filtersFromUrl(url), token)],
+    ['POST /api/reconciliation', (apiRef, url, body, token) => apiRef.getReconciliation(body, token)],
+    ['POST /api/export', (apiRef, url, body, token) => apiRef.exportData(body, token)],
+  ]);
+  const PATHS = new Set([...ROUTES.keys()].map((k) => k.split(' ')[1]))
 
   return async function handler(req, res) {
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : null
@@ -95,7 +98,7 @@ export function createTrustedHandler({ api, allowedOrigin = null } = {}) {
     const url = new URL(req.url || '/', 'http://localhost')
 
     if (req.method === 'OPTIONS') {
-      if (!ROUTES.has(url.pathname) || !origin || !allowedOrigin) {
+      if (!PATHS.has(url.pathname) || !origin || !allowedOrigin) {
         sendJson(res, 403, { error: 'origin-denied' })
         return
       }
@@ -117,14 +120,15 @@ export function createTrustedHandler({ api, allowedOrigin = null } = {}) {
       return
     }
 
-    const route = ROUTES.get(url.pathname)
+    const route = ROUTES.get(`${req.method} ${url.pathname}`)
     if (!route) {
+      if (PATHS.has(url.pathname)) {
+        const allow = [...ROUTES.keys()].filter((k) => k.endsWith(' ' + url.pathname)).map((k) => k.split(' ')[0])
+        res.setHeader('Allow', `${allow.join(', ')}, OPTIONS`)
+        sendJson(res, 405, { error: 'method-not-allowed' }, origin)
+        return
+      }
       sendJson(res, 404, { error: 'not-found' }, origin)
-      return
-    }
-    if (req.method !== route.method) {
-      res.setHeader('Allow', `${route.method}, OPTIONS`)
-      sendJson(res, 405, { error: 'method-not-allowed' }, origin)
       return
     }
 
@@ -147,7 +151,7 @@ export function createTrustedHandler({ api, allowedOrigin = null } = {}) {
 
     try {
       // The API derives the caller UID, role and scope from trusted records.
-      const result = await route.op(api, url, body, match[1])
+      const result = await route(api, url, body, match[1])
       sendJson(res, 200, result, origin)
     } catch (error) {
       const status = statusFor(error)

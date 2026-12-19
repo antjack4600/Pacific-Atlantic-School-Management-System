@@ -157,6 +157,13 @@ function trustedConfig() {
  return trustedConfigCache;
 }
 
+/** A trusted client when signed in online, else null (local-first stays the default). */
+function trustedClientOrNull() {
+ const cfg = trustedConfig();
+ if (!cfg.serverUrl || !trustedSession.idToken) return null;
+ return createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
+}
+
 function registerTrustedIpc() {
  ipcMain.handle('sms:trustedConfigGet', () => ({ ...trustedConfig(), signedIn: Boolean(trustedSession.idToken) }));
  ipcMain.handle('sms:trustedConfigSet', (_e, data = {}) => {
@@ -231,11 +238,7 @@ function registerEnrollmentIpc() {
 let trustedFlowsInstance = null;
 function trustedFlows() {
  trustedFlowsInstance ??= createTrustedFlows({
-  getClient: () => {
-   const cfg = trustedConfig();
-   if (!cfg.serverUrl || !trustedSession.idToken) return null; // offline / signed out -> local
-   return createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
-  },
+  getClient: trustedClientOrNull, // offline / signed out -> local
   local: {
    getGrades: async (filters) => scrubFinance(await store.getGrades(filters || {}, ACTOR)),
    getFinance: async (args) => {
@@ -362,6 +365,8 @@ function registerIpc() {
 
  ipcMain.handle('sms:submitGrade', async (_e, data = {}) => {
  if (!can(ACTOR, 'grade.submit', { type: 'grade' })) throw new Error('permission-denied: server-side role check failed'); // `sms:submitGrade` `can`; no client role
+ const trusted = trustedClientOrNull();
+ if (trusted) return trusted.submitGrade(data); // online: trusted server enforces the real actor role
  const input = {
  student_id: safeDocId(requireString(data.student_id, 'student_id')),
  class_id: safeDocId(requireString(data.class_id, 'class_id')),
@@ -520,6 +525,8 @@ function registerIpc() {
 // created_by SERVER-SIDE (client created_by/role stripped); flat scalar; unknown fields rejected downstream.
 ipcMain.handle('sms:createFinance', async (_e, data = {}) => {
  if (!can(ACTOR, 'finance.write', { type: 'finance' })) throw new Error('permission-denied: server-side admin required');
+ const trusted = trustedClientOrNull();
+ if (trusted) return trusted.createFinance(data); // online: trusted server sanitizes + enforces role
  const src = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
  // strip no-client-role + no-client-author fields; created_by server-side; cannot claim payment/tax; no client role
  const { role: _cRole, created_by: _cCreatedBy, approver: _cApprover, actor: _cActor, uid: _cUid, admin: _cAdmin, ...rest } = src;

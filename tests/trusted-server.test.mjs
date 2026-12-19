@@ -42,6 +42,8 @@ function fakeApi(overrides = {}) {
     getOrganizations: rec('getOrganizations'),
     getReconciliation: rec('getReconciliation'),
     exportData: rec('exportData'),
+    submitGrade: rec('submitGrade'),
+    createFinance: rec('createFinance'),
     ...overrides,
   };
   return { api, calls };
@@ -100,7 +102,7 @@ test('unknown path 404; wrong method 405 with Allow; bad JSON 400; oversized bod
   const auth = { authorization: 'Bearer t' };
   let out = await call(handler, { url: '/api/nope', headers: auth });
   assert.equal(out.status, 404);
-  out = await call(handler, { method: 'POST', url: '/api/grades', headers: auth, body: '{}' });
+  out = await call(handler, { method: 'POST', url: '/api/payroll', headers: auth, body: '{}' });
   assert.equal(out.status, 405);
   assert.match(out.headers.Allow, /GET/);
   out = await call(handler, { method: 'POST', url: '/api/export', headers: auth, body: '{not json' });
@@ -137,4 +139,22 @@ test('CORS: preflight allowed only for known path + exact origin; simple respons
   assert.equal(out.status, 403);
   out = await call(handler, { url: '/healthz', headers: { origin: 'http://app.example' } });
   assert.equal(out.headers['Access-Control-Allow-Origin'], 'http://app.example');
+});
+
+test('write routes: POST /api/grades and /api/finance pass the body to the api', async () => {
+  const { api, calls } = fakeApi();
+  const handler = createTrustedHandler({ api });
+  const auth = { authorization: 'Bearer t' };
+  await call(handler, { method: 'POST', url: '/api/grades', headers: auth, body: '{"student_id":"s1","class_id":"c1","score_percent":80}' });
+  await call(handler, { method: 'POST', url: '/api/finance', headers: auth, body: '{"student_id":"s1","type":"charge","amount":10}' });
+  assert.deepEqual(calls[0], ['submitGrade', { student_id: 's1', class_id: 'c1', score_percent: 80 }, 't']);
+  assert.deepEqual(calls[1], ['createFinance', { student_id: 's1', type: 'charge', amount: 10 }, 't']);
+});
+
+test('a path with GET only answers 405 for POST and lists the allowed method', async () => {
+  const { api } = fakeApi();
+  const handler = createTrustedHandler({ api });
+  const out = await call(handler, { method: 'POST', url: '/api/payroll', headers: { authorization: 'Bearer t' }, body: '{}' });
+  assert.equal(out.status, 405);
+  assert.match(out.headers.Allow, /GET/);
 });
