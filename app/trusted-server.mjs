@@ -41,7 +41,7 @@ function readBody(req, maxBytes = MAX_BODY_BYTES) {
   })
 }
 
-export function sendJson(res, status, body, origin = null) {
+export function sendJson(res, status, body, origin = null, extraHeaders = {}) {
   res.writeHead(status, {
     'Cache-Control': 'no-store',
     'Content-Type': 'application/json; charset=utf-8',
@@ -53,6 +53,7 @@ export function sendJson(res, status, body, origin = null) {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       Vary: 'Origin',
     } : {}),
+    ...extraHeaders,
   })
   res.end(JSON.stringify(body))
 }
@@ -70,8 +71,19 @@ function statusFor(error) {
  * (firebase-trusted.mjs) and `allowedOrigin` an exact origin or null.
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}
  */
-export function createTrustedHandler({ api, allowedOrigin = null } = {}) {
+export function createTrustedHandler({ api, allowedOrigin = null, rateLimit = null } = {}) {
   if (!api || typeof api !== 'object') throw new Error('invalid-argument: api required')
+  const buckets = new Map();
+  const rateLimited = (req) => {
+    if (!rateLimit) return null;
+    const key = req.socket?.remoteAddress || 'unknown';
+    const nowMs = Date.now();
+    const recent = (buckets.get(key) || []).filter((t) => nowMs - t < rateLimit.windowMs);
+    if (recent.length >= rateLimit.max) { buckets.set(key, recent); return Math.max(1, Math.ceil((rateLimit.windowMs - (nowMs - recent[0])) / 1000)); }
+    recent.push(nowMs); buckets.set(key, recent);
+    if (buckets.size > 10_000) for (const [k, v] of buckets) if (!v.some((t) => nowMs - t < rateLimit.windowMs)) buckets.delete(k);
+    return null;
+  };
 
   // path -> { method, op }
   const ROUTES = new Map([
@@ -90,6 +102,11 @@ export function createTrustedHandler({ api, allowedOrigin = null } = {}) {
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : null
     if (origin && origin !== allowedOrigin) {
       sendJson(res, 403, { error: 'origin-denied' })
+      return
+    }
+    const retryAfter = rateLimited(req);
+    if (retryAfter != null) {
+      sendJson(res, 429, { error: 'rate-limited' }, origin, { 'Retry-After': String(retryAfter) });
       return
     }
     const url = new URL(req.url || '/', 'http://localhost')

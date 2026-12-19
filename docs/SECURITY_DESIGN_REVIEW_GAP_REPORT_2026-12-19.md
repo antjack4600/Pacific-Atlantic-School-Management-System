@@ -76,3 +76,19 @@ Baseline: US/EU user assumed. **Legal text is baseline only** (user asked to ign
 3. Plan `exceljs` replacement/upgrade path; add dependency scanning in CI.
 4. Complete legal counsel review + DPA/COPPA/FERPA/GDPR processes; add account/data deletion & export flows where required.
 5. Perform manual WCAG 2.2 AA keyboard/screen-reader pass on desktop/mobile/website critical flows.
+
+## Follow-up fixes applied (same day)
+
+- **AuthZ role-matrix tests added:** `tests/enrollment-http-authz-matrix.test.mjs` verifies unauthenticated access denied, suspended accounts denied, student cannot delete another user, admin export works, delete requires `confirm:true`, self-delete anonymizes account, and POST flood returns 429 when rate-limited.
+- **Server rate limiting:** enrollment handler now rate-limits all POST requests when `rateLimit` is configured (plus endpoint-specific checks); trusted-server also supports `rateLimit` and returns 429 with `Retry-After`.
+- **Audit logging:** account export/delete actions write `audit_logs` records (best-effort). Deployment hardening doc added (`docs/DEPLOYMENT_HARDENING.md`) covering TLS/WAF/reverse-proxy headers/rate-limit/secret handling.
+- **Data export/delete workflow:** added `GET /v1/account/export` and `POST /v1/account/delete` (confirm required, role-checked, soft-delete/anonymize + auth delete best-effort) and website Settings UI controls (`website/settings.html`).
+- **Legal docs (website):** rewrote baseline US/EU Privacy Policy and Terms of Service; added `website/cookie-policy.html`; cookie banner links to Cookie/Privacy/Terms; footers updated across website pages. (Still baseline — counsel review recommended.)
+- **SLSA/provenance:** added `.github/workflows/supply-chain.yml` (npm ci, tests, checksums, dependency tree artifact, GitHub build-provenance attestation).
+- **Dependency vulns:** `exceljs` transitive moderate vulns (glob/uuid/archiver chain) remain; npm audit fix requires breaking downgrade. Overrides to patched major versions were tested but caused broader breakage/risk; left unchanged and documented. Recommend replacing `exceljs` or isolating parsing in a sandboxed worker with pinned patched chain after compatibility test.
+
+## Remaining (requires external/production action)
+- Full external authenticated DAST/pentest against deployed staging/prod (ZAP/Burp + manual WSTG) — cannot be truthfully "run" inside this local-only session; local authZ/negative tests were added and passed.
+- Production WAF/TLS/rate-limit enforcement must be configured at edge (see `docs/DEPLOYMENT_HARDENING.md`).
+- SLSA workflow is added but provenance/signing executes in GitHub Actions on push.
+- Legal text still needs qualified counsel review and jurisdiction-specific DPA/FERPA/COPPA school agreements.

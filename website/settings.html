@@ -35,6 +35,47 @@
   </ul>
  </section>
 
+ <section class="band" aria-labelledby="h-data-controls">
+  <h2 id="h-data-controls">Data export &amp; account deletion</h2>
+  <p class="muted">Signed-in users can export their account/school data (JSON) or delete their account. School admins can manage school accounts. Deletion anonymizes the account record; audit logs may be retained where required.</p>
+  <label class="small">API base URL <input id="dataApiBase" type="url" placeholder="https://your-pasms-server.example" style="max-width:420px;"></label>
+  <label class="small">Bearer ID token <input id="dataApiToken" type="password" placeholder="Firebase ID token" style="max-width:420px;"></label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+    <button id="btnExportData" class="btn" type="button">Export my data (JSON)</button>
+    <button id="btnDeleteAccount" class="btn danger" type="button">Delete my account</button>
+  </div>
+  <p id="dataControlMsg" class="muted small" role="status" aria-live="polite"></p>
+ </section>
+ <script type="module">
+   const $ = (id) => document.getElementById(id);
+   const msg = (t) => { $('dataControlMsg').textContent = t; };
+   const base = () => $('dataApiBase').value.trim().replace(/\/+$/,'');
+   const hdrs = () => ({ 'Authorization': 'Bearer ' + $('dataApiToken').value.trim() });
+   $('btnExportData').onclick = async () => {
+     if (!base() || !$('dataApiToken').value.trim()) return msg('Enter API base URL and ID token.');
+     msg('Exporting...');
+     try {
+       const r = await fetch(base() + '/v1/account/export', { headers: hdrs() });
+       const text = await r.text();
+       if (!r.ok) return msg('Export failed: ' + r.status + ' ' + text.slice(0,200));
+       const blob = new Blob([text], {type:'application/json'});
+       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pasms-account-export.json'; a.click(); URL.revokeObjectURL(a.href);
+       msg('Export downloaded.');
+     } catch (e) { msg('Export failed: ' + (e && e.message ? e.message : e)); }
+   };
+   $('btnDeleteAccount').onclick = async () => {
+     if (!base() || !$('dataApiToken').value.trim()) return msg('Enter API base URL and ID token.');
+     if (!confirm('Delete this account? This cannot be undone.')) return;
+     msg('Deleting...');
+     try {
+       const r = await fetch(base() + '/v1/account/delete', { method:'POST', headers: { ...hdrs(), 'content-type':'application/json' }, body: JSON.stringify({ confirm:true }) });
+       const text = await r.text();
+       if (!r.ok) return msg('Delete failed: ' + r.status + ' ' + text.slice(0,200));
+       msg('Account deleted/anonymized. ' + text.slice(0,200));
+     } catch (e) { msg('Delete failed: ' + (e && e.message ? e.message : e)); }
+   };
+ </script>
+
  <section class="band" aria-labelledby="h-password">
   <h2 id="h-password">Change your password</h2>
   <form id="passwordForm" class="form" novalidate>
@@ -52,7 +93,7 @@
 </div>
 
 </main>
-<footer class="foot grad-dark"><div class="wrap muted small">© Pacific Atlantic School Management System · local-first · optional trusted backend · no secrets in app</div> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
+<footer class="foot grad-dark"><div class="wrap muted small">© Pacific Atlantic School Management System · local-first · optional trusted backend · no secrets in app</div> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookie-policy.html">Cookie Policy</a></footer>
 <script src="auth-config.js"></script>
 <script src="enroll-config.js"></script>
 <script type="module" src="settings.js"></script>
