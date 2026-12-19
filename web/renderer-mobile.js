@@ -18,7 +18,12 @@ for (const name of PANELS) {
   section.id = name;
   section.className = 'panel';
   section.hidden = true;
-  section.innerHTML = `<h2>${esc(name[0].toUpperCase() + name.slice(1))}</h2><p class="muted">Not available on mobile yet - use the desktop app or the website.</p>`;
+  const h2 = document.createElement('h2');
+  h2.textContent = name[0].toUpperCase() + name.slice(1);
+  const p = document.createElement('p');
+  p.className = 'muted';
+  p.textContent = 'Not available on mobile yet - use the desktop app or the website.';
+  section.append(h2, p);
   main.append(section);
  }
 }
@@ -71,16 +76,20 @@ $('#en-folder').addEventListener('change', async (e) => {
  e.preventDefault();
  const msg = (text) => { $('#enrollMsg').textContent = text; };
  const base = endpointInput.value.trim().replace(/\/+$/, '');
- if (!/^https?:\/\//.test(base)) { msg('Enter the enrollment server URL (https://...).'); endpointInput.focus(); return; }
+ const isLocalDev = /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$/i.test(base);
+ if (!/^https:\/\//.test(base) && !isLocalDev) { msg('Enter the enrollment server URL (https://...). HTTP is only allowed for localhost development.'); endpointInput.focus(); return; }
  localStorage.setItem('pasms-enroll-endpoint', base);
  const email = $('#en-email').value.trim();
+ const schoolName = $('#en-school').value.trim();
+ const city = $('#en-city').value.trim();
+ if (schoolName.length > 200 || city.length > 120 || email.length > 254) { msg('One or more fields are too long.'); return; }
  msg('Enrolling…');
  try {
   const res = await fetch(base + '/v1/schools/enroll', {
    method: 'POST', headers: { 'content-type': 'application/json' },
    body: JSON.stringify({
     request_type: 'school_enrollment',
-    school: { name: $('#en-school').value.trim(), city: $('#en-city').value.trim() },
+    school: { name: schoolName, city },
     account: { email },
     ...(enrollmentModel ? {
      teachers: enrollmentModel.teachers.map((x) => ({ name: x.name, subject_hint: x.subject_hint })),

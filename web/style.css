@@ -69,6 +69,9 @@ button:active { transform: translateY(1px); }
 
 /* Footer */
 .appfoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: .85rem; }
+.legal-links { display: flex; gap: 14px; flex-wrap: wrap; }
+.legal-links a, .btn-link { color: var(--blue); text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+.legal-links a:hover, .btn-link:hover { color: var(--navy); }
 
 /* Accessibility preferences */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }

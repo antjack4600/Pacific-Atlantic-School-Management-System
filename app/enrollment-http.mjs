@@ -34,6 +34,8 @@ export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
 export const OWN_PASSWORD_PATH = '/v1/account/password';
 export const DELETION_REQUEST_PATH = '/v1/account/deletion-request';
+export const ACCOUNT_EXPORT_PATH = '/v1/account/export';
+export const ACCOUNT_DELETE_PATH = '/v1/account/delete';
 export const PROFILE_PATH = '/v1/profile';
 export const ROSTER_STUDENTS_PATH = '/v1/roster/students';
 export const ROSTER_STUDENT_REMOVE_PATH = '/v1/roster/students/remove';
@@ -155,10 +157,15 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
 
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
 
-    if (url.pathname === ENROLL_PATH) {
-      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+    // Default rate limit for mutating requests (defense-in-depth; endpoints may also apply stricter limits).
+    if (req.method === 'POST') {
       const retryAfter = rateLimited(req);
       if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
+    }
+
+    if (url.pathname === ENROLL_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      // the generic POST guard above already applied this request's rate limit
       if (enrollmentSecret && !constantTimeEqual(req.headers['x-enrollment-secret'] || '', enrollmentSecret)) { send(403, { error: 'forbidden' }); return; }
       const payload = await readBody();
       if (payload === null) return;
@@ -432,6 +439,68 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       const payload = await readBody();
       if (payload === null) return;
       try { send(200, await changeAccountCredentials({ ...payload, actor, store, auth })); } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === ACCOUNT_EXPORT_PATH) {
+      if (req.method !== 'GET') { send(405, { error: 'method_not_allowed' }, { allow: 'GET' }); return; }
+      const retryAfter = rateLimited(req);
+      if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      try {
+        const redact = (u) => { if (!u || typeof u !== 'object') return u; const { password_hash, password_salt, ...rest } = u; return rest; };
+        const [users, students, parents, teachers, classes, grades, attendance, messages, finance] = await Promise.all(['users','students','parents','teachers','classes','grades','attendance','messages','finance'].map((c) => store.list(c).catch(() => [])));
+        const mine = redact(users.find((u) => u.user_id === actor.user_id) || actor);
+        const schoolId = actor.school_id;
+        const isAdmin = actor.account_kind === 'school' || actor.role === 'admin';
+        const scoped = (rows, pred) => rows.filter((r) => pred(r)).map(redact);
+        const data = {
+          exported_at: new Date().toISOString(),
+          scope: isAdmin ? 'school_admin' : 'self',
+          account: mine,
+          students: isAdmin ? scoped(students, (r) => r.school_id === schoolId) : scoped(students, (r) => r.user_id === actor.user_id || r.uid === actor.user_id || r.student_id === actor.student_id),
+          parents: isAdmin ? scoped(parents, (r) => r.school_id === schoolId) : scoped(parents, (r) => r.uid === actor.user_id || r.user_id === actor.user_id),
+          teachers: isAdmin ? scoped(teachers, (r) => r.school_id === schoolId) : [],
+          classes: isAdmin ? scoped(classes, (r) => r.school_id === schoolId) : [],
+          grades: scoped(grades, (r) => isAdmin ? r.school_id === schoolId : r.student_id === actor.student_id),
+          attendance: scoped(attendance, (r) => isAdmin ? r.school_id === schoolId : r.student_id === actor.student_id),
+          messages: scoped(messages, (r) => isAdmin ? r.school_id === schoolId : (r.sender_id === actor.user_id || r.recipient_id === actor.user_id)),
+          finance: isAdmin ? scoped(finance, (r) => r.school_id === schoolId) : [],
+        };
+        try { await store.addDoc('audit_logs', { type: 'account_export', actor_user_id: actor.user_id, school_id: schoolId || '', created_at: new Date().toISOString() }); } catch {}
+        send(200, data, { 'content-disposition': `attachment; filename="pasms-account-export-${actor.user_id}.json"` });
+      } catch (e) { mapError(e); }
+      return;
+    }
+
+    if (url.pathname === ACCOUNT_DELETE_PATH) {
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST' }); return; }
+      const retryAfter = rateLimited(req);
+      if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
+      const actor = await resolveActor();
+      if (!actor) { send(401, { error: 'unauthorized' }); return; }
+      const payload = await readBody();
+      if (payload === null) return;
+      if (payload.confirm !== true) { send(400, { error: 'invalid_argument', message: 'confirm:true required' }); return; }
+      try {
+        const targetUserId = (typeof payload.target_user_id === 'string' && payload.target_user_id) || actor.user_id;
+        const isAdmin = actor.account_kind === 'school' || actor.role === 'admin';
+        if (targetUserId !== actor.user_id && !isAdmin) { send(403, { error: 'permission_denied' }); return; }
+        const result = await store.runTransaction(async (tx) => {
+          const target = await tx.get('users', targetUserId);
+          if (!target) throw new EnrollmentError('not-found', 'user not found');
+          const mine = target.user_id === actor.user_id || (target.linked_school_account && target.linked_school_account === actor.user_id);
+          if (!mine && !isAdmin) throw new EnrollmentError('permission-denied', 'user is not in your school');
+          if (target.school_id && actor.school_id && target.school_id !== actor.school_id) throw new EnrollmentError('permission-denied', 'user is not in your school');
+          // Soft-delete/anonymize: preserve auditability while removing personal access.
+          await tx.update('users', targetUserId, { status: 'deleted', deleted_at: new Date().toISOString(), deleted_by: actor.user_id, username: `deleted-${targetUserId.slice(0,8)}`, email: '', name: '', phone: '', profile: {}, password_hash: '', password_salt: '', must_change_password: false });
+          return { status: 'deleted', user_id: targetUserId };
+        });
+        try { if (auth && typeof auth.deleteUser === 'function') await auth.deleteUser(targetUserId); } catch {}
+        try { await store.addDoc('audit_logs', { type: 'account_delete', actor_user_id: actor.user_id, target_user_id: targetUserId, school_id: actor.school_id || '', created_at: new Date().toISOString() }); } catch {}
+        send(200, result);
+      } catch (e) { mapError(e); }
       return;
     }
 

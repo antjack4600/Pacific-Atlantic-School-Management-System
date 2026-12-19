@@ -1,0 +1,46 @@
+name: supply-chain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-provenance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Run tests
+        run: npm test
+      - name: Generate SBOM/checksums
+        run: |
+          mkdir -p build-artifacts
+          npm ls --omit=dev --json > build-artifacts/dependency-tree.json || true
+          sha256sum package.json package-lock.json > build-artifacts/checksums.sha256
+          find app web website android/app/src/main -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.css' -o -name '*.xml' -o -name '*.json' \) | sort | xargs sha256sum >> build-artifacts/checksums.sha256
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pasms-build-artifacts
+          path: build-artifacts/
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            build-artifacts/checksums.sha256
+            build-artifacts/dependency-tree.json

@@ -6,11 +6,11 @@
 <title>Pacific Atlantic School Management System</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none';">
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="../pacific_atlantic_school_management_logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="appbar"><img class="logo" alt="" src="../pacific_atlantic_school_management_logo.svg"><h1 id="appTitle">Pacific Atlantic School Management System</h1></header>
+<header class="appbar"><img class="logo" alt="" src="assets/logo.svg"><h1 id="appTitle">Pacific Atlantic School Management System</h1></header>
 <nav class="tabs" aria-label="Sections">
  <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
  <button class="tab" data-tab="roster">Roster</button>
@@ -29,10 +29,10 @@
   <h2 id="enroll-h">Enroll a school</h2>
   <p class="muted">Creates the school account on the enrollment server. The school confirms its email before signing in.</p>
   <form id="enrollForm" class="form">
-   <label>School name <input id="en-school" required autocomplete="organization"></label>
-   <label>City <input id="en-city" required></label>
-   <label>School email <input id="en-email" type="email" required autocomplete="email"></label>
-   <label>Enrollment server <input id="en-endpoint" placeholder="https://your-pasms.example" autocomplete="off"></label>
+   <label>School name <input id="en-school" required autocomplete="organization" maxlength="200"></label>
+   <label>City <input id="en-city" required maxlength="120"></label>
+   <label>School email <input id="en-email" type="email" required autocomplete="email" maxlength="254"></label>
+   <label>Enrollment server <input id="en-endpoint" placeholder="https://your-pasms.example" autocomplete="off" maxlength="500" inputmode="url"></label>
    <label>School folder (Grading System / Progress Report) <input id="en-folder" type="file" webkitdirectory multiple></label>
    <p id="en-parse" class="muted" role="status" aria-live="polite"></p>
    <button class="btn" type="submit">Enroll school</button>
@@ -40,7 +40,13 @@
   <p id="enrollMsg" class="muted" role="status" aria-live="polite"></p>
  </section>
 </main>
-<footer class="appfoot muted">Pacific Atlantic School Management System · mobile · local </footer>
+<footer class="appfoot muted">
+  <span>Pacific Atlantic School Management System · mobile · local-first. No tracking or analytics.</span>
+  <nav aria-label="Legal" class="legal-links">
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+  </nav>
+</footer>
 <script src="vendor/exceljs.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script type="module" src="sms-shim.mjs"></script>

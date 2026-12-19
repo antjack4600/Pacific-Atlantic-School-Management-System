@@ -19,7 +19,7 @@
       <div class="cookie-banner-text">
         <strong>Cookie choices</strong><br>
         We use necessary storage for core site function. Non-essential analytics/marketing scripts are blocked until you choose.
-        <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a> · <a href="cookie-policy.html">Cookie Policy</a>
       </div>
       <div class="cookie-banner-actions">
         <button id="cookieReject" class="cookie-btn" type="button">Reject non-essential</button>
@@ -33,6 +33,7 @@
     banner.querySelector('#cookieCustomize').onclick = () => close('necessary_only');
   }
   const existing = read();
+  window.PASMS_OPEN_COOKIE_SETTINGS = () => { try { localStorage.removeItem(KEY); } catch {} ensureBanner(); };
   if (existing && existing.status) { apply(existing); return; }
   apply({ status: 'unset' });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureBanner);
