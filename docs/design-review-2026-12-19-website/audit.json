@@ -1,0 +1,293 @@
+{
+  "index.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Run your whole school, in one calm place",
+      "h2 Everything a school needs",
+      "h3 Roster",
+      "h3 Attendance",
+      "h3 Grading + gradebook",
+      "h3 Spreadsheet export",
+      "h3 Portals",
+      "h3 Messaging + finance",
+      "h2 One grading scale everyone trusts",
+      "h2 On every surface",
+      "h3 Website",
+      "h3 Desktop",
+      "h3 Mobile",
+      "h2 Start your school"
+    ],
+    "contrast": [],
+    "touch": [
+      {
+        "tag": "a",
+        "text": "Download / open \u2192",
+        "w": 149,
+        "h": 22
+      }
+    ],
+    "fontSmall": [
+      {
+        "size": 12.48,
+        "text": "School Management System"
+      }
+    ],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 2,
+      "contrasts": 0,
+      "touch": 1,
+      "fontSmall": 1,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": [
+      {
+        "a": "Free to enroll \u00b7 Already have ",
+        "b": "Cookie choices",
+        "w": 103,
+        "h": 19
+      },
+      {
+        "a": "Already have an account? Log i",
+        "b": "Cookie choices",
+        "w": 103,
+        "h": 19
+      }
+    ]
+  },
+  "login.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Log in"
+    ],
+    "contrast": [],
+    "touch": [],
+    "fontSmall": [],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 3,
+      "contrasts": 0,
+      "touch": 0,
+      "fontSmall": 0,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": [
+      {
+        "a": "No account? Enroll your school",
+        "b": "Cookie choices",
+        "w": 84,
+        "h": 8
+      },
+      {
+        "a": "Privacy",
+        "b": "Necessary only",
+        "w": 51,
+        "h": 42
+      },
+      {
+        "a": "Terms",
+        "b": "Necessary only",
+        "w": 55,
+        "h": 42
+      }
+    ]
+  },
+  "enroll.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Enroll my school",
+      "h2 1. Your school",
+      "h2 2. How do you want to enroll?",
+      "h3 Enroll with spreadsheets",
+      "h3 Enter information manually"
+    ],
+    "contrast": [],
+    "touch": [],
+    "fontSmall": [
+      {
+        "size": 12.48,
+        "text": "School enrollment"
+      }
+    ],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 6,
+      "contrasts": 0,
+      "touch": 0,
+      "fontSmall": 1,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": [
+      {
+        "a": "1. Your school",
+        "b": "Cookie choices",
+        "w": 103,
+        "h": 19
+      },
+      {
+        "a": "The school account is the acco",
+        "b": "Privacy Policy",
+        "w": 96,
+        "h": 35
+      },
+      {
+        "a": "The school account is the acco",
+        "b": "Terms",
+        "w": 48,
+        "h": 35
+      },
+      {
+        "a": "School name",
+        "b": "Reject non-essential",
+        "w": 181,
+        "h": 18
+      },
+      {
+        "a": "City",
+        "b": "Necessary only",
+        "w": 143,
+        "h": 4
+      },
+      {
+        "a": "City",
+        "b": "Accept all",
+        "w": 106,
+        "h": 4
+      }
+    ]
+  },
+  "school.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Your school"
+    ],
+    "contrast": [],
+    "touch": [],
+    "fontSmall": [],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 0,
+      "contrasts": 0,
+      "touch": 0,
+      "fontSmall": 0,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": []
+  },
+  "settings.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Settings"
+    ],
+    "contrast": [],
+    "touch": [],
+    "fontSmall": [],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 0,
+      "contrasts": 0,
+      "touch": 0,
+      "fontSmall": 0,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": []
+  },
+  "portal.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Your portal"
+    ],
+    "contrast": [],
+    "touch": [],
+    "fontSmall": [],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 2,
+      "contrasts": 0,
+      "touch": 0,
+      "fontSmall": 0,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": [
+      {
+        "a": "Privacy",
+        "b": "Cookie choices",
+        "w": 51,
+        "h": 6
+      },
+      {
+        "a": "Terms",
+        "b": "Cookie choices",
+        "w": 41,
+        "h": 6
+      }
+    ]
+  },
+  "profile.html @375": {
+    "overflowX": false,
+    "scrollWidth": 375,
+    "innerWidth": 375,
+    "headings": [
+      "h1 Your profile"
+    ],
+    "contrast": [],
+    "touch": [
+      {
+        "tag": "a",
+        "text": "Log in",
+        "w": 46,
+        "h": 22
+      }
+    ],
+    "fontSmall": [],
+    "imagesNoAlt": [],
+    "inputsNoLabel": [],
+    "counts": {
+      "overlaps": 0,
+      "contrasts": 0,
+      "touch": 1,
+      "fontSmall": 0,
+      "imgsNoAlt": 0,
+      "inputsNoLabel": 0,
+      "headingJumps": 0
+    },
+    "headingJumps": [],
+    "overlap": []
+  }
+}

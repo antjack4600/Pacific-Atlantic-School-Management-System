@@ -90,7 +90,24 @@ AUDIT_JS = r"""
     const labelled = (id && document.querySelector(`label[for="${id}"]`)) || el.closest('label') || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
     if (!labelled) out.inputsNoLabel.push(el.outerHTML.slice(0, 80));
   }
-  out.counts = { contrasts: out.contrast.length, touch: out.touch.length, fontSmall: out.fontSmall.length, imgsNoAlt: out.imagesNoAlt.length, inputsNoLabel: out.inputsNoLabel.length, headingJumps: out.headingJumps.length };
+  // visible text elements whose boxes overlap but are not nested
+  const boxes = [...document.querySelectorAll('p,li,h1,h2,h3,h4,td,th,label,button,a,span,strong,em')]
+    .filter((el) => el.offsetParent && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter((x) => x.r.width > 1 && x.r.height > 1);
+  out.overlap = [];
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const A = boxes[i], B = boxes[j];
+      if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+      const w = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
+      const h = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
+      if (w > 4 && h > 4) out.overlap.push({ a: A.el.textContent.trim().slice(0, 30), b: B.el.textContent.trim().slice(0, 30), w: Math.round(w), h: Math.round(h) });
+      if (out.overlap.length > 8) break;
+    }
+    if (out.overlap.length > 8) break;
+  }
+  out.counts = { overlaps: out.overlap.length,  contrasts: out.contrast.length, touch: out.touch.length, fontSmall: out.fontSmall.length, imgsNoAlt: out.imagesNoAlt.length, inputsNoLabel: out.inputsNoLabel.length, headingJumps: out.headingJumps.length };
   return out;
 }
 """

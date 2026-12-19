@@ -13,6 +13,7 @@
     "imagesNoAlt": [],
     "inputsNoLabel": [],
     "counts": {
+      "overlaps": 3,
       "contrasts": 0,
       "touch": 0,
       "fontSmall": 0,
@@ -20,6 +21,26 @@
       "inputsNoLabel": 0,
       "headingJumps": 0
     },
-    "headingJumps": []
+    "headingJumps": [],
+    "overlap": [
+      {
+        "a": "Not present",
+        "b": "\ud83c\uddfa\ud83c\uddf8",
+        "w": 22,
+        "h": 13
+      },
+      {
+        "a": "Not present",
+        "b": "EN",
+        "w": 13,
+        "h": 8
+      },
+      {
+        "a": "Not present",
+        "b": "\u25d0",
+        "w": 6,
+        "h": 19
+      }
+    ]
   }
 }
