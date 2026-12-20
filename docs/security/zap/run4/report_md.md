@@ -27,7 +27,7 @@ ZAP by [Checkmarx](https://checkmarx.com/).
 | Info | Informational | https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app | Percentage of endpoints with content type text/javascript | 35 % |
 | Info | Informational | https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app | Percentage of endpoints with method GET | 100 % |
 | Info | Informational | https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app | Count of total endpoints | 40    |
-| Info | Informational | https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app | Percentage of slow responses | 71 % |
+| Info | Informational | https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app | Percentage of slow responses | 61 % |
 
 
 
@@ -92,8 +92,8 @@ connect-src`
   * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
   * Other Info: `The following directives either allow wildcard sources (or ancestors), are not defined, or are overly broadly defined:
 connect-src`
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/downloads.html
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/downloads.html`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html`
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
@@ -165,8 +165,8 @@ Content Security Policy (CSP) is an added layer of security that helps to detect
   * Attack: ``
   * Evidence: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
   * Other Info: `style-src includes unsafe-inline.`
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/downloads.html
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/downloads.html`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html`
   * Method: `GET`
   * Parameter: `Content-Security-Policy`
   * Attack: ``
@@ -308,8 +308,8 @@ Cross-Origin-Embedder-Policy header is a response header that prevents a documen
   * Attack: ``
   * Evidence: ``
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/features.html
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/features.html`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html`
   * Method: `GET`
   * Parameter: `Cross-Origin-Embedder-Policy`
   * Attack: ``
@@ -949,8 +949,8 @@ The cache-control header has not been set properly or is missing, allowing the b
   * Attack: ``
   * Evidence: `no-cache`
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/features.html
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/features.html`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html`
   * Method: `GET`
   * Parameter: `cache-control`
   * Attack: ``
@@ -1045,8 +1045,8 @@ Specifies how and where the data would be used. For instance, if the value is au
   * Attack: ``
   * Evidence: ``
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/`
   * Method: `GET`
   * Parameter: `Sec-Fetch-Dest`
   * Attack: ``
@@ -1090,8 +1090,8 @@ Allows to differentiate between requests for navigating between HTML pages and r
   * Attack: ``
   * Evidence: ``
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/`
   * Method: `GET`
   * Parameter: `Sec-Fetch-Mode`
   * Attack: ``
@@ -1135,8 +1135,8 @@ Specifies the relationship between request initiator's origin and target's origi
   * Attack: ``
   * Evidence: ``
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/`
   * Method: `GET`
   * Parameter: `Sec-Fetch-Site`
   * Attack: ``
@@ -1180,8 +1180,8 @@ Specifies if a navigation request was initiated by a user.
   * Attack: ``
   * Evidence: ``
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/sitemap.xml`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/`
   * Method: `GET`
   * Parameter: `Sec-Fetch-User`
   * Attack: ``
@@ -1283,8 +1283,8 @@ The response contents are storable by caching components such as proxy servers, 
   * Attack: ``
   * Evidence: `no-cache`
   * Other Info: ``
-* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/features.html
-  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/features.html`
+* URL: https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html
+  * Node Name: `https://pacific-atlantic-sms--pasms-security-staging-6jug9ui8.web.app/index.html`
   * Method: `GET`
   * Parameter: ``
   * Attack: ``
