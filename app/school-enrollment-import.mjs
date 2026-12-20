@@ -195,7 +195,18 @@ export async function collectSchoolEnrollment({ gradebookFiles = [], progressFil
     if (students.some((s) => s.name === parsed.student_name && s.class_id === cls.class_id)) {
       issues.push({ type: 'duplicate_student', name: parsed.student_name, class_id: cls.class_id });
     }
-    students.push({ name: parsed.student_name, nickname: parsed.nickname, grade, section, class_id: cls.class_id });
+    // per-subject point totals (for importing current scores); only numeric assessments
+    const subjectTotals = {};
+    for (const [subjName, subj] of Object.entries(parsed.subjects || {})) {
+      let scored = 0;
+      let given = 0;
+      for (const a of (subj && Array.isArray(subj.assessments) ? subj.assessments : [])) {
+        if (typeof a.scored === 'number' && typeof a.given === 'number' && a.given > 0) { scored += a.scored; given += a.given; }
+      }
+      const key = String(subjName || '').trim();
+      if (key && given > 0) subjectTotals[key] = { scored: Math.round(scored * 100) / 100, given };
+    }
+    students.push({ name: parsed.student_name, nickname: parsed.nickname, grade, section, class_id: cls.class_id, subjects: subjectTotals });
   }
 
   const teachers = new Map();
