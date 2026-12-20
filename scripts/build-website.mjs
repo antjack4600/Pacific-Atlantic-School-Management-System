@@ -48,16 +48,31 @@ for (const name of SHARED_APP_MODULES) fs.copyFileSync(path.join(ROOT, 'app', na
 
 // Optional deployment endpoint: bake it into the copied config (never a secret).
 const endpoint = process.env.PASMS_ENROLL_ENDPOINT || '';
-if (endpoint) {
-  const url = new URL(endpoint);
+const apiBase = process.env.PASMS_API_BASE || (endpoint ? new URL(endpoint).origin : '');
+if (endpoint || apiBase) {
   fs.writeFileSync(path.join(DIST, 'website', 'enroll-config.js'),
     `// Generated for deployment ${new Date().toISOString()}
 ` +
     `window.PASMS_ENROLL_ENDPOINT = ${JSON.stringify(endpoint)};
 ` +
-    `window.PASMS_API_BASE = ${JSON.stringify(url.origin)};
+    `window.PASMS_API_BASE = ${JSON.stringify(apiBase)};
 `);
-  console.log(`enrollment endpoint baked in: ${endpoint}`);
+  console.log(`enrollment endpoint baked in: ${endpoint || '(none)'} | api base: ${apiBase || '(none)'}`);
+}
+
+// Firebase Auth is a public web config (the API key is not a secret), but the
+// repo keeps it out of git: bake it into dist/ at deploy time from the env.
+const authKey = process.env.PASMS_AUTH_API_KEY || '';
+const authUrl = process.env.PASMS_AUTH_URL || '';
+if (authKey || authUrl) {
+  fs.writeFileSync(path.join(DIST, 'website', 'auth-config.js'),
+    `// Generated for deployment ${new Date().toISOString()}
+` +
+    (authUrl ? `window.PASMS_AUTH_URL = ${JSON.stringify(authUrl)};
+` : '') +
+    (authKey ? `window.PASMS_AUTH_API_KEY = ${JSON.stringify(authKey)};
+` : ''));
+  console.log('auth config baked in (values not printed)');
 }
 
 const files = [];

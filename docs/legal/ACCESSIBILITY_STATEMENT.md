@@ -18,7 +18,7 @@
 - Some content is only available in English (Burmese is supported in textbooks, not the UI).
 - Pixel-level visual review is still pending.
 
-**Feedback:** contact [CONTACT EMAIL] or the school administrator. We aim to reply within
+**Feedback:** contact AntJack4600@gmail.com or the school administrator. We aim to reply within
 10 school days.
 
 **Enforcement (where applicable):** the ADA (US) and the European Accessibility Act (EU,

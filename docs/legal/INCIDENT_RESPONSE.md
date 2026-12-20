@@ -23,7 +23,7 @@ or a backend misconfiguration exposing another school's records.
 
 ## 3. Who to contact
 
-- PASMS operator: [OWNER NAME] - [EMAIL] - [PHONE optional]
+- PASMS operator: Anthony Jackson - AntJack4600@gmail.com - [PHONE optional]
 - School administrator: the school's own contact (from the school account email).
 
 ## 4. What to record (incident log)
