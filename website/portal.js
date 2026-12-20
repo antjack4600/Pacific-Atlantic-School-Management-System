@@ -1,9 +1,9 @@
 // Portal page: one role-scoped view for school, teacher, student and parent.
 // The server decides what each role may see; this page only renders it.
-import { verifiedToken } from './session.js';
+import { signedIn, signOut } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
+const isSignedIn = signedIn(); // HttpOnly cookie session; the page never holds the token
 
 function row(cells) {
   const tr = document.createElement('tr');
@@ -21,7 +21,7 @@ function show(id, rows) {
 }
 
 async function load() {
-  const res = await fetch(`${API}/v1/portal`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/portal`, { credentials: 'include' });
   if (res.status === 401) { $('portalSignIn').hidden = false; return; }
   const p = await res.json();
   if (!res.ok) { $('portalSignIn').hidden = false; $('portalSignIn').querySelector('p').textContent = `Could not load your portal: ${p.error || res.status}`; return; }
@@ -70,4 +70,4 @@ async function load() {
   }
 }
 
-if (!token) $('portalSignIn').hidden = false; else load();
+if (!isSignedIn) $('portalSignIn').hidden = false; else load();

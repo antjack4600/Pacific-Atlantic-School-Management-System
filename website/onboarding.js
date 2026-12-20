@@ -1,9 +1,9 @@
 // Staff onboarding page: template download, dry-run preview, all-or-nothing import.
-// Requires a school-account id token in sessionStorage (set by login.js).
-import { verifiedToken } from './session.js';
+// Requires the HttpOnly cookie session (set at login).
+import { signedIn, signOut } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
+const isSignedIn = signedIn(); // HttpOnly cookie session; the page never holds the token
 
 const msg = (text, ok = false) => {
   const node = $('onbMsg');
@@ -31,7 +31,7 @@ const readFile = () => new Promise((resolve, reject) => {
 async function post(path, body) {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    credentials: 'include', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   const out = await res.json().catch(() => ({}));
@@ -40,8 +40,8 @@ async function post(path, body) {
 }
 
 async function loadSchool() {
-  const res = await fetch(`${API}/v1/schools/summary`, { headers: { authorization: `Bearer ${token}` } });
-  if (res.status === 401) { sessionStorage.removeItem('pasms_id_token'); $('notSignedIn').hidden = false; return; }
+  const res = await fetch(`${API}/v1/schools/summary`, { credentials: 'include' });
+  if (res.status === 401) { sessionStorage.removeItem('pasms_username'); $('notSignedIn').hidden = false; return; }
   if (!res.ok) return;
   const body = await res.json();
   $('schoolLine').textContent = `Signed in as ${sessionStorage.getItem('pasms_username') || ''} · school ${body.school_id}`;
@@ -50,7 +50,7 @@ async function loadSchool() {
 
 $('templateBtn').addEventListener('click', async () => {
   try {
-    const res = await fetch(`${API}/v1/onboarding/staff/template`, { headers: { authorization: `Bearer ${token}` } });
+    const res = await fetch(`${API}/v1/onboarding/staff/template`, { credentials: 'include' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([await res.text()], { type: 'text/csv' }));
@@ -83,4 +83,4 @@ $('importBtn').addEventListener('click', async () => {
   } catch (err) { msg(`Could not import: ${String(err?.message || err)}`); }
 });
 
-if (!token) $('notSignedIn').hidden = false; else loadSchool();
+if (!isSignedIn) $('notSignedIn').hidden = false; else loadSchool();

@@ -1,9 +1,9 @@
 // Profile page: load + save the signed-in user's optional profile fields.
 // Identity (name, role, username) is never edited here.
-import { verifiedToken } from './session.js';
+import { signedIn, signOut } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
+const isSignedIn = signedIn(); // HttpOnly cookie session; the page never holds the token
 const FIELDS = ['birthday', 'photo_url', 'birthplace', 'current_city', 'education', 'school_history', 'bio'];
 
 const msg = (text, ok = false) => {
@@ -13,7 +13,7 @@ const msg = (text, ok = false) => {
   node.classList.toggle('msg-err', Boolean(text) && !ok);
 };
 
-if (!token) {
+if (!isSignedIn) {
   $('signInNote').hidden = false;
 } else {
   $('profileForm').hidden = false;
@@ -22,7 +22,7 @@ if (!token) {
 
 async function load() {
   try {
-    const res = await fetch(`${API}/v1/profile`, { headers: { authorization: `Bearer ${token}` } });
+    const res = await fetch(`${API}/v1/profile`, { credentials: 'include' });
     if (res.status === 401) { $('signInNote').hidden = false; $('profileForm').hidden = true; return; }
     const body = await res.json();
     const profile = body.profile || {};
@@ -46,7 +46,7 @@ $('profileForm').addEventListener('submit', async (e) => {
   try {
     const res = await fetch(`${API}/v1/profile`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(patch),
     });
     const body = await res.json().catch(() => ({}));

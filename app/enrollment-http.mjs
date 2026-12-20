@@ -28,12 +28,14 @@ import { staffTemplate, previewStaffCsv, importStaffCsv } from './onboarding-ser
 import { canManageUsers } from './school-accounts.mjs';
 import { EnrollmentError } from './school-enrollment-service.mjs';
 import { pickParentLink } from './parent-link.mjs';
+import { parseCookies, SESSION_COOKIE, sessionClearCookie, sessionSetCookie, signSession, verifySession } from './session-cookie.mjs';
 
 export const ENROLL_PATH = '/v1/schools/enroll';
 export const SUMMARY_PATH = '/v1/schools/summary';
 export const CREDENTIALS_PATH = '/v1/accounts/credentials';
 export const OWN_PASSWORD_PATH = '/v1/account/password';
 export const DELETION_REQUEST_PATH = '/v1/account/deletion-request';
+export const SESSION_PATH = '/v1/session';
 export const ACCOUNT_EXPORT_PATH = '/v1/account/export';
 export const ACCOUNT_DELETE_PATH = '/v1/account/delete';
 export const PROFILE_PATH = '/v1/profile';
@@ -68,7 +70,7 @@ function constantTimeEqual(a, b) {
   return timingSafeEqual(A, B);
 }
 
-export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null, rateLimit = null, enrollmentSecret = '', onboardingService = null } = {}) {
+export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyBytes = 1_000_000, store = null, auth = null, rateLimit = null, enrollmentSecret = '', onboardingService = null, sessionSecret = '', sessionTtlSeconds = 3600 } = {}) {
   if (typeof service !== 'function') throw new Error('invalid-argument: service function required');
   const buckets = new Map(); // client -> recent request timestamps (sliding window)
 
@@ -90,6 +92,7 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
     const allowOrigin = corsOrigin && corsOrigin !== '*' ? corsOrigin : (corsOrigin === '*' ? '*' : '');
     const cors = {
       ...(allowOrigin ? { 'access-control-allow-origin': allowOrigin } : {}),
+      ...(allowOrigin && allowOrigin !== '*' ? { 'access-control-allow-credentials': 'true' } : {}),
       'access-control-allow-methods': 'GET, POST, OPTIONS',
       'access-control-allow-headers': 'content-type, authorization',
       'access-control-max-age': '3600',
@@ -133,9 +136,25 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
       if (tooLarge) { send(413, { error: 'payload_too_large' }); return null; }
       try { return JSON.parse(raw || '{}'); } catch { send(400, { error: 'invalid_json' }); return null; }
     };
+    const cookies = parseCookies(req.headers.cookie);
+    const cookieUid = sessionSecret ? verifySession(cookies[SESSION_COOKIE], { secret: sessionSecret }) : null;
     const resolveActor = async () => {
       const header = req.headers.authorization || '';
       const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+      // A signed session cookie (set by POST /v1/session) works without a Bearer token.
+      if (!token && cookieUid && store) {
+        const doc = await store.getDoc('users', cookieUid);
+        if (!doc) return null;
+        const status = String(doc.status || 'active');
+        if (['suspended', 'inactive', 'archived'].includes(status)) return null;
+        const actor = { ...doc, user_id: doc.user_id || cookieUid };
+        if (doc.role === 'parent') {
+          const link = pickParentLink(await store.list('parents').catch(() => []), cookieUid);
+          const linked = link && typeof link.student_id === 'string' ? link.student_id : '';
+          if (linked) actor.student_id = linked;
+        }
+        return actor;
+      }
       if (!token || !auth || !store) return null;
       try {
         const { uid } = await auth.verifyIdToken(token);
@@ -161,6 +180,32 @@ export function createEnrollmentHandler({ service, corsOrigin = '*', maxBodyByte
     if (req.method === 'POST') {
       const retryAfter = rateLimited(req);
       if (retryAfter != null) { send(429, { error: 'rate_limited' }, { 'retry-after': String(retryAfter) }); return; }
+    }
+
+    if (url.pathname === SESSION_PATH) {
+      const secure = Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
+      if (req.method === 'DELETE') {
+        send(200, { status: 'signed-out' }, { 'set-cookie': sessionClearCookie({ secure }) });
+        return;
+      }
+      if (req.method !== 'POST') { send(405, { error: 'method_not_allowed' }, { allow: 'POST, DELETE' }); return; }
+      if (!auth || !store || !sessionSecret) { send(503, { error: 'session_unavailable' }); return; }
+      const header = req.headers.authorization || '';
+      const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+      if (!token) { send(401, { error: 'unauthorized' }); return; }
+      try {
+        const decoded = await auth.verifyIdToken(token);
+        const uid = decoded?.uid;
+        const doc = uid ? await store.getDoc('users', uid) : null;
+        if (!doc) { send(401, { error: 'unauthorized' }); return; }
+        const status = String(doc.status || 'active');
+        if (['suspended', 'inactive', 'archived'].includes(status)) { send(403, { error: 'account_suspended' }); return; }
+        const realEmail = decoded?.email && !String(decoded.email).endsWith('@schools.pasms.local');
+        if (realEmail && decoded.email_verified === false) { send(403, { error: 'email_unverified' }); return; }
+        const value = signSession(uid, { secret: sessionSecret, ttlSeconds: sessionTtlSeconds });
+        send(200, { status: 'signed-in', username: doc.username || '' }, { 'set-cookie': sessionSetCookie(value, { maxAge: sessionTtlSeconds, secure }) });
+      } catch { send(401, { error: 'unauthorized' }); }
+      return;
     }
 
     if (url.pathname === ENROLL_PATH) {

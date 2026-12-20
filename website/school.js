@@ -1,9 +1,9 @@
 // School dashboard after login: summary + credential changes.
-// Requires a school-account id token in sessionStorage (set by login.js).
-import { verifiedToken } from './session.js';
+// Requires the HttpOnly cookie session (set at login).
+import { signedIn, signOut } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
+const isSignedIn = signedIn(); // HttpOnly cookie session; the page never holds the token
 
 const msg = (text, ok = false) => {
   const node = $('credMsg');
@@ -46,14 +46,14 @@ const attMsg = (text, ok = false) => {
 };
 
 async function loadAttendance() {
-  const res = await fetch(`${API}/v1/attendance`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/attendance`, { credentials: 'include' });
   if (!res.ok) return;
   const { attendance } = await res.json();
   $('dashAttendance').replaceChildren(...attendance.map((a) => row([a.date, a.student_id, a.class_id, a.status])));
 }
 
 async function loadGrades() {
-  const res = await fetch(`${API}/v1/gradebook`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/gradebook`, { credentials: 'include' });
   if (!res.ok) return;
   const { grades } = await res.json();
   $('dashGrades').replaceChildren(...grades.map((g) => row([g.student_id, g.subject_id, String(g.score_percent), g.letter, g.term || ''])));
@@ -86,7 +86,7 @@ const finMsg = (text, ok = false) => {
 };
 
 async function loadFinance() {
-  const res = await fetch(`${API}/v1/finance`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/finance`, { credentials: 'include' });
   if (!res.ok) return;
   const out = await res.json();
   const t = out.totals || {};
@@ -102,7 +102,7 @@ const payMsg = (text, ok = false) => {
 };
 
 async function loadPayroll() {
-  const res = await fetch(`${API}/v1/payroll`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/payroll`, { credentials: 'include' });
   if (!res.ok) return;
   const { payroll } = await res.json();
   $('dashPayroll').replaceChildren(...payroll.map((r) => row([r.payroll_id, r.staff_name || r.staff_id, r.period_label || '', r.pay_type, String(r.gross_pay), String(r.net_pay), r.approval_status])));
@@ -116,7 +116,7 @@ const saMsg = (text, ok = false) => {
 };
 
 async function loadStaffAttendance() {
-  const res = await fetch(`${API}/v1/staff-attendance`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/staff-attendance`, { credentials: 'include' });
   if (!res.ok) return;
   const { staff_attendance } = await res.json();
   $('dashStaffAtt').replaceChildren(...staff_attendance.map((a) => {
@@ -140,7 +140,7 @@ async function loadStaffAttendance() {
 }
 
 async function loadMessages() {
-  const res = await fetch(`${API}/v1/messages`, { headers: { authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}/v1/messages`, { credentials: 'include' });
   if (!res.ok) return;
   const { messages } = await res.json();
   $('dashMessages').replaceChildren(...messages.map((m) => row([m.created_at, labelFor(m.from), labelFor(m.to), m.kind, m.subject || '', m.body])));
@@ -149,7 +149,7 @@ async function loadMessages() {
 async function api(path, body) {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    credentials: 'include', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   const out = await res.json().catch(() => ({}));
@@ -217,8 +217,8 @@ function render(summary) {
 
 async function load() {
   try {
-    const res = await fetch(`${API}/v1/schools/summary`, { headers: { authorization: `Bearer ${token}` } });
-    if (res.status === 401) { sessionStorage.removeItem('pasms_id_token'); $('notSignedIn').hidden = false; return; }
+    const res = await fetch(`${API}/v1/schools/summary`, { credentials: 'include' });
+    if (res.status === 401) { sessionStorage.removeItem('pasms_username'); $('notSignedIn').hidden = false; return; }
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     render(body);
@@ -229,7 +229,7 @@ async function load() {
   }
 }
 
-if (!token) $('notSignedIn').hidden = false; else load();
+if (!isSignedIn) $('notSignedIn').hidden = false; else load();
 
 $('credForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -237,7 +237,7 @@ $('credForm').addEventListener('submit', async (e) => {
   try {
     const res = await fetch(`${API}/v1/accounts/credentials`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ target_user_id: $('credTarget').value, new_username: $('credUser').value.trim(), new_password: $('credPass').value }),
     });
     const body = await res.json().catch(() => ({}));
@@ -365,7 +365,7 @@ $('reportForm').addEventListener('submit', async (e) => {
   const term = $('rcTerm').value.trim();
   const qs = new URLSearchParams({ student_id: $('rcStudent').value, ...(term ? { term } : {}) });
   try {
-    const res = await fetch(`${API}/v1/report-card?${qs}`, { headers: { authorization: `Bearer ${token}` } });
+    const res = await fetch(`${API}/v1/report-card?${qs}`, { credentials: 'include' });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) { rcMsg(`Could not build (HTTP ${res.status}${out.error ? ': ' + out.error : ''}).`); return; }
     const rc = out.report_card;
@@ -389,7 +389,7 @@ $('exportForm').addEventListener('submit', async (e) => {
     const url = type === 'pedalion_roster'
       ? `${API}/v1/export/pedalion-roster?class_id=${encodeURIComponent(classId)}&term_id=${encodeURIComponent(termId)}`
       : `${API}/v1/export?type=${encodeURIComponent(type)}`;
-    const res = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+    const res = await fetch(url, { credentials: 'include' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     if (type === 'pedalion_roster') {
       const json = await res.json();
@@ -447,8 +447,7 @@ $('importPedalionForm').addEventListener('submit', async (e) => {
   } catch (err) { ioMsg(`Could not validate/import Pedalion JSON: ${String(err?.message || err)}`); }
 });
 
-$('logoutBtn').addEventListener('click', () => {
-  sessionStorage.removeItem('pasms_id_token');
-  sessionStorage.removeItem('pasms_username');
+$('logoutBtn').addEventListener('click', async () => {
+  await signOut(window.PASMS_API_BASE || ''); // clears the HttpOnly cookie server-side
   location.href = 'login.html';
 });

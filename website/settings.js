@@ -1,8 +1,8 @@
 // Settings page: account facts from the signed-in session, page links, logout.
-import { verifiedToken } from './session.js';
+import { signedIn, signOut } from './session.js';
 const $ = (id) => document.getElementById(id);
 const API = window.PASMS_API_BASE || '';
-const token = verifiedToken(); // '' when signed out, expired, or email unconfirmed (redirects)
+const isSignedIn = signedIn(); // HttpOnly cookie session; the page never holds the token
 
 function total(label, value) {
   const div = document.createElement('div');
@@ -14,8 +14,8 @@ function total(label, value) {
 }
 
 async function load() {
-  const res = await fetch(`${API}/v1/schools/summary`, { headers: { authorization: `Bearer ${token}` } });
-  if (res.status === 401) { sessionStorage.removeItem('pasms_id_token'); $('notSignedIn').hidden = false; return; }
+  const res = await fetch(`${API}/v1/schools/summary`, { credentials: 'include' });
+  if (res.status === 401) { sessionStorage.removeItem('pasms_username'); $('notSignedIn').hidden = false; return; }
   const body = await res.json();
   if (!res.ok) { $('notSignedIn').hidden = false; return; }
   $('settings').hidden = false;
@@ -33,7 +33,7 @@ $('passwordForm').addEventListener('submit', async (e) => {
   try {
     const res = await fetch(`${API}/v1/account/password`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      credentials: 'include', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ current_password: $('curPass').value, new_password: $('newPass').value }),
     });
     const out = await res.json().catch(() => ({}));
@@ -49,7 +49,7 @@ $('requestDeletionBtn')?.addEventListener('click', async () => {
   if (!confirm('Request deletion of your school account and its data? The PASMS team will review and complete it.')) return;
   try {
     const res = await fetch(`${window.PASMS_API_BASE}/v1/account/deletion-request`, {
-      method: 'POST', headers: { authorization: `Bearer ${token}` },
+      method: 'POST', credentials: 'include',
     });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) { msg(`Could not request deletion (HTTP ${res.status}${out.error ? ': ' + out.error : ''}).`); return; }
@@ -57,10 +57,9 @@ $('requestDeletionBtn')?.addEventListener('click', async () => {
   } catch (err) { msg(`Could not reach the server: ${String(err?.message || err)}`); }
 });
 
-$('logoutBtn').addEventListener('click', () => {
-  sessionStorage.removeItem('pasms_id_token');
-  sessionStorage.removeItem('pasms_username');
+$('logoutBtn').addEventListener('click', async () => {
+  await signOut(window.PASMS_API_BASE || ''); // clears the HttpOnly cookie server-side
   location.href = 'login.html';
 });
 
-if (!token) $('notSignedIn').hidden = false; else load();
+if (!isSignedIn) $('notSignedIn').hidden = false; else load();

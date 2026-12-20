@@ -1,9 +1,9 @@
 // School account login against Firebase Auth (REST, no SDK).
-// Username -> synthetic email via app/school-auth.mjs. The id token is kept in
-// sessionStorage only; it is never displayed.
+// Username -> synthetic email via app/school-auth.mjs. The ID token is exchanged
+// once for an HttpOnly cookie session; JavaScript never keeps the token.
 import { loginEmailFor, validateSchoolLogin } from '../app/school-auth.mjs';
 import { validatePassword } from '../app/school-accounts.mjs';
-import { decodeClaims, needsEmailConfirmation } from './session.js';
+import { openSession, rememberName, sessionName, signOut } from './session.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -64,12 +64,14 @@ $('loginForm').addEventListener('submit', async (e) => {
       };
       return;
     }
-    sessionStorage.setItem('pasms_id_token', body.idToken);
-    sessionStorage.setItem('pasms_username', identifier);
     $('li-pass').value = '';
     // Desktop app sign-in (loopback): hand the id token back to 127.0.0.1 only.
     // The token travels in the fragment so it is never sent to a web server.
     if (redirectToLoopback(body.idToken)) return;
+    // Exchange the token for an HttpOnly cookie session (SameSite=Strict).
+    const session = await openSession(body.idToken, window.PASMS_API_BASE || '');
+    if (!session.ok) { msg(`Could not start your session (HTTP ${session.status}${session.error ? ': ' + session.error : ''}).`); return; }
+    rememberName(identifier);
     msg(`Welcome ${identifier}.`, true);
     $('loginForm').hidden = true;
     $('sessionOut').hidden = false;
@@ -80,27 +82,18 @@ $('loginForm').addEventListener('submit', async (e) => {
   }
 });
 
-const existing = sessionStorage.getItem('pasms_username');
+const existing = sessionName();
 if (existing) {
-  const claims = decodeClaims(sessionStorage.getItem('pasms_id_token') || '');
-  if (redirectToLoopback(sessionStorage.getItem('pasms_id_token'))) {
-    // already signed in: hand the current session to the desktop app
-  } else if (needsEmailConfirmation(claims)) {
-    $('verifyGate').hidden = false;
-    $('verifyEmail').textContent = claims.email;
-    $('loginMsg').textContent = '';
-  } else {
-    $('loginForm').hidden = true;
-    $('sessionOut').hidden = false;
-    $('sessionName').textContent = existing;
-    $('dashboardLink').hidden = false;
-  }
+  // The cookie is HttpOnly, so the page only knows the display name.
+  $('loginForm').hidden = true;
+  $('sessionOut').hidden = false;
+  $('sessionName').textContent = existing;
+  $('dashboardLink').hidden = false;
 } else if (new URLSearchParams(location.search).get('verify') === '1') {
   msg('Confirm your email first - open the link we sent you, then log in again.');
 }
 
-$('logoutBtn')?.addEventListener('click', () => {
-  sessionStorage.removeItem('pasms_id_token');
-  sessionStorage.removeItem('pasms_username');
+$('logoutBtn')?.addEventListener('click', async () => {
+  await signOut(window.PASMS_API_BASE || '');
   location.reload();
 });

@@ -475,3 +475,39 @@ test('parent child scope comes from /parents, not a stale users.student_id', asy
     await new Promise((r) => server.close(r));
   }
 });
+
+test('cookie session: POST /v1/session sets an HttpOnly cookie that authenticates later requests', async () => {
+  const store = createMemoryStore();
+  await store.runTransaction(async (tx) => { await tx.put('users', 'u1', { user_id: 'u1', role: 'admin', account_kind: 'school', school_id: 'stardom-private-school-yangon', username: 'Stardom' }); });
+  const auth = { verifyIdToken: async (t) => ({ uid: t, email: 'principal@school.edu', email_verified: true }) };
+  await withPlainServer({ store, auth, sessionSecret: 'x'.repeat(32) }, async (base) => {
+    const login = await fetch(base + '/v1/session', { method: 'POST', headers: { authorization: 'Bearer u1' } });
+    assert.equal(login.status, 200);
+    const setCookie = login.headers.get('set-cookie') || '';
+    assert.match(setCookie, /pasms_session=/);
+    assert.match(setCookie, /HttpOnly/);
+    assert.match(setCookie, /SameSite=Strict/);
+    const cookie = setCookie.split(';')[0];
+
+    const summary = await fetch(base + '/v1/schools/summary', { headers: { cookie } });
+    assert.equal(summary.status, 200, 'the cookie authenticates without a Bearer token');
+
+    const bad = await fetch(base + '/v1/schools/summary', { headers: { cookie: cookie.slice(0, -2) + 'xx' } });
+    assert.equal(bad.status, 401, 'a tampered cookie is rejected');
+
+    const out = await fetch(base + '/v1/session', { method: 'DELETE' });
+    assert.equal(out.status, 200);
+    assert.match(out.headers.get('set-cookie') || '', /Max-Age=0/);
+  });
+});
+
+test('cookie session: an unconfirmed real email cannot open a session', async () => {
+  const store = createMemoryStore();
+  await store.runTransaction(async (tx) => { await tx.put('users', 'u2', { user_id: 'u2', role: 'admin', account_kind: 'school', school_id: 's1' }); });
+  const auth = { verifyIdToken: async () => ({ uid: 'u2', email: 'principal@school.edu', email_verified: false }) };
+  await withPlainServer({ store, auth, sessionSecret: 'x'.repeat(32) }, async (base) => {
+    const res = await fetch(base + '/v1/session', { method: 'POST', headers: { authorization: 'Bearer u2' } });
+    assert.equal(res.status, 403);
+    assert.equal((await res.json()).error, 'email_unverified');
+  });
+});

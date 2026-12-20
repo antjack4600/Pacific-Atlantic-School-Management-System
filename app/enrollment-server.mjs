@@ -16,6 +16,7 @@
 
 import http from 'node:http';
 import * as nodeCrypto from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -84,8 +85,13 @@ const onboardingService = async (payload) => {
   return out;
 };
 
+// Signs the HttpOnly session cookie. Set PASMS_SESSION_SECRET in production;
+// without it a random secret is used and sessions end when the server restarts.
+const sessionSecret = process.env.PASMS_SESSION_SECRET || randomBytes(32).toString('hex');
+if (!process.env.PASMS_SESSION_SECRET) console.log('warning: PASMS_SESSION_SECRET not set; sessions end when the server restarts');
+
 const server = http.createServer(createEnrollmentHandler({
-  service, corsOrigin, store, auth, onboardingService,
+  service, corsOrigin, store, auth, onboardingService, sessionSecret,
   rateLimit: { windowMs: Number(process.env.PASMS_ENROLL_RATE_WINDOW_MS || 60000), max: Number(process.env.PASMS_ENROLL_RATE_MAX || 30) },
   enrollmentSecret: process.env.PASMS_ENROLLMENT_SECRET || '',
 }));
