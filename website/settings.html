@@ -38,9 +38,9 @@
  <section class="band" aria-labelledby="h-data-controls">
   <h2 id="h-data-controls">Data export &amp; account deletion</h2>
   <p class="muted">Signed-in users can export their account/school data (JSON) or delete their account. School admins can manage school accounts. Deletion anonymizes the account record; audit logs may be retained where required.</p>
-  <label class="small">API base URL <input id="dataApiBase" type="url" placeholder="https://your-pasms-server.example" style="max-width:420px;"></label>
-  <label class="small">Bearer ID token <input id="dataApiToken" type="password" placeholder="Firebase ID token" style="max-width:420px;"></label>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+  <label class="small">API base URL <input id="dataApiBase" type="url" placeholder="https://your-pasms-server.example" class="input-max"></label>
+  <label class="small">Bearer ID token <input id="dataApiToken" type="password" placeholder="Firebase ID token" class="input-max"></label>
+  <div class="row-actions">
     <button id="btnExportData" class="btn" type="button">Export my data (JSON)</button>
     <button id="btnDeleteAccount" class="btn danger" type="button">Delete my account</button>
   </div>

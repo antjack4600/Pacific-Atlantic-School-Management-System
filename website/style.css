@@ -131,3 +131,14 @@ input, select, textarea { border-radius: 10px; }
 .cookie-banner-actions{display:flex;gap:8px;flex-wrap:wrap}
 .cookie-btn{padding:10px 14px;border-radius:8px;border:1px solid #475569;background:#1f2937;color:#fff;cursor:pointer;font:inherit}
 .cookie-btn.primary{border:0;background:#2563eb;font-weight:600}
+
+/* Legal/data-controls helpers (CSP-safe: no inline styles) */
+.legal-hero{padding:28px 20px 18px;}
+.legal-main{padding:28px 20px 60px;max-width:900px;line-height:1.7;}
+.legal-card{padding:16px 20px;margin:0 0 24px;}
+.legal-home-link{color:inherit;text-decoration:none;}
+.table-legal{width:100%;border-collapse:collapse;}
+.table-legal th,.table-legal td{text-align:left;padding:8px;border-bottom:1px solid #d7dee9;}
+.input-max{max-width:420px;}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.mt-18{margin-top:18px;}
