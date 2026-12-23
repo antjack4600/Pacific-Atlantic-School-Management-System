@@ -29,11 +29,18 @@ jobs:
         run: npm test
       - name: Security smoke (DAST-lite)
         run: node scripts/security-smoke.mjs
-      - name: Dependency audit (report)
-        run: npm audit --omit=dev --audit-level=high || true
-      - name: Generate SBOM/checksums
+      - name: Dependency audit (high+critical, report only - fixes are breaking major bumps)
         run: |
           mkdir -p build-artifacts
+          npm audit --omit=dev --audit-level=high --json > build-artifacts/audit-high.json || true
+      - name: Dependency audit (moderate, report only - exceljs/uuid chain documented)
+        run: |
+          mkdir -p build-artifacts
+          npm audit --omit=dev --audit-level=moderate --json > build-artifacts/audit-moderate.json || true
+          echo "=== MODERATE VULNERABILITIES (accepted, documented in docs/DEPENDENCY_VULN_REPORT.md) ==="
+          npm audit --omit=dev --audit-level=moderate || true
+      - name: Generate SBOM/checksums
+        run: |
           npm ls --omit=dev --json > build-artifacts/dependency-tree.json || true
           sha256sum package.json package-lock.json > build-artifacts/checksums.sha256
           find app web website android/app/src/main -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.css' -o -name '*.xml' -o -name '*.json' \) | sort | xargs sha256sum >> build-artifacts/checksums.sha256
