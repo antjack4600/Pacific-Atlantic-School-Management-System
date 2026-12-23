@@ -135,9 +135,10 @@ When linked to the wider ecosystem, PASMS exchanges data with Pedalion, Skorz, a
 - **Issues & feature requests:** [open an issue](https://github.com/antjack4600/Pacific-Atlantic-School-Management-System/issues)
 - **Owner:** Anthony Jackson (antjack4600) — [AntJack4600@gmail.com](mailto:AntJack4600@gmail.com)
 - **Star this repo** if you find it useful ⭐
+- **CashApp:** [$AnthonyJacksonLA](https://cash.app/$AnthonyJacksonLA)
 
 ---
 
 <p align="center">
-  Built with ❤️ by Anthony Jackson · PASMS ecosystem: <b>PASMS → Pedalion → Skorz → Class Glasses</b> · <b>No secrets in repo. No payment/tax/disbursement processing.</b>
+  Built with ❤️ by Anthony Jackson · PASMS ecosystem: <b>PASMS → Pedalion → Skorz → Class Glasses</b>
 </p>

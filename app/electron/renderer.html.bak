@@ -1,0 +1,472 @@
+<!doctype html>
+<!--
+CHANGE-NOTE 2026-12-11
+CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; shared fixed top-right Language + Color buttons; 8 Class Glasses color themes + dark/light; Settings import-safety move; readable CHANGE-NOTE + PASMS-HANDOFF; canonical PASMS-first hierarchy PASMS → Pedalion → Skorz → Class Glasses documented; no runtime + scoring change.
+CURRENT-GOAL: Polish PASMS matching + scoring + matching output; PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `version`, matching `key_version`, matching `external_ref_id`, matching output + matching + matching output; Pedalion second; Skorz third; ClassGlasses fourth. Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components. Match shared Language + Color Buttons spec.
+OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
+PEDALION-ATTENTION: Analytics/Pedalion worksheet integration not built; if Pedalion output changes, preserve shared worksheet_id, answer_key, question_results, no secrets, PASMS gradeFromPercent authority. Do not reuse Pedalion palette as required PASMS branding without approval.
+VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop launcher smoke.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacific Atlantic School Management System</title>
+<!-- no remote content; CSP locked down -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="appbar">
+ <img id="logo" class="logo" alt="" src="../../assets/logo.svg" width="40" height="40">
+ <h1 id="appTitle">Pacific Atlantic School Management System</h1>
+ <div id="attendanceMode" class="attendance-mode">
+  <label class="att-mode-label" for="attModeStaff">Attendance</label>
+  <select id="attModeStaff"></select>
+  <button type="button" id="attendanceModeToggle" class="attendance-mode-toggle" aria-pressed="false">Attendance</button>
+  <span id="attendanceModeState" class="attendance-mode-state">Not present</span>
+ </div>
+
+</header>
+
+<div class="lang-color-btns">
+ <div class="color-btn-wrap">
+  <button type="button" class="lang-btn" id="languageToggle" aria-label="Change language" aria-expanded="false" title="Language">
+   <span class="lang-btn-flag" aria-hidden="true">🇺🇸</span>
+   <span class="lang-btn-code">EN</span>
+  </button>
+  <div class="color-popover lang-popover" id="langPopover" hidden>
+   <div class="color-popover-title" id="languagePopoverTitle">Language</div>
+   <div class="lang-list" id="langList"></div>
+  </div>
+ </div>
+ <div class="color-btn-wrap">
+  <button type="button" class="color-btn" id="colorToggle" aria-label="Change colors" aria-expanded="false" title="Colors">
+   <span class="color-btn-icon" aria-hidden="true">◐</span>
+  </button>
+  <div class="color-popover" id="colorPopover" hidden>
+   <div class="color-popover-title" id="colorsPopoverTitle">Colors</div>
+   <div class="theme-swatches">
+    <button type="button" class="swatch" data-theme-set="blue" title="Blue" aria-label="Blue theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="purple" title="Purple" aria-label="Purple theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="navy" title="Navy" aria-label="Navy theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="green" title="Green" aria-label="Green theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="orange" title="Orange" aria-label="Orange theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="pink" title="Pink" aria-label="Pink theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="teal" title="Teal" aria-label="Teal theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="red" title="Red" aria-label="Red theme" aria-pressed="false"></button>
+    <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+
+
+<nav class="tabs" aria-label="Sections">
+ <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
+ <button class="tab" data-tab="roster">Roster</button>
+ <button class="tab" data-tab="classes">Classes</button>
+ <button class="tab" data-tab="attendance">Attendance</button>
+ <button class="tab" data-tab="grades">Grades</button>
+ <button class="tab" data-tab="gradebook">Gradebook</button>
+ <button class="tab" data-tab="scan">Scan</button>
+ <button class="tab" data-tab="portal">Portal</button>
+ <button class="tab" data-tab="messages">Messages</button>
+ <button class="tab" data-tab="onboarding">Onboarding</button>
+ <button class="tab" data-tab="finance">Finance</button>
+ <button class="tab" data-tab="analytics">Analytics</button>
+ <button type="button" class="tab" data-tab="settings">Settings</button>
+</nav>
+
+<main id="main">
+ <section id="dashboard" class="panel" aria-labelledby="dashboard-h">
+ <h2 id="dashboard-h">Dashboard</h2>
+ <img class="dashboard-art" src="../../assets/dashboard.svg" alt="Pacific Atlantic School Management System: school management roster attendance grades; separate project" width="960" height="300">
+ <div id="counts" class="cards" aria-live="polite"></div>
+ </section>
+
+ <section id="roster" class="panel" hidden aria-labelledby="roster-h">
+ <h2 id="roster-h">Roster</h2>
+ <form id="studentForm" class="inline-form">
+    <div class="io-row inline-form"><button type="button" class="io-import" data-type="students">Import CSV/XLSX</button><button type="button" class="io-export" data-type="students">Export CSV</button><button type="button" id="exportPedalionRoster">Export Pedalion Roster JSON</button></div>
+    <p class="muted" id="exportPedalionRosterMsg" role="status" aria-live="polite"></p>
+    <div class="io-row inline-form"><label class="btn-like">Import Pedalion Assignments JSON<input type="file" id="importPedalionAssignmentsFile" accept=".json,application/json" hidden></label></div>
+    <p class="muted" id="importPedalionAssignmentsMsg" role="status" aria-live="polite"></p>
+    <pre id="importPedalionAssignmentsResult" class="muted" aria-live="polite"></pre>
+ <label>Name <input name="name" required autocomplete="off"></label>
+ <label>Student ID <input name="student_id" autocomplete="off"></label>
+ <label>Grade <input name="grade_level" autocomplete="off"></label>
+ <button type="submit">Add student</button>
+ </form>
+ <form id="parentForm" class="inline-form">
+ <label>Parent ID <input name="parent_id" autocomplete="off"></label>
+ <label>Child student ID <input name="student_id" required autocomplete="off"></label>
+ <label>Name <input name="name" autocomplete="off"></label>
+ <button type="submit">Add parent</button>
+ </form>
+ <div class="table-wrap"><table class="table"><caption>Students</caption><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody id="studentsBody"></tbody></table></div>
+ </section>
+
+ <section id="classes" class="panel" hidden aria-labelledby="classes-h">
+ <h2 id="classes-h">Classes</h2>
+ <form id="classForm" class="inline-form">
+    <div class="io-row inline-form"><button type="button" class="io-import" data-type="classes">Import CSV/XLSX</button><button type="button" class="io-export" data-type="classes">Export CSV</button></div>
+ <label>Name <input name="name" required autocomplete="off"></label>
+ <label>Class ID <input name="class_id" autocomplete="off"></label>
+ <label>Subject <input name="subject_id" autocomplete="off" value="general"></label>
+ <label>Teacher ID <input name="teacher_id" autocomplete="off" value="" placeholder="teacher_id" required></label>
+ <label>Grade <input name="grade_level" autocomplete="off"></label>
+ <button type="submit">Add class</button>
+ </form>
+ <div class="table-wrap"><table class="table"><caption>Classes</caption><thead><tr><th>ID</th><th>Name</th><th>Subject</th><th>Teacher</th><th>Roster</th></tr></thead><tbody id="classesBody"></tbody></table></div>
+ <div id="classAttendance"></div>
+ </section>
+
+ <section id="attendance" class="panel" hidden aria-labelledby="attendance-h">
+ <h2 id="attendance-h">Attendance</h2>
+ <form id="attendanceForm" class="inline-form">
+    <div class="io-row inline-form"><button type="button" class="io-import" data-type="attendance">Import CSV/XLSX</button><button type="button" class="io-export" data-type="attendance">Export CSV</button></div>
+ <label>Class <select name="class_id" id="attClass" required></select></label>
+ <label>Student <select name="student_id" id="attStudent" required></select></label>
+ <label>Status <select name="status" required>
+ <option value="present">present</option><option value="absent">absent</option><option value="tardy">tardy</option><option value="leave">leave</option>
+ </select></label>
+ <button type="submit">Mark attendance</button>
+ </form>
+ <p class="muted">Statuses: <code>present | absent | tardy | leave</code>.</p>
+ <div class="table-wrap"><table class="table"><caption>Attendance</caption><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>When</th></tr></thead><tbody id="attendanceBody"></tbody></table></div>
+ <fieldset class="inline-form" id="attScanPanel">
+  <legend>QR scan / manual mark attendance (sms:attendanceScan)</legend>
+  <label>Student ID <input id="attScanStudent" required autocomplete="off"></label>
+  <label>Class ID <input id="attScanClass" required autocomplete="off"></label>
+  <label>Status <select id="attScanStatus"><option value="present">Present</option><option value="absent">Absent</option><option value="tardy">Tardy</option><option value="leave">Leave</option></select></label>
+  <button type="button" id="attScanRun">Mark attendance</button>
+  <button type="button" id="attSelfMark">Self mark present</button>
+  <label>Student ID <input id="attSelfStudent" required autocomplete="off"></label>
+  <p class="muted">QR scan -> spreadsheet -> mark present; teacher/staff scans supported via <code>sms:attendanceScan</code>. No payment; no tax; server-side can; no real-auth claim.</p>
+  <p id="attMsg" class="muted" role="status" aria-live="polite"></p>
+ </fieldset>
+ </section>
+
+ <section id="grades" class="panel" hidden aria-labelledby="grades-h">
+ <h2 id="grades-h">Grade entry</h2>
+ <form id="gradeForm" class="inline-form">
+    <div class="io-row inline-form"><button type="button" class="io-import" data-type="grades">Import CSV/XLSX</button><button type="button" class="io-export" data-type="grades">Export CSV</button></div>
+ <label>Class <select name="class_id" id="gradeClass" required></select></label>
+ <label>Student <select name="student_id" id="gradeStudent" required></select></label>
+ <label>Score % <input name="score_percent" type="number" min="0" max="100" step="0.1" required></label>
+ <label>Term <input name="term" autocomplete="off"></label>
+ <button type="submit">Submit grade</button>
+ </form>
+ <p id="gradeResult" class="result" aria-live="polite"></p>
+ <p class="muted">Letter/passed/level are derived by the single grading authority; caller-supplied values are ignored.</p>
+ </section>
+
+ <section id="gradebook" class="panel" hidden aria-labelledby="gradebook-h">
+    <p class="inline-form"><label>Student ID <input id="rcStudentGb" autocomplete="off"></label> <label>Term <input id="rcTermGb" autocomplete="off"></label> <button type="button" id="genReportCardGb">Generate Report Card</button></p>
+ <h2 id="gradebook-h">Gradebook</h2>
+ <p class="inline-form"><button type="button" id="exportCsv">Export CSV</button> <button type="button" id="exportXlsx">Export XLSX</button></p>
+ <p class="muted">Spreadsheet-compatible (Excel / Google Sheets / LibreOffice); flat scalar cells.</p>
+ <div class="table-wrap"><table class="table"><caption>Grades</caption><thead><tr><th>Student</th><th>Subject</th><th>%</th><th>Letter</th><th>Passed</th><th>Term</th><th>When</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
+ </section>
+
+ <section id="scan" class="panel" hidden aria-labelledby="scan-h">
+ <h2 id="scan-h">Scan worksheet (local OMR)</h2>
+ <p class="muted">Roster-first scan. Pick class/student + worksheet, read a printed Skorz bubble sheet locally (photo/video), review uncertain marks, then confirm. Confirm saves the grade through PASMS grading authority and records per-question results. No cloud, no auto-confirm.</p>
+ <div class="grid2">
+  <label>Class <select id="scanClass"></select></label>
+  <label>Student (roster) <select id="scanStudent"></select></label>
+  <label>Worksheet (ID) <select id="scanWorksheet"></select></label>
+  <label>Subject ID <input id="scanSubject" placeholder="english" /></label>
+  <label>Term <input id="scanTerm" placeholder="T1" /></label>
+  <label>Captured image <input id="scanImage" type="file" accept="image/*" /></label>
+  <label>Captured video <input id="scanVideo" type="file" accept="video/*" /></label>
+ </div>
+ <div class="actions">
+  <button id="scanLoad" type="button">Load worksheets</button>
+  <button id="scanImportWorksheets" type="button">Import Pedalion worksheets</button>
+  <button id="scanRead" type="button">Read sheet (local)</button>
+  <button id="scanConfirm" type="button" class="primary">Confirm &amp; save grade</button>
+ </div>
+ <p id="scanMsg" class="muted" role="status" aria-live="polite"></p>
+ <div class="table-wrap"><table class="table"><caption>Scan review</caption><thead><tr><th>Q</th><th>Detected</th><th>Key</th><th>Correct</th><th>Points</th><th>Needs review</th></tr></thead><tbody id="scanReviewBody"></tbody></table></div>
+ </section>
+ <section id="portal" class="panel" hidden aria-labelledby="portal-h">
+ <h2 id="portal-h">Portal</h2>
+ <div class="io-row inline-form"><button type="button" class="io-export" data-type="classes">Export CSV</button></div>
+    <form id="portalForm" class="inline-form">
+ <label>Role <select name="role" id="portalRole"><option value="teacher">teacher</option><option value="student">student</option><option value="parent">parent</option></select></label>
+ <label>Your ID <input name="uid" id="portalUid" required autocomplete="off"></label>
+ <button type="submit">Open portal</button>
+ </form>
+ <p><button id="onlinePortalBtn" type="button" hidden>Open online parent portal</button></p>
+ <div id="portalView" aria-live="polite"></div>
+ </section>
+ <section id="messages" class="panel" hidden aria-labelledby="msg-h">
+ <h2 id="msg-h">Messages</h2>
+ <p class="muted">Parent communication + teacher↔teacher. Local; no external send. (Not )</p>
+ <div class="io-row inline-form"><button type="button" class="io-export" data-type="messages">Export CSV</button></div>
+    <form id="messageForm" class="inline-form">
+ <label>From <input name="from" required autocomplete="off"></label>
+ <label>To <input name="to" required autocomplete="off"></label>
+ <label>Kind <select name="kind"><option value="parent">parent</option><option value="teacher">teacher</option></select></label>
+ <label>Child <input name="student_id" autocomplete="off"></label>
+ <label>Subject <input name="subject" autocomplete="off"></label>
+ <label>Message <input name="body" required autocomplete="off"></label>
+ <button type="submit">Send</button>
+ </form>
+ <ul id="messagesBody"></ul>
+ </section>
+
+ <!-- Staff onboarding UX (additive; server-side role check; NO secrets; NO real-auth claim; safe atomic CSV/XLSX; dry-run; backup; no overwrite; no partial). -->
+ <section id="onboarding" class="panel" hidden aria-labelledby="onboarding-h">
+ <h2 id="onboarding-h">Onboarding</h2>
+ <p class="muted">Add staff/teachers + schools with minimal hand-entry; safe CSV/XLSX <strong>staff template</strong>; <strong>dry-run</strong>; <strong>backup</strong> before write; no partial; no silent edits; no duplicates; no overwrite; <strong>no secrets</strong>. Role checked <strong>server-side</strong>; no client-claimed role; <strong>no real-auth claim</strong> (not claiming real SSO/MFA; local server-side admin; ROLES admin/teacher/student/parent; unknown role denied).</p>
+
+ <fieldset class="inline-form" id="staffOnboarding"><legend>Add staff / teacher (server-side admin; no secrets)</legend>
+   <form id="staffForm" class="inline-form">
+     <label>Name <input name="name" required autocomplete="off"></label>
+     <label>Teacher ID <input name="teacher_id" autocomplete="off" aria-describedby="staffIdHint"></label>
+     <label>Subject <input name="subject_id" autocomplete="off" value="general"></label>
+     <label>School ID <input name="school_id" autocomplete="off"></label>
+     <label>UID (optional; separate from teacher_id) <input name="uid" autocomplete="off"></label>
+     <label>Email <input name="email" type="email" autocomplete="off"></label>
+     <label>Role <select name="role"><option value="teacher">teacher</option><option value="admin">admin</option><option value="student">student</option><option value="parent">parent</option></select></label>
+     <label>Status <select name="status"><option value="active">active</option><option value="invited">invited</option><option value="inactive">inactive</option><option value="suspended">suspended</option><option value="archived">archived</option></select></label>
+     <label>Employment <input name="employment" autocomplete="off" placeholder="full-time"></label>
+     <button type="submit">Add staff</button>
+   </form>
+   <p id="staffIdHint" class="muted hint">teacher_id slug; uid is distinct; no passwords; no keys; no tokens; no secrets; no class_id grade shape.</p>
+   <p id="staffMsg" class="muted" role="status" aria-live="polite"></p>
+ </fieldset>
+
+ <fieldset class="inline-form" id="schoolOnboarding"><legend>Add school / organization (server-side admin; no secrets)</legend>
+   <form id="schoolForm" class="inline-form">
+     <label>Name <input name="name" required autocomplete="off"></label>
+     <label>School ID <input name="school_id" autocomplete="off"></label>
+     <button type="submit">Add school</button>
+   </form>
+ </fieldset>
+
+ <fieldset class="inline-form" id="staffTemplatePanel"><legend>Staff onboarding template (CSV + XLSX; same headers; flat scalar; no secrets)</legend>
+   <p class="muted">Download a <strong>staff template</strong>, fill it, then import. Unknown fields rejected; secrets rejected; roles admin/teacher/student/parent; statuses active/invited/inactive/suspended/archived.</p>
+   <button type="button" id="staffTemplate">Download staff template (CSV)</button>
+   <button type="button" id="staffTemplateXlsx">Download staff template (XLSX)</button>
+   <a id="staffTemplateLink" class="template-link" download="staff-onboarding-template.csv" href="#" hidden>Download staff template (CSV)</a>
+   <a id="staffTemplateXlsxLink" class="template-link" download="staff-onboarding-template.xlsx" href="../staff-onboarding-template.xlsx" hidden>Download staff template (XLSX)</a>
+ </fieldset>
+
+ <fieldset class="inline-form" id="staffImportPanel"><legend>Import staff CSV/XLSX (atomic; safe)</legend>
+   <div class="io-row inline-form">
+     <label><input type="checkbox" id="staffDryRun"> Dry-run (no writes)</label>
+     <label>On error <select id="staffMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
+   </div>
+   <button type="button" id="staffImport" data-type="staff">Import staff CSV/XLSX</button>
+   <button type="button" id="staffBackup">Backup before import</button>
+   <span class="muted">backup before write · no overwrite · no partial · no silent · no secrets · type=<code>staff</code></span>
+ </fieldset>
+ <p id="staffImportMsg" class="muted" role="status" aria-live="polite"></p>
+ <p class="muted">CSV + XLSX; flat scalar cells; round money 2 where money appears; no negative; no nested; no secrets. <code>sms:importSpreadsheet</code> type=staff; <code>sms:exportBackup</code>; <code>sms:createStaff</code>; <code>sms:createTeacher</code>; <code>sms:createSchool</code>.</p>
+ </section>
+
+ <section id="finance" class="panel" hidden aria-labelledby="fin-h">
+ <h2 id="fin-h">Finance</h2>
+ <p class="muted" id="financeHonesty"><strong>no-payment</strong>; <strong>no payment processing</strong>; <strong>no disbursement</strong>; <strong>no tax</strong>; disbursement=not_processed; tax_withholding=not_calculated; <strong>not GAAP</strong>; not legal; approach A (not full double-entry); <strong>no real-auth claim</strong>; role checked <strong>server-side</strong> (local-admin; not claiming real multi-user auth); no client role; <strong>no secrets</strong>; no negative amounts except explicit <code>credit</code>/<code>refund</code>; round money 2; flat scalar CSV/XLSX; no nested cells.</p>
+ <div class="io-row inline-form" aria-label="Finance export">
+   <button type="button" class="io-export" data-type="finance">Export CSV</button>
+   <button type="button" id="financeExportCsv">Finance CSV</button>
+   <button type="button" id="financeExportXlsx">Finance XLSX</button>
+   <span class="muted">CSV + XLSX; flat scalar; no nested; round money 2; no secrets; disbursement=not_processed; tax_withholding=not_calculated; no payment.</span>
+ </div>
+    <form id="financeForm" class="inline-form" aria-label="Add finance record">
+ <label>Student ID <input name="student_id" required autocomplete="off"></label>
+ <label>Type <select name="type"><option value="charge">charge</option><option value="payment">payment</option><option value="credit">credit</option><option value="refund">refund</option></select></label>
+ <label>Amount <input name="amount" type="number" min="0" step="0.01" required aria-describedby="financeAmountHint"></label>
+ <label>Category <input name="category" autocomplete="off"></label>
+ <label>Term <input name="term" autocomplete="off"></label>
+ <label>Period <input name="period" autocomplete="off" placeholder="2026-12"></label>
+ <label>Account tag <select name="account_tag"><option value="">(untagged)</option>
+   <option>cash</option><option>bank</option><option>accounts_receivable</option><option>accounts_payable</option>
+   <option>tuition_revenue</option><option>fees_revenue</option><option>expense_salary</option><option>expense_supplies</option>
+   <option>expense_books</option><option>expense_facilities</option><option>deferred_revenue</option><option>restricted_fund</option><option>unrestricted_fund</option>
+ </select></label>
+ <label>School ID <input name="school_id" autocomplete="off"></label>
+ <label>Note <input name="note" autocomplete="off"></label>
+ <button type="submit">Add</button>
+ </form>
+ <p id="financeAmountHint" class="muted hint">round money 2; no negative amounts except explicit credit/refund; `payment`/`credit` are ledger types only — no payment processing; no disbursement; no tax; `credit`/`refund` explicit.</p>
+
+ <!-- Totals + balance -->
+ <fieldset class="finance-section" id="financeTotalsPanel"><legend>Totals + balance (round money 2)</legend>
+   <div id="financeTotals" class="muted" role="status" aria-live="polite"></div>
+   <p id="financeSource" class="muted"></p>
+   <div class="inline-form">
+     <label>Student ID (blank = whole school) <input id="finStudentFilter" autocomplete="off"></label>
+     <button type="button" id="finBalance">Show balance</button>
+   </div>
+   <p id="financeBalance" class="muted" role="status" aria-live="polite">Student balance: —</p>
+ </fieldset>
+
+ <div class="table-wrap"><table class="table"><caption>Finance records</caption><thead><tr><th>Student</th><th>Type</th><th>Amount</th><th>Category</th><th>Term</th><th>Period</th><th>Account</th><th>Audit</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+
+ <!-- Aging -->
+ <fieldset class="finance-section" id="financeAging"><legend>Aging (days since recorded_at; not due-date; not GAAP)</legend>
+   <div class="table-wrap"><table class="table" id="agingTable"><caption>Aging buckets</caption>
+     <thead><tr><th scope="col">Bucket</th><th scope="col">Amount</th></tr></thead><tbody id="agingBody"></tbody></table></div>
+   <p id="agingTotal" class="muted" role="status" aria-live="polite"></p>
+ </fieldset>
+
+ <!-- Period -->
+ <fieldset class="finance-section" id="financePeriod"><legend>Period (byPeriod; missing period = ''; closed period no silent edit)</legend>
+   <p class="muted">period grouping; <code>byPeriod</code>; missing period <code>''</code>; closed-period no silent edit; round money 2. No tax; no payment.</p>
+   <div class="table-wrap"><table class="table" id="periodTable"><caption>By period</caption>
+     <thead><tr><th scope="col">Period</th><th scope="col">Charged</th><th scope="col">Paid</th><th scope="col">Credited</th><th scope="col">Refunded</th><th scope="col">Balance</th><th scope="col">Count</th></tr></thead><tbody id="periodBody"></tbody></table></div>
+ </fieldset>
+
+ <!-- Audit -->
+ <fieldset class="finance-section" id="financeAudit"><legend>Audit (server-side; no secrets; no real-auth claim)</legend>
+   <p class="muted"><code>audit_id</code> generated; <code>created_by</code> server-side <code>local-admin</code> (not client-claimed; no real-auth); entity; action; at; before/after scrubbed of secrets. No payment; no tax; not GAAP.</p>
+   <div class="table-wrap"><table class="table" id="auditTable"><caption>Audit trail (additive)</caption>
+     <thead><tr><th scope="col">audit_id</th><th scope="col">entity</th><th scope="col">action</th><th scope="col">actor / created_by</th><th scope="col">at / recorded_at</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+ </fieldset>
+
+ <!-- Expense -->
+ <fieldset class="inline-form finance-section" id="financeExpense"><legend>Expense (accounting; no payment; no disbursement; no tax)</legend>
+   <form id="expenseForm" class="inline-form" aria-label="Add expense">
+     <label>Amount <input name="amount" type="number" min="0" step="0.01" required></label>
+     <label>Category <input name="category" autocomplete="off"></label>
+     <label>Vendor ID <input name="vendor_id" autocomplete="off"></label>
+     <label>Staff ID <input name="staff_id" autocomplete="off"></label>
+     <label>Account tag <select name="account_tag"><option value="expense_supplies">expense_supplies</option><option value="expense_salary">expense_salary</option><option value="expense_books">expense_books</option><option value="expense_facilities">expense_facilities</option><option value="accounts_payable">accounts_payable</option><option value="">(untagged)</option></select></label>
+     <label>Period <input name="period" autocomplete="off" placeholder="2026-12"></label>
+     <label>Note <input name="note" autocomplete="off"></label>
+     <button type="submit">Add expense</button>
+   </form>
+   <p class="muted">round money 2; no negative; disbursement=not_processed; tax_withholding=not_calculated; no payment; no secrets; <code>createExpense</code>; no self approval.</p>
+   <div class="table-wrap"><table class="table" id="expenseTable"><caption>Expenses</caption>
+     <thead><tr><th scope="col">Amount</th><th scope="col">Category</th><th scope="col">Vendor</th><th scope="col">Account</th><th scope="col">Period</th><th scope="col">Approval</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
+ </fieldset>
+
+ <!-- Vendor -->
+ <fieldset class="inline-form finance-section" id="financeVendor"><legend>Vendor (no payment; no secrets)</legend>
+   <form id="vendorForm" class="inline-form" aria-label="Add vendor">
+     <label>Name <input name="name" required autocomplete="off"></label>
+     <label>Vendor ID <input name="vendor_id" autocomplete="off"></label>
+     <label>School ID <input name="school_id" autocomplete="off"></label>
+     <label>Email <input name="email" type="email" autocomplete="off"></label>
+     <label>Contact <input name="contact" autocomplete="off"></label>
+     <label>Category <input name="category" autocomplete="off"></label>
+     <button type="submit">Add vendor</button>
+   </form>
+   <p class="muted">no payment processing; no disbursement; no bank details; no secrets; <code>createVendor</code>.</p>
+   <div class="table-wrap"><table class="table" id="vendorTable"><caption>Vendors</caption>
+     <thead><tr><th scope="col">Vendor</th><th scope="col">ID</th><th scope="col">Contact</th><th scope="col">Category</th></tr></thead><tbody id="vendorBody"></tbody></table></div>
+ </fieldset>
+
+    <fieldset class="inline-form"><legend>Payroll (accounting; not payment processing)</legend>
+      <label>Staff ID <input id="payStaff" autocomplete="off"></label>
+      <label>Type <select id="payType"><option value="salary">salary</option><option value="hourly">hourly</option></select></label>
+      <label>Base <input id="payBase" type="number" min="0" step="0.01" value="0"></label>
+      <label>Hours <input id="payHours" type="number" min="0" step="0.1" value="0"></label>
+      <label>OT hours <input id="payOt" type="number" min="0" step="0.1" value="0"></label>
+      <label>Period <input id="payPeriod" autocomplete="off"></label>
+      <button type="button" id="payCalc">Calculate pay</button><button type="button" id="payExport">Export payroll CSV</button>
+      <span class="muted">hours from <code>staff_attendance</code> when present; <code>linked_attendance_ids</code>; no double count; no self approval; approval pending; disbursement=not_processed; tax_withholding=not_calculated; no payment; no tax; not GAAP.</span>
+    </fieldset>
+    <div class="table-wrap"><table class="table" id="payrollTable"><caption>Pay stubs (own / staff; no payment; no disbursement; no tax)</caption><thead><tr><th>Staff</th><th>Gross</th><th>Net</th><th>linked_attendance_ids</th></tr></thead><tbody id="payrollBody"></tbody></table></div>
+    <p id="payMsg" class="muted" role="status" aria-live="polite"></p>
+    <fieldset class="inline-form"><legend>Parent: record tuition payment (no disbursement)</legend>
+      <label>Child ID <input id="tuitionStudent" autocomplete="off"></label>
+      <label>Amount <input id="tuitionAmount" type="number" min="0" step="0.01" value="0"></label>
+      <button type="button" id="tuitionPay">Record tuition payment</button>
+    </fieldset>
+ <!-- Task 5 reconciliation view; server-only; no client role; no payment; no tax; not forced to zero -->
+ <fieldset class="inline-form" id="reconciliation"><legend>Reconciliation (not forced to zero; unmatched reported; no double count)</legend>
+   <label>Account <input id="reconAccount" autocomplete="off" value="cash"></label>
+   <label>Opening <input id="reconOpening" type="number" step="0.01" value="0"></label>
+   <label>Closing <input id="reconClosing" type="number" step="0.01" value="0"></label>
+   <label>Period start <input id="reconStart" autocomplete="off" placeholder="2026-12-01"></label>
+   <label>Period end <input id="reconEnd" autocomplete="off" placeholder="2026-12-31"></label>
+   <button type="button" id="reconRun">Reconcile</button>
+ </fieldset>
+ <p id="reconMsg" class="muted" role="status" aria-live="polite"></p>
+ <p class="muted">disbursement=not_processed · tax_withholding=not_calculated · no payment · no tax · not GAAP.</p>
+ </section>
+
+ <section id="analytics" class="panel analytics-panel" hidden aria-labelledby="analytics-h">
+ <!-- Analytics Phase A1; real PASMS data; no sample; PASMS-HANDOFF; PEDALION-ATTENTION shared worksheet/per-question contracts later. -->
+ <h2 id="analytics-h">Analytics</h2>
+ <p class="muted">Class Glasses-style analytics + richer PASMS stats; real enrolled data only; server-side <code>sms:getAnalytics</code>; no names in rank views; no fake analytics; no secrets.</p>
+ <form id="analyticsFilters" class="inline-form analytics-filters">
+  <label>Teacher ID <input id="analyticsTeacher" autocomplete="off"></label>
+  <label>Student ID <input id="analyticsStudent" autocomplete="off"></label>
+  <label>Subject <input id="analyticsSubject" autocomplete="off"></label>
+  <label>Term <input id="analyticsTerm" autocomplete="off"></label>
+  <label>School ID <input id="analyticsSchool" autocomplete="off"></label>
+  <label>Class ID <input id="analyticsClass" autocomplete="off"></label>
+  <label>Assessment <input id="analyticsAssessment" autocomplete="off"></label>
+  <label>Worksheet ID <input id="analyticsWorksheet" autocomplete="off"></label>
+  <button type="submit">Apply filters</button>
+  <button type="reset" id="analyticsReset">Clear filters</button>
+ </form>
+ <div id="analyticsBody" aria-live="polite"></div>
+ <p class="muted">School data analytics — cohort averages, ranks, attendance, staffing. Computed server-side via <code>sms:getAnalytics</code>; role-scoped (teacher / student / parent / admin); no names in rank views; no payment; no tax; no real-auth claim.</p>
+ <div class="table-wrap"><table class="table"><caption>Analytics</caption><tbody id="analyticsBody"></tbody></table></div>
+ <h3>Question miss stats (per worksheet)</h3>
+ <p class="muted">Shows how many students missed each question for a selected worksheet. Aggregate only (no student names).</p>
+ <div class="actions">
+  <label>Worksheet <select id="missWorksheet"></select></label>
+  <button id="loadMissStats" type="button">Load miss stats</button>
+ </div>
+ <div class="table-wrap"><table class="table"><caption>Question miss stats</caption><thead><tr><th>Question</th><th>Missed</th><th>Total</th><th>Miss rate</th></tr></thead><tbody id="questionMissBody"></tbody></table></div>
+ <p id="analyticsMsg" class="muted" role="status" aria-live="polite"></p>
+ </section>
+
+ <section id="settings" class="panel" hidden aria-labelledby="settings-h">
+ <h2 id="settings-h">Settings</h2>
+ <p class="muted">Import safety for CSV/XLSX imports. Dry-run checks validation without writing; real imports create a backup first, reject duplicates/secrets, and never silently overwrite.</p>
+ <div class="io-row inline-form io-import-options" aria-label="Import safety options">
+  <label><input type="checkbox" id="ioDryRun"> Dry-run (no writes)</label>
+  <label>On error <select id="ioMode"><option value="reject-on-error">reject-on-error (no partial)</option><option value="partial">partial (explicit)</option></select></label>
+  <span class="muted">backup before write · no overwrite · no secrets</span>
+ </div>
+
+ <fieldset class="group"><legend>Trusted backend (online)</legend>
+  <p class="muted">Sign in through your web browser. The app never asks for your password here and keeps the session in memory only.</p>
+  <div class="inline-form">
+   <label>Server URL <input id="trustedServerUrl" autocomplete="off" placeholder="https://api.example.com"></label>
+   <label>Login page URL <input id="trustedLoginUrl" autocomplete="off" placeholder="https://school.example.com/login.html"></label>
+   <button id="trustedSave" type="button">Save</button>
+  </div>
+  <div class="inline-form">
+   <button id="trustedSignIn" type="button">Sign in with browser</button>
+   <button id="trustedSignOut" type="button" class="ghost">Sign out</button>
+  </div>
+  <p id="trustedStatus" class="muted" aria-live="polite"></p>
+ </fieldset>
+
+ <fieldset class="group"><legend>Enroll a school</legend>
+  <p class="muted">Creates the school on the trusted backend. The school confirms its email and sets its own password from the emailed link.</p>
+  <div class="inline-form">
+   <label>School name <input id="enrollSchoolName" autocomplete="off"></label>
+   <label>City <input id="enrollCity" autocomplete="off"></label>
+   <label>School email <input id="enrollEmail" type="email" autocomplete="off"></label>
+  </div>
+  <label>School folder <input id="enrollFiles" type="file" webkitdirectory multiple></label>
+  <div class="inline-form">
+   <button id="enrollAnalyze" type="button">Read spreadsheets</button>
+   <button id="enrollSubmit" type="button">Enroll school</button>
+  </div>
+  <p id="enrollSummary" class="muted" aria-live="polite"></p>
+  <div id="enrollOut" aria-live="polite"></div>
+ </fieldset>
+ </section>
+</main>
+
+<footer class="appfoot"><span>Pacific Atlantic School Management System</span> <span class="muted">local · offline · no secrets </span></footer>
+
+<script type="module" src="renderer.js"></script>
+</body>
+</html>

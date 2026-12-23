@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+CHANGE-NOTE 2026-12-11
+CHANGED: Canonical company logo; attendance contrast + Mark all present; Present/Not present + aria-pressed; shared fixed top-right Language + Color buttons; 8 Class Glasses color themes + dark/light; Settings import-safety move; readable CHANGE-NOTE + PASMS-HANDOFF; canonical PASMS-first hierarchy PASMS → Pedalion → Skorz → Class Glasses documented; no runtime + scoring change.
+CURRENT-GOAL: Polish PASMS matching + scoring + matching output; PASMS first + focus point + matching + scoring + matching `worksheets`, matching `worksheet_id`, matching `version`, matching `key_version`, matching `external_ref_id`, matching output + matching + matching output; Pedalion second; Skorz third; ClassGlasses fourth. Pedalion + Skorz + ClassGlasses standalone + PASMS-linked components. Match shared Language + Color Buttons spec.
+OTHER-APPS: IDs ioDryRun/ioMode remain; imports still send dryRun + mode. pasms-lang; pasms-theme blue/purple/navy/green/orange/pink/teal/red; pasms-mode light/dark; documentElement.lang/data-theme/data-mode; PASMS CSS token mapping. No Pedalion branding. No grading/data-model change.
+PEDALION-ATTENTION: Analytics/Pedalion worksheet integration not built; if Pedalion output changes, preserve shared worksheet_id, answer_key, question_results, no secrets, PASMS gradeFromPercent authority. Do not reuse Pedalion palette as required PASMS branding without approval.
+VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop launcher smoke.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacific Atlantic School Management System</title>
+<!-- no remote content; CSP locked down -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="appbar">
+ <img id="logo" class="logo" alt="" src="../../assets/logo.svg" width="40" height="40">
+ <h1 id="appTitle">Pacific Atlantic School Management System</h1>
+ <div id="attendanceMode" class="attendance-mode">
+  <label class="att-mode-label" for="attModeStaff">Attendance</label>
+  <select id="attModeStaff"></select>
+  <button type="button" id="attendanceModeToggle" class="attendance-mode-toggle" aria-pressed="false">Attendance</button>
+  <span id="attendanceModeState" class="attendance-mode-state">Not present</span>
+ </div>
+
+</header>
+
+<div class="lang-color-btns">
+ <div class="color-btn-wrap">
+  <button type="button" class="lang-btn" id="languageToggle" aria-label="Change language" aria-expanded="false" title="Language">
+   <span class="lang-btn-flag" aria-hidden="true">🇺🇸</span>
+   <span class="lang-btn-code">EN</span>
+  </button>
+  <div class="color-popover lang-popover" id="langPopover" hidden>
+   <div class="color-popover-title" id="languagePopoverTitle">Language</div>
+   <div class="lang-list" id="langList"></div>
+  </div>
+ </div>
+ <div class="color-btn-wrap">
+  <button type="button" class="color-btn" id="colorToggle" aria-label="Change colors" aria-expanded="false" title="Colors">
+   <span class="color-btn-icon" aria-hidden="true">◐</span>
+  </button>
+  <div class="color-popover" id="colorPopover" hidden>
+   <div class="color-popover-title" id="colorsPopoverTitle">Colors</div>
+   <div class="theme-swatches">
+    <button type="button" class="swatch" data-theme-set="blue" title="Blue" aria-label="Blue theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="purple" title="Purple" aria-label="Purple theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="navy" title="Navy" aria-label="Navy theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="green" title="Green" aria-label="Green theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="orange" title="Orange" aria-label="Orange theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="pink" title="Pink" aria-label="Pink theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="teal" title="Teal" aria-label="Teal theme" aria-pressed="false"></button>
+    <button type="button" class="swatch" data-theme-set="red" title="Red" aria-label="Red theme" aria-pressed="false"></button>
+    <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+
+
+<nav class="tabs" aria-label="Sections">
+ <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>
+ <button class="tab" data-tab="roster">Roster</button>
+ <button class="tab" data-tab="classes">Classes</button>
+ <button class="tab" data-tab="attendance">Attendance</button>
+ <button class="tab" data-tab="grades">Grades</button>
+ <button class="tab" data-tab="gradebook">Gradebook</button>
+ <button class="tab" data-tab="scan">Scan</button>
+ <button class="tab" data-tab="portal">Portal</button>
+ <button class="tab" data-tab="messages">Messages</button>
+ <button class="tab" data-tab="onboarding">Onboarding</button>
+ <button class="tab" data-tab="finance">Finance</button>
+ <button class="tab" data-tab="analytics">Analytics</button>
+ <button type="button" class="tab" data-tab="settings">Settings</button>

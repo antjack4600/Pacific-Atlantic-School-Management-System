@@ -1,0 +1,66 @@
+<div class="lang-color-btns" style="position: fixed; top: 12px; right: 12px; z-index: 1000; display: flex; flex-direction: column; gap: 10px;">
+  <!-- Row 1: Language -->
+  <div class="control-row" style="height: 38px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px; padding: 8px 10px; align-items: flex-end;">
+    <span class="control-row-title" style="font-size: 10px; color: var(--muted); text-transform: uppercase;">Language</div>
+    <div class="lang-list" style="display: flex; overflow-x: auto; gap: 2px;">
+      <!-- Language buttons: 9 flags -->
+      <button class="lang-option" data-lang="en" aria-checked="true" aria-label="English" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇺🇸</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">EN</span>
+      </button>
+      <button class="lang-option" data-lang="my" aria-checked="false" aria-label="Myanmar" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇲🇲</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">MY</span>
+      </button>
+      <button class="lang-option" data-lang="zh" aria-checked="false" aria-label="Chinese" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇨🇳</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">ZH</span>
+      </button>
+      <button class="lang-option" data-lang="vi" aria-checked="false" aria-label="Vietnamese" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇻🇳</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">VI</span>
+      </button>
+      <button class="lang-option" data-lang="th" aria-checked="false" aria-label="Thai" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇹🇭</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">TH</span>
+      </button>
+      <button class="lang-option" data-lang="km" aria-checked="false" aria-label="Khmer" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇰🇭</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">KM</span>
+      </button>
+      <button class="lang-option" data-lang="id" aria-checked="false" aria-label="Indonesian" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇮🇩</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">ID</span>
+      </button>
+      <button class="lang-option" data-lang="ja" aria-checked="false" aria-label="Japanese" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇯🇵</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">JA</span>
+      </button>
+      <button class="lang-option" data-lang="lo" aria-checked="false" aria-label="Lao" style="width: 38px; height: 38px; flex-shrink: 0;">
+        <span aria-hidden="true">🇱🇦</span>
+        <span style="font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted);">LO</span>
+      </button>
+    </div>
+  </div>
+  
+  <!-- Row 2: Colors -->
+  <div class="control-row" style="height: 30px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px; padding: 6px 6px; gap: 6px; align-items: center; flex-wrap: nowrap;">
+    <span class="control-row-title" style="font-size: 10px; color: var(--muted); text-transform: uppercase;">Colors (color‑blind friendly)</div>
+    <div style="display: flex; gap: 6px;">
+      <button class="swatch" data-theme-set="blue" style="width: 30px; height: 30px; border-radius: 999px; background: #168BE8; border: 2px solid transparent;" aria-checked="false" aria-label="Blue theme"></button>
+      <button class="swatch" data-theme-set="purple" style="width: 30px; height: 30px; border-radius: 999px; background: #7025CE; border: 2px solid transparent;" aria-checked="false" aria-label="Purple theme"></button>
+      <button class="swatch" data-theme-set="navy" style="width: 30px; height: 30px; border-radius: 999px; background: #101F55; border: 2px solid transparent;" aria-checked="false" aria-label="Navy theme"></button>
+      <button class="swatch" data-theme-set="green" style="width: 30px; height: 30px; border-radius: 999px; background: #55B65D; border: 2px solid transparent;" aria-checked="false" aria-label="Green theme"></button>
+      <button class="swatch" data-theme-set="orange" style="width: 30px; height: 30px; border-radius: 999px; background: #FF851B; border: 2px solid transparent;" aria-checked="false" aria-label="Orange theme"></button>
+      <button class="swatch" data-theme-set="pink" style="width: 30px; height: 30px; border-radius: 999px; background: #E44785; border: 2px solid transparent;" aria-checked="false" aria-label="Pink theme"></button>
+      <button class="swatch" data-theme-set="teal" style="width: 30px; height: 30px; border-radius: 999px; background: #0C9A8B; border: 2px solid transparent;" aria-checked="false" aria-label="Teal theme"></button>
+      <button class="swatch" data-theme-set="red" style="width: 30px; height: 30px; border-radius: 999px; background: #D94A4A; border: 2px solid transparent;" aria-checked="false" aria-label="Red theme"></button>
+      <button class="swatch" data-theme-set="gold" style="width: 30px; height: 30px; border-radius: 999px; background: #FFD700; border: 2px solid transparent;" aria-checked="false" aria-label="Gold theme"></button>
+    </div>
+  </div>
+  
+  <!-- Mode toggle -->
+  <button class="mode-toggle" style="width: 30px; height: 30px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); position: relative; margin-left: 2px;" aria-label="Switch to dark mode" aria-pressed="true" role="switch">
+    <span style="font-size: 14px; line-height: 1;">☀</span>
+  </button>
+</div>

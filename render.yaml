@@ -15,18 +15,15 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
-      # no persistent disk on the free plan -> store in Firestore
+      # Use local JSON file store (no Firestore, no service account needed)
       - key: PASMS_STORE
-        value: firestore
+        value: file
       # exact website origin (no wildcard CORS)
       - key: PASMS_ENROLL_CORS
         value: https://pacific-atlantic-sms.web.app
       # the public website enrollment is rate-limited + CORS-protected
       - key: PASMS_ENROLL_PUBLIC
         value: "1"
-      # service-account JSON (paste in the Render dashboard; never commit it)
-      - key: PASMS_SERVICE_ACCOUNT_JSON
-        sync: false
       # signs the HttpOnly session cookie
       - key: PASMS_SESSION_SECRET
         generateValue: true
