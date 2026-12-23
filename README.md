@@ -49,6 +49,12 @@ It runs standalone with no cloud account required. PASMS-linked operation (share
 - 💰 **Finance (approach A):** charges, payments, credits, refunds; period open/closed guards; reconciliation; CSV/XLSX export with secret scrubbing (not GAAP, not payment processing)
 - 💻 **Cross-platform:** Electron desktop app for Linux, Windows, macOS; package with `electron-builder`
 
+### Integrity & safety (honest limits)
+- **No overwrite / no silent edits:** imports and writes are additive where specified; closed period no silent edit; no-overwrite audit trail for finance actions.
+- **Server-side authorization:** `can` enforced server-side; no client-claimed role.
+- **No secrets in repo:** no passwords/tokens/PII committed; secret fields scrubbed from exports.
+- **Not GAAP / not payment processing:** finance is approach-A record keeping only.
+
 ---
 
 ## 📥 Download & install
