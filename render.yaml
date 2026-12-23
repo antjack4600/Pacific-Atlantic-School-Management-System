@@ -1,0 +1,32 @@
+# Render Blueprint for the PASMS API (free web service).
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo.
+# Secrets are entered in the dashboard (sync: false), never committed.
+services:
+  - type: web
+    name: pasms-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: node app/enrollment-server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      # no persistent disk on the free plan -> store in Firestore
+      - key: PASMS_STORE
+        value: firestore
+      # exact website origin (no wildcard CORS)
+      - key: PASMS_ENROLL_CORS
+        value: https://pacific-atlantic-sms.web.app
+      # the public website enrollment is rate-limited + CORS-protected
+      - key: PASMS_ENROLL_PUBLIC
+        value: "1"
+      # service-account JSON (paste in the Render dashboard; never commit it)
+      - key: PASMS_SERVICE_ACCOUNT_JSON
+        sync: false
+      # signs the HttpOnly session cookie
+      - key: PASMS_SESSION_SECRET
+        generateValue: true
