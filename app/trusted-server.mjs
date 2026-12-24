@@ -160,6 +160,10 @@ export function createTrustedHandler({ api, allowedOrigin = null, rateLimit = nu
       try {
         const raw = await readBody(req)
         body = raw ? JSON.parse(raw) : {}
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          sendJson(res, 400, { error: 'invalid-argument' }, origin)
+          return
+        }
       } catch (error) {
         sendJson(res, 400, { error: 'invalid-argument' }, origin)
         return

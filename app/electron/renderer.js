@@ -898,3 +898,13 @@ document.querySelector('#enrollSubmit')?.addEventListener('click', async () => {
   if (out) out.textContent = `${res.school_username || 'School'} created: ${res.counts?.students ?? 0} students, ${res.counts?.teachers ?? 0} teachers, ${res.counts?.classes ?? 0} classes. The school confirms ${email} and sets its password from the emailed link.`;
  } catch (err) { setEnrollMsg('Error: ' + (err?.message || err)); }
 });
+
+// Automated local JSON backup: manual "Backup now" uses sms:backupNow (server-side admin check; no secrets).
+document.querySelector('#backupNowBtn')?.addEventListener('click', async () => {
+ const msg = document.querySelector('#backupNowMsg');
+ try {
+  const r = await window.sms.backupNow();
+  if (r && r.ok) msg.textContent = `Backup saved: ${(r.file || '').split('/').pop() || 'file'}; kept ${r.kept ?? 0} file(s).`;
+  else msg.textContent = `Backup skipped: ${r && r.reason ? r.reason : 'no store file yet'}.`;
+ } catch (err) { msg.textContent = 'Error: ' + (err?.message || err); }
+});

@@ -100,6 +100,33 @@ export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, cr
     const created_at=rec.graded_at || rec.scanned_at || rec.date_taken || rec.created_at; if(!created_at) invalid('created_at, graded_at, scanned_at, or date_taken required; no invented'); const message=createMessage({message_id:safeDocId(`class-glasses-msg-${external_ref_id}`),source_app:'class-glasses',kind:'parent',from:actor.uid,to:rec.pasms_user_id||rec.student_id||student_id,to_student_id:rec.student_id||student_id,to_pasms_user_id:rec.pasms_user_id||student_id,student_id,subject:`Assignment feedback: ${rec.assessment_name}`,body,created_at,external_ref_id,worksheet_id:rec.worksheet_id||''}); const messageCreated=await addIfAbsent(createIfAbsent,db,'messages',safeDocId(`class-glasses-msg-${external_ref_id}`),{...message,source_app:'class-glasses',external_ref_id,worksheet_id:rec.worksheet_id||'',feedback:feedback_note,feedback_note,incorrect_items,corrections}); if(messageCreated) messagesWritten++; else messagesSkippedDuplicates++;
     const event_id=safeDocId(`class-glasses-event-${external_ref_id}`); const eventCreated=await addIfAbsent(createIfAbsent,db,'sync_outbox',event_id,{event_id,event_type:'worksheet.updated',worksheet_id:rec.worksheet_id||'',source_app:'class-glasses',source_id:'',external_ref_id,pasms_user_id,teacher_id,school_id,class_id,kind:rec.assessment_type||'assignment',assessment_type:rec.assessment_type||'assignment',version:1,key_version:1,created_at,sync_pending:false,sync_status:'synced',synced_at,sync_error:'',sync_version:1,schema_version:1}); if(eventCreated) syncWritten++; else syncSkippedDuplicates++;
   }
+  // Ingest into external_grade_records collection (deterministic id: source_app_external_ref_id)
+  const gradeRecords = incoming.map((rec) => {
+    const external_ref_id=String(rec.external_ref_id||"").trim(); if(!external_ref_id) return null;
+    const pointsScored=rec.points_scored ?? rec.pointsScored ?? rec.points ?? 0;
+    const pointsPossible=rec.points_possible ?? rec.pointsPossible ?? rec.pointsGiven ?? rec.points_given ?? rec.totalPointsPossible ?? rec.total_points ?? rec.totalPoints ?? 0;
+    const percent=Math.round(((pointsScored/pointsPossible)*100+Number.EPSILON)*10)/10;
+    return {
+      source_app:'class-glasses',
+      external_ref_id,
+      pasms_user_id:rec.pasms_user_id||actor.pasms_user_id||actor.uid||"",
+      student_id:rec.studentId||rec.student_id||"",
+      class_id:rec.classId||rec.class_id||"",
+      school_id:rec.schoolId||rec.school_id||actor.school_id||"",
+      subject:rec.subject||rec.subject_id||"",
+      assessment_name:rec.assessmentName||rec.assessment_name||"",
+      assessment_type:rec.assessmentType||rec.type||rec.kind||"",
+      points_scored:pointsScored,
+      points_possible:pointsPossible,
+      percent,
+      recorded_at:rec.graded_at || rec.scanned_at || rec.date_taken || rec.created_at,
+      updated_at:rec.graded_at || rec.scanned_at || rec.date_taken || rec.created_at,
+      synced_at:new Date().toISOString(),
+    };
+  }).filter(Boolean);
+  if(gradeRecords&&gradeRecords.length) for(const rec of gradeRecords){
+    const id=safeDocId('class-glasses_'+rec.external_ref_id); await addIfAbsent(createIfAbsent,db,'external_grade_records',id,rec);
+  }
   for(const q of normalized.question_results||[]){ const external_ref_id=String(q.external_ref_id||'').trim(); if(!external_ref_id) invalid('question_results external_ref_id required; no invented'); const id=safeDocId(`${q.worksheet_id}__${q.student_id}__${q.question_id}`); const created=await addIfAbsent(createIfAbsent,db,'question_results',id,{...q,class_id:q.class_id,teacher_id:q.teacher_id||ACTOR.teacher_id||ACTOR.uid,school_id:q.school_id||ACTOR.school_id||'',pasms_user_id:q.pasms_user_id||ACTOR.pasms_user_id||ACTOR.uid,source_app:'class-glasses',external_ref_id}); if(created) questionWritten++; else questionSkippedDuplicates++; }
   return {written,skippedDuplicates,received:incoming.length,questionWritten,questionSkippedDuplicates,gradesWritten,gradesSkippedDuplicates,messagesWritten,messagesSkippedDuplicates,syncWritten,syncSkippedDuplicates,status:skippedDuplicates>0&&written===0?'duplicate':'done',duplicate:skippedDuplicates>0&&written===0,conflict:false,sync_pending:args.sync_pending===true,needs_review:args.needs_review===true,synced:written+questionWritten+gradesWritten+messagesWritten+syncWritten>0,sync_status:'synced',sync_error:'',synced_at,sync_version:1,question_results:normalized.question_results||[],feedback:args.feedback||args.feedback_note||null,feedback_note:args.feedback_note||args.feedback||'',finalGrade:normalized.finalGrade,classes:normalized.classes.length,students:normalized.students.length,records:normalized.records.length,assessment_results:incoming,worksheets:normalized.records.filter((r)=>r.worksheet_id).map((r)=>({worksheet_id:r.worksheet_id,external_ref_id:r.external_ref_id||'',source_app:'class-glasses'}))};
  };
@@ -140,7 +167,25 @@ export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, cr
   const reservation=await addIfAbsent(createIfAbsent,db,'assessment_results',id,assessmentDoc); if(!reservation){ return {status:'duplicate',duplicate:true,written:0,questionWritten:0,external_ref_id,worksheet_id,printed_id:worksheet_id,synced:true,sync_pending:false,sync_status:'duplicate',sync_error:'',reason:'external_ref_id already imported; no overwrite; duplicate + conflict checked atomically'}; }
   let grade; try{ grade=await store.submitGrade({...adapter.gradeInput,class_id,student_id,teacher_id:undefined,source_app:'skorz',external_ref_id,worksheet_id},ACTOR); }catch(e){ if(/already exists|conflict/i.test(String(e?.message||e))){ throw new Error(`conflict: grades external_ref_id ${external_ref_id}; no silently overwriting + no duplicate`); } throw e; }
   let questionWritten=0; for(const q of adapter.question_results){ const qId=safeDocId(`skorz-${external_ref_id}-${q.question_id}`); const created=await addIfAbsent(createIfAbsent,db,'question_results',qId,{...q,class_id,teacher_id:adapter.gradeInput.teacher_id || ACTOR.uid,external_ref_id:q.external_ref_id,worksheet_id}); if(created) questionWritten++; }
-  const corrections=Array.isArray(args.corrections)?args.corrections.map(String):[]; const msg=adapter.messageDraft; const message=createMessage({...msg,kind:'parent',from:ACTOR.uid,to:msg.to_student_id || student_id,student_id,subject:msg.subject,body:msg.body,created_at:msg.created_at,worksheet_id,source_app:'skorz'}); await addIfAbsent(createIfAbsent,db,'messages',safeDocId(`skorz-msg-${external_ref_id}`),{...message,source_app:'skorz',external_ref_id,worksheet_id}); return {status:'done',written:1,grade,questionWritten,question_results:adapter.question_results,message,external_ref_id,worksheet_id,printed_id:worksheet_id,incorrect_items:adapter.incorrect_items,feedback_note:adapter.feedback_note,corrections,feedback:msg,sync_pending:false,synced:true,sync_status:'synced',sync_error:'',sync_version:1,synced_at:new Date().toISOString(),needs_review:false}; // no caller `letter` + `passed` + `level` + no `class_id` on grade + no secrets
+  const corrections=Array.isArray(args.corrections)?args.corrections.map(String):[]; const msg=adapter.messageDraft; const message=createMessage({...msg,kind:'parent',from:ACTOR.uid,to:msg.to_student_id || student_id,student_id,subject:msg.subject,body:msg.body,created_at:msg.created_at,worksheet_id,source_app:'skorz'}); await addIfAbsent(createIfAbsent,db,'messages',safeDocId(`skorz-msg-${external_ref_id}`),{...message,source_app:'skorz',external_ref_id,worksheet_id});   // Ingest into external_grade_records collection (deterministic id: source_app_external_ref_id)
+  const gradeRecord = {
+    source_app:'skorz',
+    external_ref_id:adapter.external_ref_id,
+    pasms_user_id:adapter.pasms_user_id||ACTOR.uid||"",
+    student_id:adapter.gradeInput.student_id||"",
+    class_id:adapter.class_id||"",
+    school_id:adapter.school_id||ACTOR.school_id||"",
+    subject:adapter.gradeInput.subject||"",
+    assessment_name:adapter.assessment.assessment_name||"",
+    assessment_type:adapter.assessment.assessment_type||"",
+    points_scored:adapter.gradeInput.points_scored||0,
+    points_possible:adapter.gradeInput.points_possible||0,
+    percent:adapter.gradeInput.score_percent||0,
+    recorded_at:new Date().toISOString(),
+    updated_at:new Date().toISOString(),
+    synced_at:new Date().toISOString(),
+  };
+  const gradeId=safeDocId("skorz_"+gradeRecord.external_ref_id); await addIfAbsent(createIfAbsent,db,"external_grade_records",gradeId,gradeRecord);return {status:'done',written:1,grade,questionWritten,question_results:adapter.question_results,message,external_ref_id,worksheet_id,printed_id:worksheet_id,incorrect_items:adapter.incorrect_items,feedback_note:adapter.feedback_note,corrections,feedback:msg,sync_pending:false,synced:true,sync_status:'synced',sync_error:'',sync_version:1,synced_at:new Date().toISOString(),needs_review:false}; // no caller `letter` + `passed` + `level` + no `class_id` on grade + no secrets
  };
 
  ipcMain.handle('sms:importSkorzScan', async (_e,args={}) => {
@@ -178,7 +223,25 @@ export function registerAnalyticsIntegrations(ipcMain, { db, store, readJson, cr
   const body=[`Score summary: ${score}% ${grade.letter}; ${grade.passed?'Pass':'Fail'}`,scoreScored!=null&&scorePossible!=null?`Points: ${scoreScored}/${scorePossible}`:'',incorrect.length?`What was incorrect:\n${incorrect.map((x)=>`- ${x}`).join('\n')}`:'What was incorrect: no incorrect items reported.',corrections.length?`Corrections/notes:\n${corrections.map((x)=>`- ${x}`).join('\n')}`:'',feedback_note?`Feedback: ${feedback_note}`:'',`Assignment: ${assignment_name}`,`Teacher/scan reference: ${args.teacher_id || args.graded_by || external_ref_id}`,`Source app: pedalion`,`Result id: ${external_ref_id}`].filter(Boolean).join('\n\n');
   const message=createMessage({source_app:'pedalion',kind:'parent',from:ACTOR.uid,to:args.to_student_id || args.to_pasms_user_id || args.pasms_user_id || student_id,to_student_id:args.to_student_id || student_id,to_pasms_user_id:args.to_pasms_user_id || args.pasms_user_id || student_id,student_id,subject:`Assignment feedback: ${assignment_name}`,body,created_at,external_ref_id,worksheet_id}); await addIfAbsent(createIfAbsent,db,'messages',safeDocId(`pedalion-msg-${external_ref_id}`),{...message,source_app:'pedalion',external_ref_id,worksheet_id});
   const event_id=safeDocId(`pedalion-event-${external_ref_id}`); await addIfAbsent(createIfAbsent,db,'sync_outbox',event_id,{event_id,event_type:'worksheet.updated',worksheet_id:worksheet_id || '',source_app:'pedalion',source_id:'',external_ref_id,pasms_user_id:args.pasms_user_id || student_id,teacher_id:pedalionActor(ACTOR).teacher_id,school_id:pedalionActor(ACTOR).school_id,class_id,kind:args.assessment_type || 'assignment',assessment_type:args.assessment_type || 'assignment',version:1,key_version:1,created_at,sync_pending:false,sync_status:'synced',synced_at:new Date().toISOString(),sync_error:'',sync_version:1,schema_version:1});
-  return {status:'done',written:1,grade,questionWritten,question_results,incorrect_items,corrections,feedback_note,message,external_ref_id,worksheet_id,printed_id:worksheet_id,source_app:'pedalion',sync_pending:false,synced:true,sync_status:'synced',synced_at:new Date().toISOString(),sync_error:'',sync_version:1}; // no caller `letter/passed/level` + no `class_id` on grade + no secrets
+    // Ingest into external_grade_records collection (deterministic id: source_app_external_ref_id)
+  const gradeRecord = {
+    source_app:'pedalion',
+    external_ref_id:adapter.external_ref_id,
+    pasms_user_id:args.pasms_user_id || args.pasmsUserId || args.pasms_user_id || "",
+    student_id:args.student_id || "",
+    class_id:args.class_id || "",
+    school_id:args.school_id || ACTOR.school_id || "",
+    subject:adapter.assessment.subject || adapter.assessment.subject_id || "",
+    assessment_name:adapter.assessment.assessment_name || "",
+    assessment_type:adapter.assessment.assessment_type || "",
+    points_scored:adapter.gradeInput.points_scored || 0,
+    points_possible:adapter.gradeInput.points_possible || 0,
+    percent:adapter.gradeInput.score_percent || 0,
+    recorded_at:new Date().toISOString(),
+    updated_at:new Date().toISOString(),
+    synced_at:new Date().toISOString(),
+  };
+  const gradeId=safeDocId('pedalion_'+gradeRecord.external_ref_id); await addIfAbsent(createIfAbsent,db,'external_grade_records',gradeId,gradeRecord);return {status:'done',written:1,grade,questionWritten,question_results,incorrect_items,corrections,feedback_note,message,external_ref_id,worksheet_id,printed_id:worksheet_id,source_app:'pedalion',sync_pending:false,synced:true,sync_status:'synced',synced_at:new Date().toISOString(),sync_error:'',sync_version:1}; // no caller `letter/passed/level` + no `class_id` on grade + no secrets
  };
 
  ipcMain.handle('sms:importPedalionScore', async (_e,args={}) => {

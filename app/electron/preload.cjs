@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('sms', {
  appName: 'Pacific Atlantic School Management System',
  snapshot: () => ipcRenderer.invoke('sms:snapshot'),
+ backupNow: () => ipcRenderer.invoke('sms:backupNow'),
  createClass: (data) => ipcRenderer.invoke('sms:createClass', data),
  createStudent: (data) => ipcRenderer.invoke('sms:createStudent', data),
  createTeacher: (data) => ipcRenderer.invoke('sms:createTeacher', data),

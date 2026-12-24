@@ -41,6 +41,7 @@ configureWorkbookLibrary(ExcelJS);
 import { normalizeTrustedConfig, readTrustedConfig, writeTrustedConfig } from '../trusted-config.mjs';
 import { buildLoginUrl, startLoopbackReceiver } from '../loopback-auth.mjs';
 import { randomHex } from '../random-id.mjs';
+import { backupStoreFile, startBackupSchedule } from '../local-backup.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -80,10 +81,25 @@ function safeErr(e) {
  return { code: e?.code || 'internal', message: String(e?.message || e) };
 }
 
+let backupCtl = null;
+function backupDir() { return path.join(app.getPath('userData'), 'backups'); }
+
 async function init() {
  app.setName(APP_NAME);
  db = await createLocalFirestore(dataFile());
  store = createGradeStore({ db, now: () => new Date().toISOString() });
+ // Automated local JSON backups (no secrets, no network). Keeps last 30 copies.
+ backupCtl = startBackupSchedule({ sourceFile: dataFile(), backupDir: backupDir(), keep: 30, intervalMs: 30 * 60 * 1000 });
+
+ // Headless export directories for cross-app E2E preflight (created at startup, no-op if exist).
+ const exportDirs = [
+   path.join(app.getPath('userData'), 'exports'),
+   path.join(app.getPath('userData'), 'scans'),
+   path.join(app.getPath('userData'), 'worksheets'),
+   path.join(app.getPath('userData'), 'reviews'),
+   path.join(app.getPath('userData'), 'pedalion')
+ ];
+ for (const d of exportDirs) { await fs.mkdir(d, { recursive: true }); }
 
  // Deny all permission requests (no camera/mic/geolocation/notifications).
  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
@@ -165,12 +181,14 @@ function trustedClientOrNull() {
 }
 
 function registerTrustedIpc() {
- ipcMain.handle('sms:trustedConfigGet', () => ({ ...trustedConfig(), signedIn: Boolean(trustedSession.idToken) }));
+ ipcMain.handle('sms:trustedConfigGet', () => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); return { ...trustedConfig(), signedIn: Boolean(trustedSession.idToken) }; });
  ipcMain.handle('sms:trustedConfigSet', (_e, data = {}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   trustedConfigCache = writeTrustedConfig(trustedConfigPath(), normalizeTrustedConfig(data));
   return { ...trustedConfigCache, signedIn: Boolean(trustedSession.idToken) };
  });
  ipcMain.handle('sms:trustedSignIn', async () => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   const cfg = trustedConfig();
   if (!cfg.serverUrl || !cfg.loginUrl) throw new Error('invalid-argument: set the server and login page URLs first');
   const receiver = await startLoopbackReceiver();
@@ -183,8 +201,9 @@ function registerTrustedIpc() {
    receiver.close();
   }
  });
- ipcMain.handle('sms:trustedSignOut', () => { trustedSession.idToken = null; return { signedIn: false }; });
+ ipcMain.handle('sms:trustedSignOut', () => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); trustedSession.idToken = null; return { signedIn: false }; });
  ipcMain.handle('sms:trustedParentPortal', async () => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   const cfg = trustedConfig();
   if (!cfg.serverUrl) throw new Error('invalid-argument: trusted server not configured');
   if (!trustedSession.idToken) throw new Error('unauthenticated: sign in first');
@@ -198,14 +217,19 @@ function registerTrustedIpc() {
 // email and sets its password from the emailed Firebase link.
 function registerEnrollmentIpc() {
  ipcMain.handle('sms:parseEnrollmentFiles', async (_e, files = []) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
   if (!Array.isArray(files) || files.length > 3000) throw new Error('invalid-argument: files required');
   const repairWorkbook = makeDrawingStripper(JSZip);
   const gradebookFiles = [];
   const progressFiles = [];
+  let totalBytes = 0;
   for (const f of files) {
    const rel = String(f?.path || f?.name || '');
    const buf = f?.buffer;
    if (!buf || !(buf instanceof ArrayBuffer)) continue;
+   if (buf.byteLength > 50 * 1024 * 1024) throw new Error('invalid-argument: file too large');
+   totalBytes += buf.byteLength;
+   if (totalBytes > 300 * 1024 * 1024) throw new Error('invalid-argument: total upload too large');
    if (!/\.(xlsx|xlsm|xls|xlsx_)$/i.test(rel)) continue;
    if (/template/i.test(rel.split('/').pop() || '')) continue;
    const buffer = Buffer.from(new Uint8Array(buf));
@@ -224,10 +248,14 @@ function registerEnrollmentIpc() {
   };
  });
  ipcMain.handle('sms:submitEnrollment', async (_e, payload = {}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('invalid-argument: payload must be an object');
+  const raw = JSON.stringify(payload);
+  if (raw.length > 5_000_000) throw new Error('invalid-argument: enrollment payload too large');
   const cfg = trustedConfig();
   if (!cfg.serverUrl) throw new Error('invalid-argument: set the trusted server URL in Settings first');
   const url = cfg.serverUrl.replace(/\/+$/, '') + '/v1/schools/enroll';
-  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`enrollment failed (HTTP ${res.status}${body?.error ? ': ' + body.error : ''})`);
   return body;
@@ -256,6 +284,11 @@ function trustedFlows() {
 }
 
 function registerIpc() {
+ ipcMain.handle('sms:backupNow', async () => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
+  return backupStoreFile({ sourceFile: dataFile(), backupDir: backupDir(), keep: 30 });
+ });
+
  ipcMain.handle('sms:snapshot', async () => {
  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
  const [classes, students, teachers, grades] = await Promise.all([
@@ -658,6 +691,80 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    return { canceled: false, filePath: res.filePath, collections };
  });
 
+ // Headless export for cross-app E2E preflight.
+ // Exports the full local store as .classglasses-compatible JSON (Class Glasses workspace).
+ ipcMain.handle('sms:exportClassGlassesWorkspace', async () => {
+   if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
+   const KNOWN = ['users','classes','students','teachers','subjects','attendance','grades','parents','messages','finance','organizations','schools','expenses','vendors','payroll','staff_attendance','audit','periods'];
+   const live = (db && db.data && typeof db.data === 'object') ? Object.keys(db.data).filter((c) => c !== '__proto__' && c !== 'prototype' && c !== 'constructor') : [];
+   const collections = [...new Set([...KNOWN, ...live].map((c) => safeCollectionName(c)))].filter((c) => c !== '__proto__').sort();
+   const out = {};
+   for (const c of collections) { const snap = await db.collection(c).get(); out[c] = snap.docs.map((d) => scrubFinance({ id: d.id, ...(d.data() || {}) })); }
+   const scrubbed = scrubFinance(out);
+   const filePath = path.join(app.getPath('userData'), 'exports', 'classglasses-workspace.json');
+   await fs.mkdir(path.dirname(filePath), { recursive: true });
+   await fs.writeFile(filePath, JSON.stringify({ app: 'Pacific Atlantic School Management System', exported_at: new Date().toISOString(), data: scrubbed }, null, 2));
+   return { ok: true, filePath, exportedAt: new Date().toISOString() };
+ });
+
+ // Exports the most recent Skorz scan JSON (requires a scan to have been performed in the app).
+ ipcMain.handle('sms:exportSkorzScan', async () => {
+   if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
+   // Look for the most recent scan in the scans directory or fallback to stored data
+   const scansDir = path.join(app.getPath('userData'), 'scans');
+   try { await fs.access(scansDir); } catch { await fs.mkdir(scansDir, { recursive: true }); }
+   // List scan files and return the latest
+   const entries = (await fs.readdir(scansDir)).filter((f) => f.endsWith('.json')).sort();
+   if (entries.length === 0) return { ok: false, reason: 'no-scans-found' };
+   const latest = entries[entries.length - 1];
+   const filePath = path.join(scansDir, latest);
+   await fs.access(filePath);
+   const data = JSON.parse(await fs.readFile(filePath, 'utf8'));
+   return { ok: true, filePath, data };
+ });
+
+ // Exports the Skorz worksheet data (answer_key, question_ids, points_per_question, total_points).
+ ipcMain.handle('sms:exportSkorzWorksheet', async () => {
+   if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
+   const worksheetsDir = path.join(app.getPath('userData'), 'worksheets');
+   try { await fs.access(worksheetsDir); } catch { await fs.mkdir(worksheetsDir, { recursive: true }); }
+   const entries = (await fs.readdir(worksheetsDir)).filter((f) => f.endsWith('.json')).sort();
+   if (entries.length === 0) return { ok: false, reason: 'no-worksheets-found' };
+   const latest = entries[entries.length - 1];
+   const filePath = path.join(worksheetsDir, latest);
+   await fs.access(filePath);
+   const data = JSON.parse(await fs.readFile(filePath, 'utf8'));
+   return { ok: true, filePath, data };
+ });
+
+ // Exports the Skorz review/feedback data (confirmed=true, question_results, no __unreviewed__).
+ ipcMain.handle('sms:exportSkorzReview', async () => {
+   if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
+   const reviewsDir = path.join(app.getPath('userData'), 'reviews');
+   try { await fs.access(reviewsDir); } catch { await fs.mkdir(reviewsDir, { recursive: true }); }
+   const entries = (await fs.readdir(reviewsDir)).filter((f) => f.endsWith('.json')).sort();
+   if (entries.length === 0) return { ok: false, reason: 'no-reviews-found' };
+   const latest = entries[entries.length - 1];
+   const filePath = path.join(reviewsDir, latest);
+   await fs.access(filePath);
+   const data = JSON.parse(await fs.readFile(filePath, 'utf8'));
+   return { ok: true, filePath, data };
+ });
+
+ // Exports the Pedalion assessment data (student_id, class_id, school_id, pasms_user_id, worksheet_id, external_ref_id, points, sync_pending).
+ ipcMain.handle('sms:exportPedalionAssessment', async () => {
+   if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
+   const pedalionDir = path.join(app.getPath('userData'), 'pedalion');
+   try { await fs.access(pedalionDir); } catch { await fs.mkdir(pedalionDir, { recursive: true }); }
+   const entries = (await fs.readdir(pedalionDir)).filter((f) => f.endsWith('.json')).sort();
+   if (entries.length === 0) return { ok: false, reason: 'no-pedalion-exports-found' };
+   const latest = entries[entries.length - 1];
+   const filePath = path.join(pedalionDir, latest);
+   await fs.access(filePath);
+   const data = JSON.parse(await fs.readFile(filePath, 'utf8'));
+   return { ok: true, filePath, data };
+ });
+
  // sms:importSpreadsheet — SAFE atomic CSV/XLSX import. Server-side role check (ACTOR admin; no client role).
  // dry-run (writes nothing) + backup before write + NO overwrite + no partial + no secrets + no silent.
  ipcMain.handle('sms:importSpreadsheet', async (_e, args = {}) => {
@@ -1009,6 +1116,8 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
 }
 
 app.whenReady().then(async () => { await init(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) init(); }); });
+
+app.on('before-quit', () => { void backupCtl?.run?.('quit'); });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 

@@ -151,6 +151,8 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
  <h2 id="dashboard-h">Dashboard</h2>
  <img class="dashboard-art" src="../../assets/dashboard.svg" alt="Pacific Atlantic School Management System: school management roster attendance grades; separate project" width="960" height="300">
  <div id="counts" class="cards" aria-live="polite"></div>
+ <button type="button" id="backupNowBtn">Backup now</button>
+ <span class="muted" id="backupNowMsg" role="status" aria-live="polite"></span>
  </section>
 
  <section id="roster" class="panel" hidden aria-labelledby="roster-h">
