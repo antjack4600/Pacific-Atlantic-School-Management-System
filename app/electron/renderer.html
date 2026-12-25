@@ -76,7 +76,7 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
   
   <!-- Row 2: Colors -->
   <div class="control-row" style="height: 30px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px; padding: 6px 6px; gap: 6px; align-items: center; flex-wrap: nowrap;">
-    <span class="control-row-title" style="font-size: 10px; color: var(--muted); text-transform: uppercase;">Colors (color‑blind friendly)</div>
+    <span class="control-row-title" style="font-size: 10px; color: var(--muted); text-transform: uppercase;">Colors</div>
     <div style="display: flex; gap: 6px;">
       <button class="swatch" data-theme-set="blue" style="width: 30px; height: 30px; border-radius: 999px; background: #168BE8; border: 2px solid transparent;" aria-checked="false" aria-label="Blue theme"></button>
       <button class="swatch" data-theme-set="purple" style="width: 30px; height: 30px; border-radius: 999px; background: #7025CE; border: 2x solid transparent;" aria-checked="false" aria-label="Purple theme"></button>
@@ -157,6 +157,7 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
 
  <section id="roster" class="panel" hidden aria-labelledby="roster-h">
  <h2 id="roster-h">Roster</h2>
+ <div class="roster-search"><label class="muted" for="rosterSearch">Search roster</label><input type="search" id="rosterSearch" placeholder="Search student, parent or staff by ID number or name..." aria-label="Search student, parent or staff by ID number or name" autocomplete="off"></div>
  <form id="studentForm" class="inline-form">
     <div class="io-row inline-form"><button type="button" class="io-import" data-type="students">Import CSV/XLSX</button><button type="button" class="io-export" data-type="students">Export CSV</button><button type="button" id="exportPedalionRoster">Export Pedalion Roster JSON</button></div>
     <p class="muted" id="exportPedalionRosterMsg" role="status" aria-live="polite"></p>
@@ -174,7 +175,7 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
  <label>Name <input name="name" autocomplete="off"></label>
  <button type="submit">Add parent</button>
  </form>
- <div class="table-wrap"><table class="table"><caption>Students</caption><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody id="studentsBody"></tbody></table></div>
+ <div class="table-wrap" id="studentsTableWrap" hidden><table class="table"><caption>Students</caption><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody id="studentsBody"></tbody></table></div>
  </section>
 
  <section id="classes" class="panel" hidden aria-labelledby="classes-h">

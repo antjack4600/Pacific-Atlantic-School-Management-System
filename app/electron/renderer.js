@@ -192,6 +192,35 @@ function renderStudents() {
  for (const s of rows) body.append(mk('tr', {}, [mk('td', { text: s.student_id ?? s.id }), mk('td', { text: s.name }), mk('td', { text: s.grade_level ?? '' })]));
 }
 
+// Roster search handler — no list appears until the operator searches by ID number or name.
+let rosterSearchSeq = 0;
+document.getElementById('rosterSearch')?.addEventListener('input', async (e) => {
+  const term = e.target.value.trim();
+  const seq = ++rosterSearchSeq;
+  const body = $('#studentsBody');
+  const wrap = $('#studentsTableWrap');
+  if (!term) {
+   clearEl(body);
+   if (wrap) wrap.hidden = true;
+   return;
+  }
+  try {
+   const students = await window.sms.getStudents({ query: term });
+   if (seq !== rosterSearchSeq) return;
+   clearEl(body);
+   if (wrap) wrap.hidden = false;
+   if (!students || !students.length) {
+    body.append(mk('tr', {}, [mk('td', { colspan: '3', className: 'muted', text: 'No matching students, parents or staff found.' })]));
+    return;
+   }
+   for (const s of students) {
+    body.append(mk('tr', {}, [mk('td', { text: s.student_id ?? s.id }), mk('td', { text: s.name }), mk('td', { text: s.grade_level ?? '' })]));
+   }
+  } catch (err) {
+   showError(err);
+  }
+});
+
 function renderClasses() {
  const body = $('#classesBody');
  clearEl(body);

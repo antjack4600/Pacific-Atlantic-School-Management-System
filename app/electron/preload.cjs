@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('sms', {
  exportGradebook: (format) => ipcRenderer.invoke('sms:exportGradebook', format || 'csv'),
  createParent: (data) => ipcRenderer.invoke('sms:createParent', data),
  getPortal: (args) => ipcRenderer.invoke('sms:getPortal', args || {}),
+ getStudents: (filters = {}) => ipcRenderer.invoke('sms:getStudents', filters || {}),
   importSpreadsheet: (args) => ipcRenderer.invoke('sms:importSpreadsheet', args || {}),
   exportData: (args) => ipcRenderer.invoke('sms:exportData', args || {}),
   importPedalionAssignments: (payload) => ipcRenderer.invoke('sms:importPedalionAssignments', payload || {}),

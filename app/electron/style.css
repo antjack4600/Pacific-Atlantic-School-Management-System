@@ -222,6 +222,22 @@ details.chart-card summary { cursor:pointer; font-weight:700; min-height:44px; }
 @media (max-width: 40rem) { .rank-box { grid-template-columns:30px 20px 48px; } .rank-box-name { grid-column:1 / -1; } .assessment-row { align-items:flex-start; flex-wrap:wrap; } }
 @media (forced-colors: active) { .card,.chart-card,.side-rank-card,.rank-box,.student-hero,.pill,.analytics-empty { border:1px solid CanvasText; } .rank-box.selected,.pill.good,.pill.bad,.pill.celebrate { border:2px solid Highlight; } }
 
+/* CHANGE-NOTE 2026-12-25
+CHANGED: Stacked fixed Language/Color/Mode controls vertically so they never overlap; language button horizontal at matched 44x44 size; circular color icons/swatches; default blue-tinted background instead of white; roster search bar styling.
+CURRENT-GOAL: Desktop visual fixes + search-only roster in packaged PASMS app.
+OTHER-APPS: Shared Language/Color button conventions retained (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record.
+PEDALION-ATTENTION: none
+VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged launch; Desktop launcher. */
+
+:root { --bg: #dbeafe; }
+[data-theme="blue"] { --bg: #dbeafe; --surface-2: #e8f1ff; }
+.lang-color-btns { flex-direction: column; align-items: flex-start; }
+.lang-btn { flex-direction: row; gap: 4px; }
+.color-btn-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; aspect-ratio: 1; border: 1.5px solid currentColor; }
+.swatch::before { aspect-ratio: 1; }
+.roster-search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 12px 0 18px; }
+.roster-search input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border-strong, #b7c3d6); border-radius: 10px; background: var(--surface, #fff); color: var(--ink, #0e1b2c); font: inherit; }
+
 /* Analytics exact Class Glasses visual parity; scoped only; existing PASMS stats + safe output unchanged. */
 .analytics-panel {
  --brand-dark: var(--navy-2); --brand-soft: var(--surface-2);

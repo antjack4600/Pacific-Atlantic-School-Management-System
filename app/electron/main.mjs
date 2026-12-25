@@ -1,3 +1,9 @@
+// CHANGE-NOTE 2026-12-25
+// CHANGED: Replaced six callback-style `await fs.mkdir(...)` calls with `await fs.promises.mkdir(...)` so startup and headless export handlers do not throw ERR_INVALID_ARG_TYPE; added `sms:getStudents` server-side roster search over students, parents and staff.
+// CURRENT-GOAL: Fix packaged desktop app startup failure and wire roster search in main.mjs.
+// OTHER-APPS: none — local Electron main process only; PASMS remains system of record.
+// PEDALION-ATTENTION: none
+// VERIFY: node --check app/electron/main.mjs; npm run dist; SMOKE=1 packaged launch; npm test.
 // Pacific Atlantic School Management System — Electron main process.
 // Security: contextIsolation ON, nodeIntegration OFF, sandbox ON, no remote
 // content, permission requests denied, no secrets exposed, IPC validated.
@@ -99,7 +105,7 @@ async function init() {
    path.join(app.getPath('userData'), 'reviews'),
    path.join(app.getPath('userData'), 'pedalion')
  ];
- for (const d of exportDirs) { await fs.mkdir(d, { recursive: true }); }
+ for (const d of exportDirs) { await fs.promises.mkdir(d, { recursive: true }); }
 
  // Deny all permission requests (no camera/mic/geolocation/notifications).
  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
@@ -144,12 +150,14 @@ async function init() {
  const rendered = await mainWindow.webContents.executeJavaScript(`({
  title: document.querySelector('#appTitle')?.textContent || '',
  counts: document.querySelector('#counts')?.innerText || '',
- appName: window.sms?.appName || '', dashboardImg: (function(){var i=document.querySelector('.dashboard-art'); return i? {present:true, complete:i.complete, naturalWidth:i.naturalWidth, src:i.getAttribute('src')} : {present:false};})()
- })`);
+ appName: window.sms?.appName || '', dashboardImg: (function(){var i=document.querySelector('.dashboard-art'); return i? {present:true, complete:i.complete, naturalWidth:i.naturalWidth, src:i.getAttribute('src')} : {present:false};})(),
+ visual: (function(){var cs=function(el){return el?getComputedStyle(el):null;};var wrap=document.querySelector('.lang-color-btns');var lb=document.querySelector('.lang-btn');var cb=document.querySelector('.color-btn');var ci=document.querySelector('.color-btn-icon');return {bodyBg:cs(document.body)?.backgroundColor,stack:cs(wrap)?.flexDirection,lang:lb?{w:cs(lb).width,h:cs(lb).height,dir:cs(lb).flexDirection}:null,color:cb?{w:cs(cb).width,h:cs(cb).height}:null,icon:ci?{w:cs(ci).width,h:cs(ci).height,radius:cs(ci).borderRadius}:null,rosterSearch:!!document.querySelector('#rosterSearch'),rosterListHidden:document.querySelector('#studentsTableWrap')?.hidden===true,colorblindText:document.body.innerText.includes('color-blind friendly')};})()
+  })`);
+  const rosterSearchOk = await mainWindow.webContents.executeJavaScript(`window.sms.getStudents({query:'a'}).then(function(r){return Array.isArray(r)?r.length:-1;})`);
  const img = await mainWindow.webContents.capturePage();
  const shot = process.env.SMOKE_SHOT || path.join(app.getPath('temp'), 'pasms-smoke.png');
  await fs.promises.writeFile(shot, img.toPNG());
- console.log('SMOKE_RENDERED ' + JSON.stringify({ rendered, snapClasses: snap.length, shot }));
+ console.log('SMOKE_RENDERED ' + JSON.stringify({ rendered, rosterSearchOk, snapClasses: snap.length, shot }));
  } catch (e) { console.log('SMOKE_ERROR ' + String(e?.message || e)); }
  app.quit();
  });
@@ -299,6 +307,25 @@ function registerIpc() {
  counts: { classes: classes.length, students: students.length, teachers: teachers.length, grades: grades.length },
  classes, students, teachers, grades,
  };
+ });
+
+ // Roster search: server-side lookup over students, parents and staff by ID number or name.
+ // Empty query returns no list; PASMS remains system of record; no cross-app writes.
+ ipcMain.handle('sms:getStudents', async (_e, filters = {}) => {
+  if (!can(ACTOR, 'admin')) throw new Error('permission-denied');
+  const q = String(filters?.query ?? filters?.student_id ?? filters?.name ?? '').trim().toLowerCase();
+  if (!q) return [];
+  const [students, parents, staff] = await Promise.all([
+   readJson('students'), readJson('parents'), readJson('staff'),
+  ]);
+  const has = (row, keys) => keys.some((k) => String(row?.[k] ?? '').toLowerCase().includes(q));
+  const staffIds = new Set(staff.filter((r) => has(r, ['staff_id', 'id', 'name', 'email'])).map((r) => String(r.staff_id ?? r.id ?? '')));
+  const parentStudentIds = new Set(parents.filter((r) => has(r, ['parent_id', 'id', 'name', 'student_id'])).map((r) => String(r.student_id ?? '')));
+  return students.filter((s) =>
+   has(s, ['student_id', 'id', 'name', 'teacher_id', 'staff_id', 'grade_level'])
+   || parentStudentIds.has(String(s.student_id ?? s.id ?? ''))
+   || staffIds.has(String(s.teacher_id ?? s.staff_id ?? ''))
+  );
  });
 
  ipcMain.handle('sms:createClass', async (_e, data = {}) => {
@@ -702,7 +729,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    for (const c of collections) { const snap = await db.collection(c).get(); out[c] = snap.docs.map((d) => scrubFinance({ id: d.id, ...(d.data() || {}) })); }
    const scrubbed = scrubFinance(out);
    const filePath = path.join(app.getPath('userData'), 'exports', 'classglasses-workspace.json');
-   await fs.mkdir(path.dirname(filePath), { recursive: true });
+   await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
    await fs.writeFile(filePath, JSON.stringify({ app: 'Pacific Atlantic School Management System', exported_at: new Date().toISOString(), data: scrubbed }, null, 2));
    return { ok: true, filePath, exportedAt: new Date().toISOString() };
  });
@@ -712,7 +739,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
    if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
    // Look for the most recent scan in the scans directory or fallback to stored data
    const scansDir = path.join(app.getPath('userData'), 'scans');
-   try { await fs.access(scansDir); } catch { await fs.mkdir(scansDir, { recursive: true }); }
+   try { await fs.access(scansDir); } catch { await fs.promises.mkdir(scansDir, { recursive: true }); }
    // List scan files and return the latest
    const entries = (await fs.readdir(scansDir)).filter((f) => f.endsWith('.json')).sort();
    if (entries.length === 0) return { ok: false, reason: 'no-scans-found' };
@@ -727,7 +754,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  ipcMain.handle('sms:exportSkorzWorksheet', async () => {
    if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
    const worksheetsDir = path.join(app.getPath('userData'), 'worksheets');
-   try { await fs.access(worksheetsDir); } catch { await fs.mkdir(worksheetsDir, { recursive: true }); }
+   try { await fs.access(worksheetsDir); } catch { await fs.promises.mkdir(worksheetsDir, { recursive: true }); }
    const entries = (await fs.readdir(worksheetsDir)).filter((f) => f.endsWith('.json')).sort();
    if (entries.length === 0) return { ok: false, reason: 'no-worksheets-found' };
    const latest = entries[entries.length - 1];
@@ -741,7 +768,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  ipcMain.handle('sms:exportSkorzReview', async () => {
    if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
    const reviewsDir = path.join(app.getPath('userData'), 'reviews');
-   try { await fs.access(reviewsDir); } catch { await fs.mkdir(reviewsDir, { recursive: true }); }
+   try { await fs.access(reviewsDir); } catch { await fs.promises.mkdir(reviewsDir, { recursive: true }); }
    const entries = (await fs.readdir(reviewsDir)).filter((f) => f.endsWith('.json')).sort();
    if (entries.length === 0) return { ok: false, reason: 'no-reviews-found' };
    const latest = entries[entries.length - 1];
@@ -755,7 +782,7 @@ ipcMain.handle('sms:exportData', async (_e, args = {}) => {
  ipcMain.handle('sms:exportPedalionAssessment', async () => {
    if (!can(ACTOR, 'admin', { type: 'export' }) && !can(ACTOR, 'backup.export', { type: 'backup' })) throw new Error('permission-denied: server-side admin required');
    const pedalionDir = path.join(app.getPath('userData'), 'pedalion');
-   try { await fs.access(pedalionDir); } catch { await fs.mkdir(pedalionDir, { recursive: true }); }
+   try { await fs.access(pedalionDir); } catch { await fs.promises.mkdir(pedalionDir, { recursive: true }); }
    const entries = (await fs.readdir(pedalionDir)).filter((f) => f.endsWith('.json')).sort();
    if (entries.length === 0) return { ok: false, reason: 'no-pedalion-exports-found' };
    const latest = entries[entries.length - 1];
