@@ -1,0 +1,6 @@
+/* Shared Language + Color buttons (Class Glasses reference; PASMS CSP uses stylesheet swatch colors). */
+.lang-color-btns { position: fixed; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; align-items: stretch; }
+.lang-btn, .color-btn {
+  width: 48px; height: 48px; flex-shrink: 0;
+}
+.lang-btn, .color-btn {
