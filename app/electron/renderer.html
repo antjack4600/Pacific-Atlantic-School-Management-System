@@ -30,39 +30,19 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
 
  </header>
 
-<div class="lang-color-btns">
- <div class="color-btn-wrap">
-  <button type="button" class="lang-btn" id="languageToggle" aria-label="Change language" aria-expanded="false" title="Language">
-   <span class="lang-btn-flag" aria-hidden="true">🇺🇸</span>
-   <span class="lang-btn-code">EN</span>
-  </button>
-  <div class="color-popover lang-popover" id="langPopover" hidden>
-   <div class="color-popover-title" id="languagePopoverTitle">Language</div>
-   <div class="lang-list" id="langList"></div>
-  </div>
+<!-- CHANGE-NOTE 2026-12-25
+CHANGED: Replaced Language/Color popover buttons with two direct-action rows (8 color buttons above 9 language buttons, equal 400px horizontal length) and the Light/Dark mode button to the right of both rows; no drop menus. Rows are populated from THEMES/LANGS by renderer.js.
+CURRENT-GOAL: Match the requested fixed control layout in packaged PASMS.
+OTHER-APPS: Shared theme/language keys unchanged (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record; no other app modified.
+PEDALION-ATTENTION: none
+VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry; Desktop launcher. -->
+<div class="lang-color-btns" data-i18n-skip>
+ <div class="controls-rows">
+  <div class="color-btn-row" id="colorButtonRow" role="group" aria-label="Colors"></div>
+  <div class="lang-btn-row" id="langButtonRow" role="group" aria-label="Language"></div>
  </div>
  <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
- <div class="color-btn-wrap">
-  <button type="button" class="color-btn" id="colorToggle" aria-label="Change colors" aria-expanded="false" title="Colors">
-   <span class="color-btn-icon" aria-hidden="true">◐</span>
-  </button>
-  <div class="color-popover" id="colorPopover" hidden>
-   <div class="color-popover-title" id="colorsPopoverTitle">Colors</div>
-   <div class="theme-swatches">
-    <button type="button" class="swatch" data-theme-set="blue" title="Blue" aria-label="Blue theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="purple" title="Purple" aria-label="Purple theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="navy" title="Navy" aria-label="Navy theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="green" title="Green" aria-label="Green theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="orange" title="Orange" aria-label="Orange theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="pink" title="Pink" aria-label="Pink theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="teal" title="Teal" aria-label="Teal theme" aria-pressed="false"></button>
-    <button type="button" class="swatch" data-theme-set="red" title="Red" aria-label="Red theme" aria-pressed="false"></button>
-   </div>
-  </div>
- </div>
 </div>
-
-
 
 <nav class="tabs" aria-label="Sections">
  <button class="tab" data-tab="dashboard" aria-current="page">Dashboard</button>

@@ -29,33 +29,26 @@ img, svg { max-width: 100%; height: auto; }
 .appbar { display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: linear-gradient(180deg, var(--navy), var(--navy-2)); color: #fff; box-shadow: var(--shadow); }
 .appbar h1 { font-size: 1.05rem; margin: 0; letter-spacing: .01em; font-weight: 650; }
 .logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px; flex-shrink: 0; }
-/* Shared Language + Color buttons (Class Glasses reference; PASMS CSP uses stylesheet swatch colors). */
-.lang-color-btns { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 1000; align-items: flex-start; }
-.lang-btn, .color-btn {
- width: 44px; height: 44px; border: 1px solid var(--border); background: color-mix(in srgb, var(--card, var(--surface)) 92%, transparent); backdrop-filter: blur(8px); color: var(--text, var(--ink)); cursor: pointer; padding: 0; border-radius: 12px; box-shadow: 0 6px 20px rgba(16,31,85,0.10); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+/* Direct-action Language + Color rows + Light/Dark mode toggle (no drop menus; CSP-safe stylesheet swatch colors). */
+.lang-color-btns { --controls-width: 400px; position: fixed; top: 12px; right: 12px; display: flex; flex-direction: row; align-items: stretch; gap: 8px; z-index: 1000; }
+.controls-rows { display: flex; flex-direction: column; gap: 8px; }
+.color-btn-row, .lang-btn-row {
+ width: var(--controls-width); height: 44px; display: grid; gap: 4px; padding: 4px;
+ border: 1px solid var(--border); border-radius: 12px;
+ background: color-mix(in srgb, var(--card, var(--surface)) 92%, transparent); backdrop-filter: blur(8px);
+ box-shadow: 0 6px 20px rgba(16,31,85,0.10);
 }
-.lang-btn:hover, .color-btn:hover { transform: translateY(-1px); border-color: var(--brand, var(--navy)); box-shadow: 0 8px 24px rgba(16,31,85,0.14); }
-.lang-btn:active, .color-btn:active { transform: translateY(0); }
-.lang-btn-flag { font-size: 18px; line-height: 1; }
-.lang-btn-code { font-size: 9px; font-weight: 800; letter-spacing: .04em; color: var(--muted); line-height: 1; }
-.color-btn-icon { font-size: 20px; line-height: 1; color: var(--brand, var(--navy)); }
-.color-btn-wrap { position: relative; }
-.color-popover { position: absolute; top: 52px; right: 0; background: color-mix(in srgb, var(--card, var(--surface)) 96%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(16,31,85,0.14); min-width: 220px; }
-.color-popover[hidden] { display: none; }
-.color-popover-title { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
-.color-popover .theme-swatches { flex-wrap: wrap; gap: 4px; }
-.lang-popover { min-width: 180px; }
-.lang-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; }
-.lang-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid transparent; background: transparent; color: var(--text, var(--ink)); border-radius: 10px; cursor: pointer; font-size: 14px; text-align: left; }
-.lang-option:hover { background: var(--brand-soft, var(--surface-2)); border-color: color-mix(in srgb, var(--brand, var(--navy)) 18%, var(--border)); }
-.lang-option.active { background: color-mix(in srgb, var(--brand, var(--navy)) 14%, var(--card, var(--surface))); border-color: color-mix(in srgb, var(--brand, var(--navy)) 35%, var(--border)); font-weight: 700; }
-.lang-option-flag { font-size: 18px; line-height: 1; width: 22px; text-align: center; }
-.lang-option-label { line-height: 1.2; }
-.theme-swatches { display: flex; align-items: center; gap: 2px; }
-.swatch { width: 20px; height: 20px; border: 0; background: transparent; padding: 0; cursor: pointer; position: relative; }
-.swatch::before { content: ""; position: absolute; inset: 3px; border-radius: 999px; background: var(--swatch-color); box-shadow: 0 0 0 1px rgba(0,0,0,0.08); transition: transform .15s ease, box-shadow .15s ease; }
-.swatch:hover::before { transform: scale(1.12); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
-.swatch[aria-pressed="true"]::before { transform: scale(1.15); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
+.color-btn-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.lang-btn-row { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.color-btn-row .swatch, .lang-btn-row .lang-option {
+ width: 100%; height: 100%; min-width: 0; border: 1px solid transparent; background: transparent;
+ color: var(--text, var(--ink)); border-radius: 8px; cursor: pointer; padding: 0;
+ display: flex; align-items: center; justify-content: center; gap: 2px;
+ transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.color-btn-row .swatch { position: relative; }
+.color-btn-row .swatch::before { content: ""; width: 22px; height: 22px; aspect-ratio: 1; border-radius: 999px; background: var(--swatch-color); box-shadow: 0 0 0 1px rgba(0,0,0,0.08); transition: transform .15s ease, box-shadow .15s ease; }
+.color-btn-row .swatch:hover::before, .color-btn-row .swatch[aria-pressed="true"]::before { transform: scale(1.10); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
 .swatch[data-theme-set="blue"] { --swatch-color: #1273BF; }
 .swatch[data-theme-set="purple"] { --swatch-color: #7025CE; }
 .swatch[data-theme-set="navy"] { --swatch-color: #101F55; }
@@ -64,10 +57,14 @@ img, svg { max-width: 100%; height: auto; }
 .swatch[data-theme-set="pink"] { --swatch-color: #E44785; }
 .swatch[data-theme-set="teal"] { --swatch-color: #0C9A8B; }
 .swatch[data-theme-set="red"] { --swatch-color: #D94A4A; }
-.mode-toggle { width: 22px; height: 22px; border: 1px solid var(--border); background: var(--card, var(--surface)); color: var(--text, var(--ink)); border-radius: 999px; cursor: pointer; font-size: 12px; line-height: 1; display: grid; place-items: center; margin-left: 4px; }
+.lang-btn-row .lang-option:hover { background: var(--brand-soft, var(--surface-2)); border-color: color-mix(in srgb, var(--brand, var(--navy)) 18%, var(--border)); }
+.lang-btn-row .lang-option.active { background: color-mix(in srgb, var(--brand, var(--navy)) 14%, var(--card, var(--surface))); border-color: color-mix(in srgb, var(--brand, var(--navy)) 35%, var(--border)); font-weight: 700; }
+.lang-option-flag { font-size: 14px; line-height: 1; }
+.lang-option-label { font-size: 9px; font-weight: 800; letter-spacing: .03em; line-height: 1; }
+.mode-toggle { width: 44px; min-height: 44px; align-self: stretch; border: 1px solid var(--border); background: color-mix(in srgb, var(--card, var(--surface)) 92%, transparent); backdrop-filter: blur(8px); color: var(--text, var(--ink)); border-radius: 12px; cursor: pointer; font-size: 20px; line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(16,31,85,0.10); transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
 .mode-toggle:hover { border-color: var(--brand, var(--navy)); color: var(--brand, var(--navy)); }
 .mode-toggle[aria-pressed="true"] { background: var(--brand, var(--navy)); color: white; border-color: var(--brand, var(--navy)); }
-@media (max-width: 700px) { .lang-color-btns { top: 8px; right: 8px; gap: 6px; } .lang-btn, .color-btn { width: 40px; height: 40px; } .color-popover { right: 0; min-width: 200px; } .swatch { width: 18px; height: 18px; } }
+@media (max-width: 700px) { .lang-color-btns { --controls-width: 300px; top: 8px; right: 8px; gap: 6px; } .controls-rows { gap: 6px; } .color-btn-row, .lang-btn-row { height: 40px; padding: 3px; } .mode-toggle { width: 40px; } .lang-option-flag { font-size: 12px; } .lang-option-label { font-size: 8px; } }
 .appbar::after { content: ""; }
 
 /* Tabs */
@@ -223,7 +220,7 @@ details.chart-card summary { cursor:pointer; font-weight:700; min-height:44px; }
 @media (forced-colors: active) { .card,.chart-card,.side-rank-card,.rank-box,.student-hero,.pill,.analytics-empty { border:1px solid CanvasText; } .rank-box.selected,.pill.good,.pill.bad,.pill.celebrate { border:2px solid Highlight; } }
 
 /* CHANGE-NOTE 2026-12-25
-CHANGED: Removed duplicate inline-styled appbar control block; stacked fixed Language, Light/Dark Mode (directly under Language), and Color buttons vertically as equal-width 116x44 horizontal buttons; circular color icons/swatches; default blue-tinted background instead of white; roster search bar styling.
+CHANGED: Replaced popover controls with two direct-action equal-width rows (colors above languages) plus Light/Dark mode button to the right; default blue-tinted background instead of white; roster search bar styling.
 CURRENT-GOAL: Desktop visual fixes + search-only roster in packaged PASMS app.
 OTHER-APPS: Shared Language/Color button conventions retained (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record.
 PEDALION-ATTENTION: none
@@ -231,16 +228,6 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged launch; Des
 
 :root { --bg: #dbeafe; }
 [data-theme="blue"] { --bg: #dbeafe; --surface-2: #e8f1ff; }
-.lang-color-btns { flex-direction: column; align-items: flex-start; }
-.lang-btn, .color-btn, #modeToggle {
- width: 116px; height: 44px; flex-direction: row; align-items: center; justify-content: center;
- gap: 8px; white-space: nowrap; border-radius: 12px;
-}
-.lang-btn .lang-btn-flag { font-size: 18px; line-height: 1; flex: 0 0 auto; }
-.lang-btn .lang-btn-code { font-size: 11px; font-weight: 800; letter-spacing: .04em; line-height: 1; flex: 0 0 auto; }
-#modeToggle { font-size: 20px; line-height: 1; margin-left: 0; }
-.color-btn-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; aspect-ratio: 1; border: 1.5px solid currentColor; }
-.swatch::before { aspect-ratio: 1; }
 .roster-search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 12px 0 18px; }
 .roster-search input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border-strong, #b7c3d6); border-radius: 10px; background: var(--surface, #fff); color: var(--ink, #0e1b2c); font: inherit; }
 
