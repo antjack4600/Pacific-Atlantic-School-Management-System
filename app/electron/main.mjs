@@ -1,5 +1,5 @@
 // CHANGE-NOTE 2026-12-25
-// CHANGED: Replaced six callback-style `await fs.mkdir(...)` calls with `await fs.promises.mkdir(...)` so startup and headless export handlers do not throw ERR_INVALID_ARG_TYPE; added `sms:getStudents` server-side roster search over students, parents and staff; SMOKE checks blue default palette, compact fixed controls, and scroll/overlap geometry.
+// CHANGED: Replaced six callback-style `await fs.mkdir(...)` calls with `await fs.promises.mkdir(...)` so startup and headless export handlers do not throw ERR_INVALID_ARG_TYPE; added `sms:getStudents` server-side roster search over students, parents and staff; SMOKE checks blue default palette, compact fixed controls, and scroll/overlap geometry; added local userData UI preference get/set (theme/language/mode) for persistence across restarts/logouts on this machine.
 // CURRENT-GOAL: Fix packaged desktop app startup failure and wire roster search in main.mjs.
 // OTHER-APPS: none — local Electron main process only; PASMS remains system of record.
 // PEDALION-ATTENTION: none
@@ -207,6 +207,19 @@ function trustedClientOrNull() {
  return createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
 }
 
+function uiPrefsPath() { return path.join(app.getPath('userData'), 'ui-preferences.json'); }
+function readUiPrefs() {
+ try { const raw = fs.readFileSync(uiPrefsPath(), 'utf8'); const d = JSON.parse(raw); return (d && typeof d === 'object') ? d : {}; } catch { return {}; }
+}
+function writeUiPrefs(patch = {}) {
+ const cur = readUiPrefs();
+ const next = { ...cur };
+ for (const [k, v] of Object.entries(patch || {})) { if (typeof v === 'string' && v) next[k] = v; }
+ fs.mkdirSync(path.dirname(uiPrefsPath()), { recursive: true });
+ fs.writeFileSync(uiPrefsPath(), JSON.stringify(next, null, 2), 'utf8');
+ return next;
+}
+
 function registerTrustedIpc() {
  ipcMain.handle('sms:trustedConfigGet', () => { if (!can(ACTOR, 'admin')) throw new Error('permission-denied'); return { ...trustedConfig(), signedIn: Boolean(trustedSession.idToken) }; });
  ipcMain.handle('sms:trustedConfigSet', (_e, data = {}) => {
@@ -237,6 +250,8 @@ function registerTrustedIpc() {
   const client = createTrustedClient({ baseUrl: cfg.serverUrl, getIdToken: () => trustedSession.idToken });
   return client.parentPortal();
  });
+ ipcMain.handle('sms:getUiPrefs', () => readUiPrefs());
+ ipcMain.handle('sms:setUiPrefs', (_e, patch = {}) => writeUiPrefs(patch));
 }
 
 // ---- school enrollment from the app (no password field in the renderer) ----

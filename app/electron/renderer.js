@@ -5,8 +5,8 @@
 'use strict';
 
 /* CHANGE-NOTE 2026-12-26
- * CHANGED: Unified top-right dock with equal uniform color/language tiles and labelled Light/Dark button; added top-right Log out button wired to sms:trustedSignOut with transient status feedback and sign-in state refresh.
- * CURRENT-GOAL: Professional, neat, aligned fixed controls + working logout in packaged PASMS.
+ * CHANGED: Unified top-right dock with equal uniform color/language tiles and labelled Light/Dark button; added top-right Log out button wired to sms:trustedSignOut with transient status feedback and sign-in state refresh; hover pop + waving-flag animation; dock stays dark; UI prefs also persisted to userData file (local machine).
+ * CURRENT-GOAL: Professional, neat, aligned fixed controls + working logout + persistent theme/language in packaged PASMS.
  * OTHER-APPS: Shared pasms-theme/pasms-mode/pasms-lang keys unchanged; PASMS remains system of record; no other app modified.
  * PEDALION-ATTENTION: none
  * VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry + scroll/overlap + logout check; Desktop launcher.
@@ -61,7 +61,25 @@ let currentLang = 'en';
 function readPref(key, fallback, allowed = null) {
  try { const value = localStorage.getItem(key); return value && (!allowed || allowed.includes(value)) ? value : fallback; } catch { return fallback; }
 }
-function writePref(key, value) { try { localStorage.setItem(key, value); } catch { /* preference remains in-memory */ } }
+function writePref(key, value) {
+ try { localStorage.setItem(key, value); } catch { /* preference remains in-memory */ }
+ try {
+  const patch = {};
+  if (key === THEME_KEY) patch.theme = value;
+  if (key === MODE_KEY) patch.mode = value;
+  if (key === 'pasms-lang') patch.lang = value;
+  if (Object.keys(patch).length) window.sms?.setUiPrefs?.(patch)?.catch?.(() => {});
+ } catch { /* local persistence remains in localStorage */ }
+}
+async function loadStoredUiPrefs() {
+ try {
+  const prefs = await window.sms?.getUiPrefs?.();
+  if (!prefs || typeof prefs !== 'object') return;
+  if (typeof prefs.theme === 'string') { try { localStorage.setItem(THEME_KEY, prefs.theme); } catch {} }
+  if (typeof prefs.mode === 'string') { try { localStorage.setItem(MODE_KEY, prefs.mode); } catch {} }
+  if (typeof prefs.lang === 'string') { try { localStorage.setItem('pasms-lang', prefs.lang); } catch {} }
+ } catch { /* keep localStorage values */ }
+}
 function langDef(langId = currentLang) { return LANGS.find((l) => l.id === langId) || LANGS[0]; }
 function tr(key, fallback = key) { return t(key) || fallback; }
 
@@ -125,6 +143,7 @@ document.addEventListener('click', (ev) => {
  const swatch = target.closest('[data-theme-set].swatch');
  if (swatch) { applyColorTheme(swatch.dataset.themeSet, currentMode); return; }
 });
+await loadStoredUiPrefs();
 applySavedColor(); currentLang = restoreLang(); renderColorRow(); renderLanguageFace(); renderColorFace();
 
 function escapeHtml(v) {

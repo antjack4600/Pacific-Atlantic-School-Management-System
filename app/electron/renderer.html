@@ -31,8 +31,8 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
  </header>
 
 <!-- CHANGE-NOTE 2026-12-26
-CHANGED: Unified fixed top-right control dock with one shared background: 8 equal uniform color tiles stacked above 9 equal uniform language tiles (same 320px row length, same 32x32 tile size), plus a right-hand action column with clearly labelled Light/Dark mode button and Log out button wired to sms:trustedSignOut. No drop menus. Rows populated from THEMES/LANGS by renderer.js.
-CURRENT-GOAL: Professional, neat, aligned, non-overlapping fixed controls + top-right logout in packaged PASMS.
+CHANGED: Unified fixed top-right control dock with one shared background: 8 equal uniform color tiles stacked above 9 equal uniform language tiles (same row length, same tile size/proportion), plus a right-hand action column with clearly labelled Light/Dark mode button and Log out button wired to sms:trustedSignOut. Hover makes flags wave/bigger and color circles pop. Dock background stays dark. No drop menus. Rows populated from THEMES/LANGS by renderer.js.
+CURRENT-GOAL: Professional, neat, aligned, non-overlapping fixed controls + top-right logout + persistent theme/language in packaged PASMS.
 OTHER-APPS: Shared theme/language keys unchanged (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record; no other app modified.
 PEDALION-ATTENTION: none
 VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry + scroll/overlap + logout check; Desktop launcher. -->

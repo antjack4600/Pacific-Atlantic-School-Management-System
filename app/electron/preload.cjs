@@ -71,6 +71,9 @@ contextBridge.exposeInMainWorld('sms', {
  trustedSignIn: () => ipcRenderer.invoke('sms:trustedSignIn'),
  trustedSignOut: () => ipcRenderer.invoke('sms:trustedSignOut'),
  trustedParentPortal: () => ipcRenderer.invoke('sms:trustedParentPortal'),
+ // local UI preferences (theme/language/mode) persisted in userData so choices survive restarts/logouts on this machine.
+ getUiPrefs: () => ipcRenderer.invoke('sms:getUiPrefs'),
+ setUiPrefs: (patch) => ipcRenderer.invoke('sms:setUiPrefs', patch || {}),
  // school enrollment: spreadsheets are parsed in the main process; the renderer
  // never holds a password (the school sets it from the emailed link).
  parseEnrollmentFiles: (files) => ipcRenderer.invoke('sms:parseEnrollmentFiles', files || []),

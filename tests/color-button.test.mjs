@@ -26,7 +26,7 @@ test('unified fixed top-right dock: aligned equal color/language rows, labelled 
     ':root {', '--controls-width: 288px', '--dock-cell: 28px', '--dock-action-width: 118px',
     '.lang-color-btns {', 'position: fixed', 'top: 4px', 'right: 10px', 'z-index: 1000',
     '.controls-dock {', 'display: flex', 'align-items: stretch', 'padding: 6px 8px', 'border-radius: 12px',
-    'background: color-mix(in srgb, var(--card, var(--surface)) 96%, transparent)', 'backdrop-filter: blur(10px)',
+    'background: rgba(20, 30, 48, 0.96)', 'backdrop-filter: blur(10px)', 'color-scheme: dark',
     '@media (max-width: 700px)', 'top: 4px', 'right: 6px',
   ]) assert.ok(css.includes(snippet), `unified dock CSS ${snippet}`);
   assert.ok(controls.includes('class="controls-dock"'), 'single shared background container');
@@ -50,7 +50,7 @@ test('unified fixed top-right dock: aligned equal color/language rows, labelled 
     '.color-btn-row .swatch, .lang-btn-row .lang-option {',
     'width: var(--dock-cell); min-width: var(--dock-cell); height: var(--dock-cell); min-height: var(--dock-cell); flex: 0 0 var(--dock-cell); padding: 0;',
     'border-radius: 7px;',
-    '.dock-actions {', 'width: var(--dock-action-width)', 'padding-left: 10px', 'border-left: 1px solid var(--border)',
+    '.dock-actions {', 'width: var(--dock-action-width)', 'padding-left: 10px', 'border-left: 1px solid #42556f',
     'width: 100%; min-width: 0; height: var(--dock-cell); min-height: var(--dock-cell);', 'font: 700 12px/1 var(--font)',
   ]) assert.ok(css.includes(snippet), `aligned tile/action CSS ${snippet}`);
   assert.ok(!/\.(color-btn-row|lang-btn-row)\s*\{[^}]*(background|border|box-shadow)/.test(css), 'rows share one dock background, no separate row boxes');
@@ -71,10 +71,13 @@ test('unified fixed top-right dock: aligned equal color/language rows, labelled 
   assert.ok(i18n.includes("STORE_KEY = 'pasms-lang'") && i18n.includes("document.documentElement.lang"));
   assert.ok(!js.includes('location.reload') && !i18n.includes('location.reload'), 'no full page reload');
 
-  // CSP-safe stylesheet swatch colors, circular icons, mode toggle states and visible label
+  // CSP-safe stylesheet swatch colors, circular icons, hover pop, waving flags, dark dock
   for (const snippet of [
     '.color-btn-row .swatch::before {', 'width: 16px', 'height: 16px', 'aspect-ratio: 1', 'border-radius: 999px', 'background: var(--swatch-color)',
-    '.color-btn-row .swatch:hover::before', '.color-btn-row .swatch[aria-pressed="true"]::before',
+    '.color-btn-row .swatch:hover::before', '.color-btn-row .swatch[aria-pressed="true"]::before', 'transform: scale(1.35)',
+    '.color-btn-row .swatch:hover, .lang-btn-row .lang-option:hover { transform: translateY(-1px) scale(1.12);',
+    '.lang-btn-row .lang-option:hover .lang-option-flag, .lang-btn-row .lang-option:focus-visible .lang-option-flag { animation: flag-wave .55s ease-in-out infinite;',
+    '@keyframes flag-wave {',
     '.swatch[data-theme-set="blue"] { --swatch-color: #1273BF; }',
     '.mode-toggle:hover', '.mode-toggle[aria-pressed="true"]', '.logout-btn:hover',
     '.dock-status:empty { display: none; }',
