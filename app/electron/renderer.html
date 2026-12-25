@@ -30,18 +30,24 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged; Desktop la
 
  </header>
 
-<!-- CHANGE-NOTE 2026-12-25
-CHANGED: Replaced Language/Color popover buttons with two direct-action rows (8 color buttons above 9 language buttons, equal 400px horizontal length) and the Light/Dark mode button to the right of both rows; no drop menus. Rows are populated from THEMES/LANGS by renderer.js.
-CURRENT-GOAL: Match the requested fixed control layout in packaged PASMS.
+<!-- CHANGE-NOTE 2026-12-26
+CHANGED: Unified fixed top-right control dock with one shared background: 8 equal uniform color tiles stacked above 9 equal uniform language tiles (same 320px row length, same 32x32 tile size), plus a right-hand action column with clearly labelled Light/Dark mode button and Log out button wired to sms:trustedSignOut. No drop menus. Rows populated from THEMES/LANGS by renderer.js.
+CURRENT-GOAL: Professional, neat, aligned, non-overlapping fixed controls + top-right logout in packaged PASMS.
 OTHER-APPS: Shared theme/language keys unchanged (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record; no other app modified.
 PEDALION-ATTENTION: none
-VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry; Desktop launcher. -->
+VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry + scroll/overlap + logout check; Desktop launcher. -->
 <div class="lang-color-btns" data-i18n-skip>
- <div class="controls-rows">
-  <div class="color-btn-row" id="colorButtonRow" role="group" aria-label="Colors"></div>
-  <div class="lang-btn-row" id="langButtonRow" role="group" aria-label="Language"></div>
+ <div class="controls-dock">
+  <div class="controls-rows">
+   <div class="color-btn-row" id="colorButtonRow" role="group" aria-label="Colors"></div>
+   <div class="lang-btn-row" id="langButtonRow" role="group" aria-label="Language"></div>
+  </div>
+  <div class="dock-actions">
+   <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false"><span class="mode-icon" aria-hidden="true">☾</span><span class="action-label">Dark</span></button>
+   <button type="button" class="logout-btn" id="logoutBtn" title="Log out of your account" aria-label="Log out of your account"><span class="logout-icon" aria-hidden="true">↪</span><span class="action-label">Log out</span></button>
+  </div>
  </div>
- <button type="button" class="mode-toggle" id="modeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
+ <div id="dockStatus" class="dock-status" role="status" aria-live="polite"></div>
 </div>
 
 <nav class="tabs" aria-label="Sections">

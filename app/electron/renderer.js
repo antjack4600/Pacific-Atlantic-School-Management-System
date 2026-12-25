@@ -4,12 +4,12 @@
 /* Vanilla, no frameworks. Escape everything inserted. */
 'use strict';
 
-/* CHANGE-NOTE 2026-12-25
- * CHANGED: Replaced Language/Color popovers with two equal-width direct-action rows (8 color buttons above 9 language buttons) plus Light/Dark mode button on the right; no drop menus.
- * CURRENT-GOAL: Match requested fixed control layout in packaged PASMS.
+/* CHANGE-NOTE 2026-12-26
+ * CHANGED: Unified top-right dock with equal uniform color/language tiles and labelled Light/Dark button; added top-right Log out button wired to sms:trustedSignOut with transient status feedback and sign-in state refresh.
+ * CURRENT-GOAL: Professional, neat, aligned fixed controls + working logout in packaged PASMS.
  * OTHER-APPS: Shared pasms-theme/pasms-mode/pasms-lang keys unchanged; PASMS remains system of record; no other app modified.
  * PEDALION-ATTENTION: none
- * VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry; Desktop launcher.
+ * VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry + scroll/overlap + logout check; Desktop launcher.
  */
 
 /* CHANGE-NOTE 2026-12-11
@@ -91,7 +91,10 @@ function renderColorFace() {
  themeButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.themeSet === currentTheme)));
  if (modeToggle) {
   const dark = currentMode === 'dark';
-  modeToggle.textContent = dark ? '☀' : '☾';
+  const icon = modeToggle.querySelector('.mode-icon');
+  const label = modeToggle.querySelector('.action-label');
+  if (icon) icon.textContent = dark ? '☀' : '☾';
+  if (label) label.textContent = dark ? 'Light' : 'Dark';
   modeToggle.title = tr(dark ? 'switchToLightMode' : 'switchToDarkMode', dark ? 'Switch to light mode' : 'Switch to dark mode');
   modeToggle.setAttribute('aria-label', modeToggle.title);
   modeToggle.setAttribute('aria-pressed', String(dark));
@@ -858,10 +861,32 @@ document.querySelector('#trustedSignIn')?.addEventListener('click', async () => 
  await refreshTrusted();
 });
 
-document.querySelector('#trustedSignOut')?.addEventListener('click', async () => {
- try { await window.sms.trustedSignOut(); } catch (err) { setTrustedStatus('Error: ' + (err?.message || err)); }
- await refreshTrusted();
-});
+const dockStatusEl = () => document.querySelector('#dockStatus');
+let dockStatusTimer = null;
+function showDockStatus(message) {
+ const el = dockStatusEl();
+ if (!el) return;
+ el.textContent = message;
+ clearTimeout(dockStatusTimer);
+ dockStatusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+async function signOutAccount() {
+ try {
+  await window.sms?.trustedSignOut?.();
+  await refreshTrusted();
+  setTrustedStatus('Signed out. You can sign in again from Settings.');
+  showDockStatus('Signed out');
+  return true;
+ } catch (err) {
+  setTrustedStatus('Error: ' + (err?.message || err));
+  showDockStatus('Sign out failed');
+  return false;
+ }
+}
+
+document.querySelector('#trustedSignOut')?.addEventListener('click', signOutAccount);
+document.querySelector('#logoutBtn')?.addEventListener('click', signOutAccount);
 
 document.querySelector('#onlinePortalBtn')?.addEventListener('click', async () => {
  try { renderPortal(await window.sms.trustedParentPortal()); }

@@ -1,6 +1,13 @@
 /* Pacific Atlantic School Management System — attractive, accessible, WCAG 2.2 AA.
  Logo brand: navy #102D55 / deep #071C3B, blue accent, gold rising arc.
 
+ CHANGE-NOTE 2026-12-26
+ CHANGED: Default light theme is now blue (page #cfe4fb, cards/panels #eaf3ff, headers #dbeaff) instead of white; other themes keep their own tinted surfaces. Unified fixed top-right control dock: one shared background, equal 320px rows of identical 32x32 color/language tiles, wide labelled Light/Dark + Log out buttons on the right; sticky appbar reserves its space and sticky tabs start below it so scrolling never moves or overlaps the controls.
+ CURRENT-GOAL: Blue default palette and compact, non-overlapping fixed top-right controls in packaged PASMS.
+ OTHER-APPS: pasms-theme/pasms-mode/pasms-lang unchanged; PASMS remains system of record; no other app modified.
+ PEDALION-ATTENTION: none
+ VERIFY: node --test tests/*.test.mjs; npm run dist; packaged SMOKE=1 geometry + scroll overlap check; Desktop launcher.
+
  CHANGE-NOTE 2026-12-07
  CHANGED: canonical logo; attendance contrast; 8-color 4x2 theme swatches; Settings layout; responsive appbar. Existing light/dark + palette CSS tokens retained. No grading change.
  CURRENT-GOAL: make Analytics match Class Glasses visuals + add PASMS/Pedalion/Skorz stats; share theme conventions where approved.
@@ -9,8 +16,9 @@
  VERIFY: node --test tests/*.test.mjs; packaged smoke; computed styles; responsive + forced-colors checks. */
 :root {
  color-scheme: light;
+ --controls-width: 288px;
  --navy: #102D55; --navy-2: #071C3B; --blue: #1D5FBF; --gold: #C9A227;
- --bg: #F5F7FB; --surface: #FFFFFF; --surface-2: #EEF2F8;
+ --bg: #cfe4fb; --surface: #eaf3ff; --surface-2: #dbeaff;
  --ink: #0E1B2C; --muted: #51607A; --border: #D7DEE9; --border-strong: #B7C3D6;
  --ok: #137A46; --fail: #B42318; --accent: var(--blue); --focus: var(--blue);
  --radius: 12px; --shadow: 0 1px 2px rgba(16,45,85,.06), 0 8px 24px rgba(16,45,85,.08);
@@ -25,30 +33,27 @@ img, svg { max-width: 100%; height: auto; }
 .skip { position: absolute; left: -9999px; top: 8px; background: var(--navy); color: #fff; padding: 12px 14px; min-height: 44px; border-radius: 8px; z-index: 100; }
 .skip:focus { left: 12px; }
 
-/* App bar */
-.appbar { display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: linear-gradient(180deg, var(--navy), var(--navy-2)); color: #fff; box-shadow: var(--shadow); }
+/* App bar — sticky so the fixed top-right control dock never overlaps header text while scrolling. */
+.appbar { display: flex; align-items: center; gap: 14px; min-height: 78px; padding: 10px 20px; padding-right: calc(var(--controls-width) + 168px); background: linear-gradient(180deg, var(--navy), var(--navy-2)); color: #fff; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
 .appbar h1 { font-size: 1.05rem; margin: 0; letter-spacing: .01em; font-weight: 650; }
 .logo { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px; flex-shrink: 0; }
-/* Direct-action Language + Color rows + Light/Dark mode toggle (no drop menus; CSP-safe stylesheet swatch colors). */
-.lang-color-btns { --controls-width: 400px; position: fixed; top: 12px; right: 12px; display: flex; flex-direction: row; align-items: stretch; gap: 8px; z-index: 1000; }
-.controls-rows { display: flex; flex-direction: column; gap: 8px; }
-.color-btn-row, .lang-btn-row {
- width: var(--controls-width); height: 44px; display: grid; gap: 4px; padding: 4px;
- border: 1px solid var(--border); border-radius: 12px;
- background: color-mix(in srgb, var(--card, var(--surface)) 92%, transparent); backdrop-filter: blur(8px);
- box-shadow: 0 6px 20px rgba(16,31,85,0.10);
-}
-.color-btn-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-.lang-btn-row { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+
+/* Unified top-right control dock: one shared background, aligned equal rows, equal uniform tiles, action column. */
+.lang-color-btns { --controls-width: 288px; --dock-cell: 28px; --dock-action-width: 118px; position: fixed; top: 4px; right: 10px; z-index: 1000; }
+.controls-dock { display: flex; align-items: stretch; gap: 10px; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--border) 80%, #fff); border-radius: 12px; background: color-mix(in srgb, var(--card, var(--surface)) 96%, transparent); backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(16,31,85,0.12); }
+.controls-rows { display: flex; flex-direction: column; gap: 4px; width: var(--controls-width); }
+.color-btn-row, .lang-btn-row { width: 100%; height: var(--dock-cell); display: flex; align-items: center; gap: 0; margin: 0; padding: 0; }
+.color-btn-row { justify-content: space-between; }
+.lang-btn-row { justify-content: space-between; }
 .color-btn-row .swatch, .lang-btn-row .lang-option {
- width: 100%; height: 100%; min-width: 0; border: 1px solid transparent; background: transparent;
- color: var(--text, var(--ink)); border-radius: 8px; cursor: pointer; padding: 0;
- display: flex; align-items: center; justify-content: center; gap: 2px;
- transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+ width: var(--dock-cell); min-width: var(--dock-cell); height: var(--dock-cell); min-height: var(--dock-cell); flex: 0 0 var(--dock-cell); padding: 0; margin: 0;
+ border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surface) 92%, var(--bg)); color: var(--text, var(--ink));
+ cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1;
+ transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease;
 }
-.color-btn-row .swatch { position: relative; }
-.color-btn-row .swatch::before { content: ""; width: 22px; height: 22px; aspect-ratio: 1; border-radius: 999px; background: var(--swatch-color); box-shadow: 0 0 0 1px rgba(0,0,0,0.08); transition: transform .15s ease, box-shadow .15s ease; }
-.color-btn-row .swatch:hover::before, .color-btn-row .swatch[aria-pressed="true"]::before { transform: scale(1.10); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
+.color-btn-row .swatch::before { content: ""; width: 16px; height: 16px; aspect-ratio: 1; border-radius: 999px; background: var(--swatch-color); box-shadow: 0 0 0 1px rgba(0,0,0,0.10); transition: transform .15s ease, box-shadow .15s ease; }
+.color-btn-row .swatch:hover::before, .color-btn-row .swatch[aria-pressed="true"]::before { transform: scale(1.08); box-shadow: 0 0 0 2px var(--brand, var(--navy)); }
+.color-btn-row .swatch[aria-pressed="true"], .lang-btn-row .lang-option.active { border-color: var(--brand, var(--navy)); background: var(--brand-soft, var(--surface-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand, var(--navy)) 18%, transparent); }
 .swatch[data-theme-set="blue"] { --swatch-color: #1273BF; }
 .swatch[data-theme-set="purple"] { --swatch-color: #7025CE; }
 .swatch[data-theme-set="navy"] { --swatch-color: #101F55; }
@@ -57,18 +62,38 @@ img, svg { max-width: 100%; height: auto; }
 .swatch[data-theme-set="pink"] { --swatch-color: #E44785; }
 .swatch[data-theme-set="teal"] { --swatch-color: #0C9A8B; }
 .swatch[data-theme-set="red"] { --swatch-color: #D94A4A; }
-.lang-btn-row .lang-option:hover { background: var(--brand-soft, var(--surface-2)); border-color: color-mix(in srgb, var(--brand, var(--navy)) 18%, var(--border)); }
-.lang-btn-row .lang-option.active { background: color-mix(in srgb, var(--brand, var(--navy)) 14%, var(--card, var(--surface))); border-color: color-mix(in srgb, var(--brand, var(--navy)) 35%, var(--border)); font-weight: 700; }
-.lang-option-flag { font-size: 14px; line-height: 1; }
-.lang-option-label { font-size: 9px; font-weight: 800; letter-spacing: .03em; line-height: 1; }
-.mode-toggle { width: 44px; min-height: 44px; align-self: stretch; border: 1px solid var(--border); background: color-mix(in srgb, var(--card, var(--surface)) 92%, transparent); backdrop-filter: blur(8px); color: var(--text, var(--ink)); border-radius: 12px; cursor: pointer; font-size: 20px; line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(16,31,85,0.10); transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+.lang-btn-row .lang-option:hover { background: var(--brand-soft, var(--surface-2)); border-color: color-mix(in srgb, var(--brand, var(--navy)) 35%, var(--border)); }
+.lang-btn-row .lang-option.active { font-weight: 700; }
+.lang-option-flag { font-size: 11px; line-height: 1; display: block; }
+.lang-option-label { font-size: 6px; font-weight: 800; letter-spacing: .02em; line-height: 1; text-transform: uppercase; display: block; }
+.dock-actions { display: flex; flex-direction: column; gap: 4px; width: var(--dock-action-width); min-width: var(--dock-action-width); padding-left: 10px; border-left: 1px solid var(--border); }
+.mode-toggle, .logout-btn {
+ width: 100%; min-width: 0; height: var(--dock-cell); min-height: var(--dock-cell); padding: 0 10px; margin: 0;
+ border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--text, var(--ink));
+ cursor: pointer; font: 700 12px/1 var(--font); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+ box-shadow: 0 1px 4px rgba(16,31,85,0.08); transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease;
+}
 .mode-toggle:hover { border-color: var(--brand, var(--navy)); color: var(--brand, var(--navy)); }
-.mode-toggle[aria-pressed="true"] { background: var(--brand, var(--navy)); color: white; border-color: var(--brand, var(--navy)); }
-@media (max-width: 700px) { .lang-color-btns { --controls-width: 300px; top: 8px; right: 8px; gap: 6px; } .controls-rows { gap: 6px; } .color-btn-row, .lang-btn-row { height: 40px; padding: 3px; } .mode-toggle { width: 40px; } .lang-option-flag { font-size: 12px; } .lang-option-label { font-size: 8px; } }
+.mode-toggle[aria-pressed="true"] { background: var(--brand, var(--navy)); color: #fff; border-color: var(--brand, var(--navy)); }
+.logout-btn:hover { border-color: var(--fail, #B42318); color: var(--fail, #B42318); background: color-mix(in srgb, var(--fail, #B42318) 8%, var(--surface)); }
+.dock-status { position: absolute; top: calc(100% + 8px); right: 0; padding: 6px 12px; border-radius: 8px; background: var(--brand, var(--navy)); color: #fff; font-size: 12px; font-weight: 650; box-shadow: 0 6px 18px rgba(16,31,85,0.18); pointer-events: none; }
+.dock-status:empty { display: none; }
+@media (max-width: 700px) {
+ :root { --controls-width: 234px; }
+ .lang-color-btns { --controls-width: 234px; --dock-cell: 24px; --dock-action-width: 84px; top: 4px; right: 6px; }
+ .controls-dock { gap: 8px; padding: 5px 6px; }
+ .appbar { padding-right: calc(var(--controls-width) + 120px); }
+ .controls-rows { gap: 3px; }
+ .color-btn-row .swatch::before { width: 14px; height: 14px; }
+ .lang-option-flag { font-size: 10px; }
+ .lang-option-label { display: none; }
+ .mode-toggle, .logout-btn { font-size: 10px; gap: 4px; padding: 0 6px; }
+ .dock-actions { padding-left: 8px; }
+}
 .appbar::after { content: ""; }
 
 /* Tabs */
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 78px; z-index: 15; }
 .tab { background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 999px; padding: 9px 16px; cursor: pointer; font: inherit; font-weight: 550; min-height: 44px; transition: background .15s, color .15s, border-color .15s; }
 .tab:hover { color: var(--navy); background: var(--surface-2); }
 .tab[aria-current="page"] { color: var(--navy); background: var(--surface-2); border-color: var(--gold); }
@@ -131,14 +156,14 @@ button:active { transform: translateY(1px); }
 @media (prefers-contrast: more) { :root { --muted: #2a3a52; --border: #6b7c95; --border-strong: #3a4a63; } .table tbody tr:hover { background: var(--surface); } }
 /* Class Glasses color themes; PASMS CSS token mapping. Default theme blue; default mode light. */
 :root { --card: var(--surface); --text: var(--ink); --brand: var(--navy); }
-[data-theme="blue"] { --navy:#1273BF; --navy-2:#101F55; --blue:#1273BF; --accent:#1273BF; --focus:#1273BF; --gold:#FF851B; --bg:#f5f9ff; --surface-2:#edf6ff; --brand:#1273BF; --brand-dark:#101F55; --brand-soft:#edf6ff; --purple:#1273BF; }
-[data-theme="purple"] { --navy:#7025CE; --navy-2:#35105f; --blue:#7025CE; --accent:#7025CE; --focus:#7025CE; --gold:#7025CE; --bg:#faf7ff; --surface-2:#f5f0ff; --brand:#7025CE; --brand-dark:#35105f; --brand-soft:#f5f0ff; --purple:#7025CE; }
-[data-theme="navy"] { --navy:#2f5ea8; --navy-2:#101F55; --blue:#2f5ea8; --accent:#2f5ea8; --focus:#2f5ea8; --gold:#2f5ea8; --bg:#f5f7fb; --surface-2:#eef3fb; --brand:#2f5ea8; --brand-dark:#101F55; --brand-soft:#eef3fb; --purple:#2f5ea8; }
-[data-theme="green"] { --navy:#278149; --navy-2:#145a32; --blue:#278149; --accent:#278149; --focus:#278149; --gold:#278149; --bg:#f6fbf7; --surface-2:#eff9f2; --brand:#278149; --brand-dark:#145a32; --brand-soft:#eff9f2; --purple:#278149; }
-[data-theme="orange"] { --navy:#AF5D0E; --navy-2:#8a4300; --blue:#AF5D0E; --accent:#AF5D0E; --focus:#AF5D0E; --gold:#AF5D0E; --bg:#fffaf5; --surface-2:#fff7ef; --brand:#AF5D0E; --brand-dark:#8a4300; --brand-soft:#fff7ef; --purple:#AF5D0E; }
-[data-theme="pink"] { --navy:#BD4175; --navy-2:#7a1f49; --blue:#BD4175; --accent:#BD4175; --focus:#BD4175; --gold:#BD4175; --bg:#fff7fa; --surface-2:#fff1f7; --brand:#BD4175; --brand-dark:#7a1f49; --brand-soft:#fff1f7; --purple:#BD4175; }
-[data-theme="teal"] { --navy:#0A8074; --navy-2:#0a5f58; --blue:#0A8074; --accent:#0A8074; --focus:#0A8074; --gold:#0A8074; --bg:#f5fbfa; --surface-2:#effaf8; --brand:#0A8074; --brand-dark:#0a5f58; --brand-soft:#effaf8; --purple:#0A8074; }
-[data-theme="red"] { --navy:#C44343; --navy-2:#7d1f1f; --blue:#C44343; --accent:#C44343; --focus:#C44343; --gold:#C44343; --bg:#fff8f8; --surface-2:#fff2f2; --brand:#C44343; --brand-dark:#7d1f1f; --brand-soft:#fff2f2; --purple:#C44343; }
+[data-theme="blue"] { --navy:#1273BF; --navy-2:#101F55; --blue:#1273BF; --accent:#1273BF; --focus:#1273BF; --gold:#FF851B; --bg:#cfe4fb; --surface:#eaf3ff; --surface-2:#dbeaff; --brand:#1273BF; --brand-dark:#101F55; --brand-soft:#dbeaff; --purple:#1273BF; }
+[data-theme="purple"] { --navy:#7025CE; --navy-2:#35105f; --blue:#7025CE; --accent:#7025CE; --focus:#7025CE; --gold:#7025CE; --bg:#f4efff; --surface:#fbf8ff; --surface-2:#f5f0ff; --brand:#7025CE; --brand-dark:#35105f; --brand-soft:#f5f0ff; --purple:#7025CE; }
+[data-theme="navy"] { --navy:#2f5ea8; --navy-2:#101F55; --blue:#2f5ea8; --accent:#2f5ea8; --focus:#2f5ea8; --gold:#2f5ea8; --bg:#e8effb; --surface:#f5f8fe; --surface-2:#eef3fb; --brand:#2f5ea8; --brand-dark:#101F55; --brand-soft:#eef3fb; --purple:#2f5ea8; }
+[data-theme="green"] { --navy:#278149; --navy-2:#145a32; --blue:#278149; --accent:#278149; --focus:#278149; --gold:#278149; --bg:#eaf8ee; --surface:#f7fcf9; --surface-2:#eff9f2; --brand:#278149; --brand-dark:#145a32; --brand-soft:#eff9f2; --purple:#278149; }
+[data-theme="orange"] { --navy:#AF5D0E; --navy-2:#8a4300; --blue:#AF5D0E; --accent:#AF5D0E; --focus:#AF5D0E; --gold:#AF5D0E; --bg:#fff3e6; --surface:#fffbf6; --surface-2:#fff7ef; --brand:#AF5D0E; --brand-dark:#8a4300; --brand-soft:#fff7ef; --purple:#AF5D0E; }
+[data-theme="pink"] { --navy:#BD4175; --navy-2:#7a1f49; --blue:#BD4175; --accent:#BD4175; --focus:#BD4175; --gold:#BD4175; --bg:#ffedf4; --surface:#fff8fb; --surface-2:#fff1f7; --brand:#BD4175; --brand-dark:#7a1f49; --brand-soft:#fff1f7; --purple:#BD4175; }
+[data-theme="teal"] { --navy:#0A8074; --navy-2:#0a5f58; --blue:#0A8074; --accent:#0A8074; --focus:#0A8074; --gold:#0A8074; --bg:#e8f8f5; --surface:#f6fcfa; --surface-2:#effaf8; --brand:#0A8074; --brand-dark:#0a5f58; --brand-soft:#effaf8; --purple:#0A8074; }
+[data-theme="red"] { --navy:#C44343; --navy-2:#7d1f1f; --blue:#C44343; --accent:#C44343; --focus:#C44343; --gold:#C44343; --bg:#ffeded; --surface:#fff8f8; --surface-2:#fff2f2; --brand:#C44343; --brand-dark:#7d1f1f; --brand-soft:#fff2f2; --purple:#C44343; }
 
 @media (prefers-color-scheme: dark) { :root:not([data-mode]) { color-scheme: dark; --bg:#0b1322; --surface:#121d31; --surface-2:#182540; --ink:#e8eef7; --muted:#a9b6cc; --border:#27344b; --border-strong:#3a4a63; } }
 :root[data-mode="light"] { color-scheme: light; }
@@ -149,7 +174,7 @@ button:active { transform: translateY(1px); }
  main { padding: 16px; }
  .inline-form { gap: 10px; }
  .inline-form label, .inline-form input, .inline-form select { min-width: 100%; }
- .appbar { flex-wrap: wrap; padding: 12px; gap: 10px; }
+ .appbar { flex-wrap: wrap; padding: 12px; padding-right: calc(var(--controls-width) + 120px); gap: 10px; }
  .appbar h1 { font-size: .95rem; }
  .attendance-mode { flex-wrap: wrap; margin-left: 0; flex-basis: 100%; }
  .attendance-mode select { max-width: 100%; }
@@ -219,15 +244,15 @@ details.chart-card summary { cursor:pointer; font-weight:700; min-height:44px; }
 @media (max-width: 40rem) { .rank-box { grid-template-columns:30px 20px 48px; } .rank-box-name { grid-column:1 / -1; } .assessment-row { align-items:flex-start; flex-wrap:wrap; } }
 @media (forced-colors: active) { .card,.chart-card,.side-rank-card,.rank-box,.student-hero,.pill,.analytics-empty { border:1px solid CanvasText; } .rank-box.selected,.pill.good,.pill.bad,.pill.celebrate { border:2px solid Highlight; } }
 
-/* CHANGE-NOTE 2026-12-25
-CHANGED: Replaced popover controls with two direct-action equal-width rows (colors above languages) plus Light/Dark mode button to the right; default blue-tinted background instead of white; roster search bar styling.
+/* CHANGE-NOTE 2026-12-25 (updated 2026-12-26)
+CHANGED: Direct-action equal-width color/language rows plus Light/Dark mode button fixed top-right; blue default page + card surfaces; roster search bar styling.
 CURRENT-GOAL: Desktop visual fixes + search-only roster in packaged PASMS app.
 OTHER-APPS: Shared Language/Color button conventions retained (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record.
 PEDALION-ATTENTION: none
 VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged launch; Desktop launcher. */
 
-:root { --bg: #dbeafe; }
-[data-theme="blue"] { --bg: #dbeafe; --surface-2: #e8f1ff; }
+:root[data-mode="light"], :root:not([data-mode]) { --bg: #cfe4fb; --surface: #eaf3ff; --surface-2: #dbeaff; }
+[data-theme="blue"][data-mode="light"] { --bg: #cfe4fb; --surface: #eaf3ff; --surface-2: #dbeaff; --brand-soft: #dbeaff; }
 .roster-search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 12px 0 18px; }
 .roster-search input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border-strong, #b7c3d6); border-radius: 10px; background: var(--surface, #fff); color: var(--ink, #0e1b2c); font: inherit; }
 
