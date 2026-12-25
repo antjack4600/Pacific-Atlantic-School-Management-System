@@ -223,7 +223,7 @@ details.chart-card summary { cursor:pointer; font-weight:700; min-height:44px; }
 @media (forced-colors: active) { .card,.chart-card,.side-rank-card,.rank-box,.student-hero,.pill,.analytics-empty { border:1px solid CanvasText; } .rank-box.selected,.pill.good,.pill.bad,.pill.celebrate { border:2px solid Highlight; } }
 
 /* CHANGE-NOTE 2026-12-25
-CHANGED: Stacked fixed Language/Color/Mode controls vertically so they never overlap; language button horizontal at matched 44x44 size; circular color icons/swatches; default blue-tinted background instead of white; roster search bar styling.
+CHANGED: Removed duplicate inline-styled appbar control block; stacked fixed Language, Light/Dark Mode (directly under Language), and Color buttons vertically as equal-width 116x44 horizontal buttons; circular color icons/swatches; default blue-tinted background instead of white; roster search bar styling.
 CURRENT-GOAL: Desktop visual fixes + search-only roster in packaged PASMS app.
 OTHER-APPS: Shared Language/Color button conventions retained (pasms-theme, pasms-mode, pasms-lang); PASMS remains system of record.
 PEDALION-ATTENTION: none
@@ -232,7 +232,13 @@ VERIFY: node --test tests/*.test.mjs; npm run dist; SMOKE=1 packaged launch; Des
 :root { --bg: #dbeafe; }
 [data-theme="blue"] { --bg: #dbeafe; --surface-2: #e8f1ff; }
 .lang-color-btns { flex-direction: column; align-items: flex-start; }
-.lang-btn { flex-direction: row; gap: 4px; }
+.lang-btn, .color-btn, #modeToggle {
+ width: 116px; height: 44px; flex-direction: row; align-items: center; justify-content: center;
+ gap: 8px; white-space: nowrap; border-radius: 12px;
+}
+.lang-btn .lang-btn-flag { font-size: 18px; line-height: 1; flex: 0 0 auto; }
+.lang-btn .lang-btn-code { font-size: 11px; font-weight: 800; letter-spacing: .04em; line-height: 1; flex: 0 0 auto; }
+#modeToggle { font-size: 20px; line-height: 1; margin-left: 0; }
 .color-btn-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; aspect-ratio: 1; border: 1.5px solid currentColor; }
 .swatch::before { aspect-ratio: 1; }
 .roster-search { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 12px 0 18px; }
