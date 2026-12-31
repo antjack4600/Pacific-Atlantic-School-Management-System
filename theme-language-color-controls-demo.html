@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en" data-theme="blue" data-mode="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Three Controls — Language · Color · Light/Dark</title>
+<script>
+  /* Apply saved state before first paint to avoid a flash of the default theme. */
+  (function () {
+    try {
+      var t = localStorage.getItem('class-glasses-theme');
+      var m = localStorage.getItem('class-glasses-mode');
+      var l = localStorage.getItem('class-glasses-lang');
+      var themes = ['blue','purple','navy','green','orange','pink','teal','red'];
+      var langs = ['en','my','zh','vi','th','km','id','ja','lo'];
+      document.documentElement.setAttribute('data-theme', themes.indexOf(t) > -1 ? t : 'blue');
+      document.documentElement.setAttribute('data-mode', m === 'dark' ? 'dark' : 'light');
+      document.documentElement.lang = langs.indexOf(l) > -1 ? l : 'en';
+    } catch (e) {}
+  })();
+</script>
+<style>
+:root {
+  --brand: #168BE8;
+  --brand-dark: #101F55;
+  --brand-soft: #eef5ff;
+  --navy: #101F55;
+  --blue: #168BE8;
+  --green: #55B65D;
+  --orange: #FF851B;
+  --bg: #f7f8fc;
+  --card: #ffffff;
+  --text: #1a1f36;
+  --muted: #5f6b85;
+  --border: #dbe2f0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[data-theme="blue"]   { --brand:#168BE8; --brand-dark:#101F55; --brand-soft:#edf6ff; --bg:#f5f9ff; }
+[data-theme="purple"] { --brand:#7025CE; --brand-dark:#35105f; --brand-soft:#f5f0ff; --bg:#faf7ff; }
+[data-theme="navy"]   { --brand:#2f5ea8; --brand-dark:#101F55; --brand-soft:#eef3fb; --bg:#f5f7fb; }
+[data-theme="green"]  { --brand:#2f9a57; --brand-dark:#145a32; --brand-soft:#eff9f2; --bg:#f6fbf7; }
+[data-theme="orange"] { --brand:#e67a12; --brand-dark:#8a4300; --brand-soft:#fff7ef; --bg:#fffaf5; }
+[data-theme="pink"]   { --brand:#d94a86; --brand-dark:#7a1f49; --brand-soft:#fff1f7; --bg:#fff7fa; }
+[data-theme="teal"]   { --brand:#0c9a8b; --brand-dark:#0a5f58; --brand-soft:#effaf8; --bg:#f5fbfa; }
+[data-theme="red"]    { --brand:#d94a4a; --brand-dark:#7d1f1f; --brand-soft:#fff2f2; --bg:#fff8f8; }
+[data-mode="dark"] {
+  --bg: #12151d;
+  --card: #1a1f2b;
+  --text: #eef2f8;
+  --muted: #aab4c8;
+  --border: #2d3648;
+  --brand-soft: #1b2230;
+  --brand-dark: #f2f5fb;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse 900px 500px at 10% 10%, color-mix(in srgb, var(--brand) 28%, transparent), transparent 70%),
+    radial-gradient(ellipse 700px 500px at 90% 0%, color-mix(in srgb, #ff851b 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 600px 600px at 80% 80%, color-mix(in srgb, #55b65d 18%, transparent), transparent 70%),
+    radial-gradient(ellipse 500px 400px at 20% 90%, color-mix(in srgb, #7025ce 18%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--brand-soft) 0%, var(--bg) 100%);
+  min-height: 100vh;
+  transition: background .25s ease, color .25s ease;
+}
+
+/* ---- Horizontal Language + Color rows (no dropdowns), fixed top-right ----
+   8 flags and 8 color swatches laid out horizontally. */
+.lang-color-btns {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 1000;
+  align-items: flex-end;
+}
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(16,31,85,0.10);
+}
+.control-row-title {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.flag-row, .theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.color-row-wrap { display: flex; align-items: center; gap: 8px; }
+
+/* Flag/language buttons: 8 items, horizontal */
+.lang-option {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.lang-option:hover { transform: translateY(-1px); background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 18%, var(--border)); }
+.lang-option:active { transform: translateY(0); }
+.lang-option[aria-checked="true"] {
+  background: color-mix(in srgb, var(--brand) 14%, var(--card));
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+.lang-option-flag { font-size: 20px; line-height: 1; }
+.lang-option-code { font-size: 8px; font-weight: 800; letter-spacing: .03em; color: var(--muted); line-height: 1; }
+
+/* Color swatches: 8 items, horizontal, larger for visibility (color-blind support) */
+.swatch {
+  width: 30px;
+  height: 30px;
+  border: 2px solid transparent;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 999px;
+  position: relative;
+  transition: transform .12s ease, box-shadow .12s ease;
+  flex: none;
+}
+.swatch::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  background: var(--swatch-color);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch:hover::before { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--swatch-color); }
+.swatch[aria-checked="true"] { border-color: var(--text); transform: scale(1.08); }
+.swatch[aria-checked="true"]::before { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+.swatch .swatch-check {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 13px; color: #fff; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,.55);
+  opacity: 0; pointer-events: none;
+}
+.swatch[aria-checked="true"] .swatch-check { opacity: 1; }
+
+.mode-toggle { width: 30px; height: 30px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px; cursor: pointer; font-size: 14px; line-height: 1; display: grid; place-items: center; margin-left: 2px; flex: none; }
+.mode-toggle:hover { border-color: var(--brand); color: var(--brand); }
+.mode-toggle[aria-pressed="true"] { background: var(--brand); color: white; border-color: var(--brand); }
+
+/* Focus rings */
+.lang-option:focus-visible, .swatch:focus-visible, .mode-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .lang-color-btns { top: 8px; right: 8px; left: 8px; align-items: stretch; gap: 8px; }
+  .control-row { justify-content: space-between; padding: 8px; gap: 8px; overflow-x: auto; }
+  .flag-row, .theme-swatches { gap: 4px; }
+  .lang-option { width: 34px; height: 34px; }
+  .lang-option-flag { font-size: 18px; }
+  .swatch { width: 26px; height: 26px; }
+}
+
+/* ---- Separate TikTok-inspired light/dark pill toggle ----
+   Drives the same data-mode state as the Color popover's mode toggle. */
+.demo { max-width: 780px; margin: 0 auto; padding: 96px 20px 60px; }
+.card {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: 0 18px 48px rgba(16,31,85,0.10);
+}
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.15; color: var(--brand-dark); }
+.sub { margin: 0 0 26px; color: var(--muted); font-size: 15px; }
+.toggle-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.toggle-label { font-size: 14px; font-weight: 700; }
+
+.theme-toggle {
+  --w: 76px; --h: 40px; --p: 4px;
+  position: relative; width: var(--w); height: var(--h); padding: 0;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  cursor: pointer; display: inline-flex; align-items: center;
+  transition: background .25s, border-color .25s, box-shadow .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.theme-toggle:hover { border-color: var(--brand); box-shadow: 0 6px 18px rgba(16,31,85,0.12); }
+.theme-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 25%, transparent); }
+.theme-toggle .icon { position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; pointer-events: none; }
+.theme-toggle .sun  { left: 10px; color: #f59e0b; }
+.theme-toggle .moon { right: 10px; color: #c7d2fe; }
+.theme-toggle .knob {
+  position: absolute; top: var(--p); left: var(--p);
+  width: calc(var(--h) - var(--p)*2 - 2px); height: calc(var(--h) - var(--p)*2 - 2px);
+  border-radius: 50%; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  transition: transform .28s cubic-bezier(.4,.2,.2,1), background .25s;
+  display: grid; place-items: center;
+}
+html[data-mode="dark"] .theme-toggle { background: #2a3140; }
+html[data-mode="dark"] .theme-toggle .knob { transform: translateX(calc(var(--w) - var(--h))); background: #f2c94c; }
+.knob svg { width: 18px; height: 18px; }
+.knob .k-sun { color: #f59e0b; display: block; }
+.knob .k-moon { color: #5b6b8a; display: none; }
+html[data-mode="dark"] .knob .k-sun { display: none; }
+html[data-mode="dark"] .knob .k-moon { display: block; }
+
+.preview { margin-top: 26px; }
+.preview h2 { margin: 0 0 6px; font-size: 22px; color: var(--brand-dark); }
+.preview p { margin: 0; color: var(--muted); line-height: 1.6; }
+.status { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.status div { border: 1px solid var(--border); background: var(--brand-soft); border-radius: 12px; padding: 12px 14px; }
+.status span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+.status strong { font-size: 15px; color: var(--text); }
+.hint { margin: 20px 0 0; font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-btn, .color-btn, .swatch::before, .theme-toggle, .theme-toggle .knob, body { transition: none !important; }
+  .lang-btn:hover, .color-btn:hover { transform: none; }
+  .swatch:hover::before, .swatch[aria-pressed="true"]::before { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Language + Color: horizontal rows (no dropdowns), fixed top-right -->
+<div class="lang-color-btns" id="topControls">
+  <div class="control-row" aria-labelledby="langRowTitle">
+    <div class="control-row-title" id="langRowTitle">Language</div>
+    <div class="flag-row" id="langList" role="radiogroup" aria-labelledby="langRowTitle"></div>
+  </div>
+  <div class="control-row" aria-labelledby="colorRowTitle">
+    <div class="control-row-title" id="colorRowTitle">Colors (color-blind friendly)</div>
+    <div class="color-row-wrap">
+      <div class="theme-swatches" id="swatchList" role="radiogroup" aria-labelledby="colorRowTitle"></div>
+      <button type="button" id="modeToggle" class="mode-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Dark / light mode">☾</button>
+    </div>
+  </div>
+</div>
+
+<main class="demo">
+  <div class="card">
+    <p class="eyebrow" id="eyebrow">Reusable controls demo</p>
+    <h1 id="demoTitle">Three Controls Demo</h1>
+    <p class="sub" id="demoSub">One page, three reusable controls.</p>
+
+    <div class="toggle-row">
+      <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" title="Toggle light/dark mode">
+        <svg class="icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"></circle>
+          <g stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="4.2" y1="4.2" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.8" y2="19.8"/>
+          <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+          <line x1="4.2" y1="19.8" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.8" y2="4.2"/></g>
+        </svg>
+        <svg class="icon moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5Z"/>
+        </svg>
+        <span class="knob" aria-hidden="true">
+          <svg class="k-sun" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>
+          <svg class="k-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5Z"/></svg>
+        </span>
+      </button>
+      <span class="toggle-label" id="toggleLabel">Theme: light</span>
+    </div>
+
+    <section class="preview">
+      <h2 id="sampleHeading">Student performance, at a glance</h2>
+      <p id="sampleBody">This text changes with the language button. Pick a flag in the top-right corner.</p>
+    </section>
+
+    <div class="status">
+      <div><span id="statusLangLabel">Language</span><strong id="statusLang">English</strong></div>
+      <div><span id="statusThemeLabel">Theme</span><strong id="statusTheme">Blue</strong></div>
+      <div><span id="statusModeLabel">Mode</span><strong id="statusMode">Light</strong></div>
+    </div>
+    <p class="hint" id="hint">The color and light/dark controls share one mode setting.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 8 languages to match 8 color swatches — laid out horizontally (no dropdown). */
+  const LANGS = [
+    { id: 'en', label: 'English',    flag: '🇺🇸', short: 'EN' },
+    { id: 'my', label: 'မြန်မာ',       flag: '🇲🇲', short: 'MY' },
+    { id: 'zh', label: '中文',        flag: '🇨🇳', short: 'ZH' },
+    { id: 'vi', label: 'Tiếng Việt', flag: '🇻🇳', short: 'VI' },
+    { id: 'th', label: 'ไทย',        flag: '🇹🇭', short: 'TH' },
+    { id: 'km', label: 'ខ្មែរ',      flag: '🇰🇭', short: 'KM' },
+    { id: 'id', label: 'Indonesia',  flag: '🇮🇩', short: 'ID' },
+    { id: 'ja', label: '日本語',      flag: '🇯🇵', short: 'JA' },
+    { id: 'lo', label: 'ລາວ',       flag: '🇱🇦', short: 'LO' }
+  ];
+
+  /* 8 colors laid out horizontally — distinct hues to support color-blind users. */
+  const THEMES = [
+    { id: 'blue',   label: 'Blue',   color: '#168BE8' },
+    { id: 'purple', label: 'Purple', color: '#7025CE' },
+    { id: 'navy',   label: 'Navy',   color: '#101F55' },
+    { id: 'green',  label: 'Green',  color: '#55B65D' },
+    { id: 'orange', label: 'Orange', color: '#FF851B' },
+    { id: 'pink',   label: 'Pink',   color: '#E44785' },
+    { id: 'teal',   label: 'Teal',   color: '#0C9A8B' },
+    { id: 'red',    label: 'Red',    color: '#D94A4A' },
+    { id: 'gold',   label: 'Gold',   color: '#FFD700' }
+  ];
+
+  const I18N = {
+    en: { eyebrow:'Reusable controls demo', demoTitle:'Three Controls Demo', demoSub:'One page, three reusable controls.', changeLanguage:'Change language', changeColors:'Change colors', language:'Language', colors:'Colors (color-blind friendly)', toggle:'Theme:', sampleHeading:'Student performance, at a glance', sampleBody:'This text changes with the language button. Pick a flag in the top row.', current:'Current selection', light:'Light', dark:'Dark', hint:'Pick a color that is easiest for you to see (9 options). The light/dark toggle also changes contrast.' },
+    my: { eyebrow:'ပြန်သုံးနိုင်သော ထိန်းချုပ်မှု သရုပ်ပြ', demoTitle:'ထိန်းချုပ်မှု ၃ ခု သရုပ်ပြ', demoSub:'စာမျက်နှာတစ်ခုတည်းတွင် ပြန်သုံးနိုင်သော ထိန်းချုပ်မှု ၃ ခု။', changeLanguage:'ဘာသာစကား ပြောင်းရန်', changeColors:'အရောင် ပြောင်းရန်', language:'ဘာသာစကား', colors:'အရောင်များ (အရောင်ခွဲခြားမမြင်သူများအတွက်)', toggle:'အပြင်အဆင်။', sampleHeading:'ကျောင်းသားစွမ်းဆောင်ရည် အကျဉ်း', sampleBody:'ဤစာသားသည် ဘာသာစကားခလုတ်နှင့်အတူ ပြောင်းလဲပါသည်။ အပေါ်တန်းရှိ အလံကို ရွေးပါ။', current:'လက်ရှိ ရွေးချယ်မှု', light:'အလင်း', dark:'အမှောင်', hint:'သင့်အတွက်မြင်ရလွယ်သော အရောင်ကို ရွေးပါ။ အလင်း/အမှောင် ခလုတ်ကလည်း ကွာခြားမှုကို ပြောင်းပေးသည်။' },
+    zh: { eyebrow:'可复用控件演示', demoTitle:'三个控件演示', demoSub:'一个页面，三个可复用控件。', changeLanguage:'更改语言', changeColors:'更改颜色', language:'语言', colors:'颜色（色盲友好）', toggle:'主题：', sampleHeading:'学生表现一览', sampleBody:'这段文字会随语言按钮切换。请在上方一排选择国旗。', current:'当前选择', light:'浅色', dark:'深色', hint:'请选择对你来说最容易看清的颜色。深浅模式也能改变对比度。' },
+    vi: { eyebrow:'Demo điều khiển tái sử dụng', demoTitle:'Demo ba điều khiển', demoSub:'Một trang, ba điều khiển có thể tái sử dụng.', changeLanguage:'Đổi ngôn ngữ', changeColors:'Đổi màu', language:'Ngôn ngữ', colors:'Màu sắc (hỗ trợ mù màu)', toggle:'Chủ đề:', sampleHeading:'Hiệu suất học sinh nhìn một cái', sampleBody:'Văn bản này thay đổi theo nút ngôn ngữ. Chọn cờ ở hàng trên cùng.', current:'Lựa chọn hiện tại', light:'Sáng', dark:'Tối', hint:'Hãy chọn màu bạn nhìn rõ nhất. Nút sáng/tối cũng giúp tăng độ tương phản.' },
+    th: { eyebrow:'สาธิตตัวควบคุมที่ใช้ซ้ำได้', demoTitle:'สาธิตตัวควบคุมสามตัว', demoSub:'หนึ่งหน้าเว็บ สามตัวควบคุมที่ใช้ซ้ำได้', changeLanguage:'เปลี่ยนภาษา', changeColors:'เปลี่ยนสี', language:'ภาษา', colors:'สี (เป็นมิตรกับผู้ตาบอดสี)', toggle:'ชุดสี:', sampleHeading:'ภาพรวมผลการเรียนของนักเรียน', sampleBody:'ข้อความนี้จะเปลี่ยนตามปุ่มภาษา เลือกธงที่แถวด้านบน', current:'ตัวเลือกปัจจุบัน', light:'สว่าง', dark:'มืด', hint:'เลือกสีที่คุณมองเห็นได้ชัดที่สุด ปุ่มสว่าง/มืดช่วยเพิ่มความคมชัดได้ด้วย' },
+    km: { eyebrow:'សាតិយាមឧបករណ៍ប្រើឡើងវិញ', demoTitle:'សាតិយាមបី', demoSub:'ទំព័រតែមួយ ឧបករណ៍បីអាចប្រើឡើងវិញបាន។', changeLanguage:'ប្ដូរភាសា', changeColors:'ប្ដូរពណ៌', language:'ភាសា', colors:'ពណ៌ (ងាយស្រួលសម្រាប់អ្នកពិការភ្នែកពណ៌)', toggle:'ស្បែក៖', sampleHeading:'សមិទ្ធផលសិស្ស មើលភ្លាម', sampleBody:'អត្ថបទនេះប្រែតាមប៊ូតុងភាសា ជ្រើសទង់ជាតិនៅជួរខាងលើ។', current:'ជម្រើសបច្ចុប្បន្ន', light:'ភ្លឺ', dark:'ងងឹត', hint:'ជ្រើសពណ៌ដែលអ្នកមើលឃើញច្បាស់បំផុត ប៊ូតុងភ្លឺ/ងងឹតក៏ជួយបន្ថែមកម្រិតផ្ទុយផងដែរ។' },
+    id: { eyebrow:'Demo kontrol yang bisa dipakai ulang', demoTitle:'Demo Tiga Kontrol', demoSub:'Satu halaman, tiga kontrol yang bisa dipakai ulang.', changeLanguage:'Ubah bahasa', changeColors:'Ubah warna', language:'Bahasa', colors:'Warna (ramah buta warna)', toggle:'Tema:', sampleHeading:'Kinerja siswa, sekilas', sampleBody:'Teks ini berubah mengikuti tombol bahasa. Pilih bendera di baris atas.', current:'Pilihan saat ini', light:'Terang', dark:'Gelap', hint:'Pilih warna yang paling mudah Anda lihat. Tombol terang/gelap juga membantu kontras.' },
+    ja: { eyebrow:'再利用できるコントロールのデモ', demoTitle:'3つのコントロール デモ', demoSub:'1ページ、再利用できる3つのコントロール。', changeLanguage:'言語を変更', changeColors:'色を変更', language:'言語', colors:'色（色覚に配慮）', toggle:'テーマ：', sampleHeading:'学生の成績をひと目で', sampleBody:'この文章は言語ボタンで切り替わります。上の列から国旗を選んでください。', current:'現在の選択', light:'ライト', dark:'ダーク', hint:'見やすい色を選んでください。ライト/ダーク切り替えでもコントラストが変わります。' }
+  };
+
+  const LANG_KEY = 'class-glasses-lang';
+  const THEME_KEY = 'class-glasses-theme';
+  const MODE_KEY = 'class-glasses-mode';
+
+  const root = document.documentElement;
+  const langList = document.getElementById('langList');
+  const swatchList = document.getElementById('swatchList');
+  const pill = document.getElementById('themeToggle');
+  const modeBtn = document.getElementById('modeToggle');
+
+  function read(key, allowed, fallback) {
+    try { const v = localStorage.getItem(key); return allowed.indexOf(v) > -1 ? v : fallback; }
+    catch (e) { return fallback; }
+  }
+
+  const state = {
+    lang: read(LANG_KEY, LANGS.map(l => l.id), 'en'),
+    theme: read(THEME_KEY, THEMES.map(t => t.id), 'blue'),
+    mode: read(MODE_KEY, ['light', 'dark'], 'light')
+  };
+
+  function t(key) { return (I18N[state.lang] || I18N.en)[key]; }
+  function langDef() { return LANGS.find(l => l.id === state.lang) || LANGS[0]; }
+  function themeDef() { return THEMES.find(t => t.id === state.theme) || THEMES[0]; }
+  function save(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+
+  function render() {
+    root.setAttribute('data-theme', state.theme);
+    root.setAttribute('data-mode', state.mode);
+    root.lang = state.lang;
+    root.style.colorScheme = state.mode;
+
+    const L = langDef();
+    document.getElementById('eyebrow').textContent = t('eyebrow');
+    document.getElementById('demoTitle').textContent = t('demoTitle');
+    document.getElementById('demoSub').textContent = t('demoSub');
+    document.getElementById('sampleHeading').textContent = t('sampleHeading');
+    document.getElementById('sampleBody').textContent = t('sampleBody');
+    document.getElementById('hint').textContent = t('hint');
+    document.getElementById('langRowTitle').textContent = t('language');
+    document.getElementById('colorRowTitle').textContent = t('colors');
+    document.getElementById('toggleLabel').textContent = t('toggle') + ' ' + (state.mode === 'dark' ? t('dark') : t('light'));
+
+    document.getElementById('statusLangLabel').textContent = t('language');
+    document.getElementById('statusThemeLabel').textContent = t('colors').split('(')[0].trim();
+    document.getElementById('statusModeLabel').textContent = t('toggle').replace('：', '').replace(':', '').trim();
+    document.getElementById('statusLang').textContent = L.label;
+    document.getElementById('statusTheme').textContent = themeDef().label;
+    document.getElementById('statusMode').textContent = state.mode === 'dark' ? t('dark') : t('light');
+
+    pill.setAttribute('aria-checked', String(state.mode === 'dark'));
+    pill.setAttribute('aria-label', state.mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    modeBtn.setAttribute('aria-pressed', String(state.mode === 'dark'));
+    modeBtn.setAttribute('aria-label', state.mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    modeBtn.textContent = state.mode === 'dark' ? '☀' : '☾';
+    modeBtn.title = state.mode === 'dark' ? t('light') : t('dark');
+
+    langList.querySelectorAll('.lang-option').forEach(btn => {
+      const active = btn.dataset.id === state.lang;
+      btn.setAttribute('aria-checked', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+    swatchList.querySelectorAll('.swatch').forEach(btn => {
+      const active = btn.dataset.id === state.theme;
+      btn.setAttribute('aria-checked', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+  }
+
+  function buildLangList() {
+    langList.innerHTML = '';
+    LANGS.forEach(l => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lang-option';
+      b.dataset.id = l.id;
+      b.setAttribute('role', 'radio');
+      b.title = l.label;
+      b.setAttribute('aria-label', l.label);
+      b.innerHTML = '<span class="lang-option-flag" aria-hidden="true">' + l.flag + '</span><span class="lang-option-code" aria-hidden="true"></span>';
+      b.querySelector('.lang-option-code').textContent = l.short;
+      b.addEventListener('click', () => setLang(l.id));
+      langList.appendChild(b);
+    });
+  }
+
+  function buildSwatches() {
+    swatchList.innerHTML = '';
+    THEMES.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.dataset.id = item.id;
+      b.setAttribute('role', 'radio');
+      b.style.setProperty('--swatch-color', item.color);
+      b.title = item.label;
+      b.setAttribute('aria-label', item.label + ' color');
+      b.innerHTML = '<span class="swatch-check" aria-hidden="true">✓</span>';
+      b.addEventListener('click', () => { state.theme = item.id; save(THEME_KEY, item.id); render(); });
+      swatchList.appendChild(b);
+    });
+  }
+
+  function setLang(id) { state.lang = id; save(LANG_KEY, id); render(); }
+  function toggleMode() { state.mode = state.mode === 'dark' ? 'light' : 'dark'; save(MODE_KEY, state.mode); render(); }
+
+  function handleArrowKeys(container, selector, onPick) {
+    container.addEventListener('keydown', e => {
+      const items = Array.from(container.querySelectorAll(selector));
+      const i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      let next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % items.length;
+      if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   next = (i - 1 + items.length) % items.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = items.length - 1;
+      if (next !== null) { e.preventDefault(); items[next].focus(); onPick(items[next]); }
+    });
+  }
+
+  handleArrowKeys(langList, '.lang-option', btn => setLang(btn.dataset.id));
+  handleArrowKeys(swatchList, '.swatch', btn => { state.theme = btn.dataset.id; save(THEME_KEY, state.theme); render(); });
+
+  pill.addEventListener('click', toggleMode);
+  pill.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'Home') { e.preventDefault(); state.mode = 'light'; save(MODE_KEY, state.mode); render(); }
+    if (e.key === 'ArrowRight' || e.key === 'End') { e.preventDefault(); state.mode = 'dark'; save(MODE_KEY, state.mode); render(); }
+  });
+  modeBtn.addEventListener('click', toggleMode);
+
+  buildLangList();
+  buildSwatches();
+  render();
+})();
+</script>
+</body>
+</html>

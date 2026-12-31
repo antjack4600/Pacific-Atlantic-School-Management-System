@@ -1,0 +1,281 @@
+# PASMS Ecosystem Book Learnings (2026-12-22)
+# Project: Pacific Atlantic School Management System + Skorz + Pedalion + Class Glasses
+# Focus: How book knowledge can improve the ecosystem components
+
+## 1. JUST ENOUGH SOFTWARE ARCHITECTURE (Fairbanks — risk-driven)
+
+### Key Takeaways:
+- **Risk-driven "just enough"**: Do only the architecture/design work needed to reduce the biggest risks now, not maximal upfront docs. For PASMS: prioritize risks like auth correctness, data integrity (Firestore + LocalFirestore), deployment/config mistakes, and performance on Electron desktop vs web vs mobile.
+- **Make trade-offs explicit**: When choosing approaches (e.g. Capacitor/Electron/Firebase paths), write down risks/costs and pick the smallest step that de-risks the next milestone.
+- **Code/structure as model**: Keep boundaries clear (API routes, lib/services, components). Avoid accidental complexity; refactor when a change becomes risky.
+
+### PASMS/Ecosystem Applications:
+- **Skorz grading engine**: The grading authority `gradeFromPercent` in `src/grading.mjs` should be treated as a critical boundary — isolate it behind clear interfaces so it can be swapped (rubric grading, AI vision grading) without cascading changes. Current design already does this well.
+- **Pedalion worksheet loading**: The worksheet-loader path containment (`assertPdfPathWithinRoot()`) is exactly the kind of clear boundary that risk-driven architecture recommends. Keep this isolated and test it independently.
+- **Class Glasses data bridge**: The data-bridge script `scripts/data-bridge.mjs` with its schema validation (`classglasses.data-bridge.v1`) exemplifies "make trade-offs explicit" — it chooses a simple local JSON schema over a complex database migration for the E2E artifacts, which is appropriate for the current risk level.
+- **PASMS hierarchy integration**: The ecosystem hierarchy PASMS → Pedalion → Skorz → Class Glasses should have explicit contracts (PASMS-HANDOFF comment blocks) at each boundary. The risk is that non-PASMS apps drift from the system-of-record contracts; the antidote is explicit, documented handoff points.
+
+### Action Items:
+- Document each app-to-PASMS data flow as a "risk trade-off" note, noting what was given up and what was gained
+- For any new feature, explicitly list the top 3 risks it reduces and the cost/complexity trade-off
+- Ensure all cross-app data exchanges (worksheet IDs, grade records, student IDs) have versioned contracts with clear migration paths
+
+## 2. BUILDING SECURE & RELIABLE SYSTEMS (Google — key takeaways)
+
+### Key Takeaways:
+- **Least privilege & secure defaults**: Minimize who can do what (roles already separated: user/comment/vote vs admin/creator post). Keep admin allowlists/env/config explicit and out of client bundles.
+- **Defense in depth**: Don't rely on UI alone (you enforce roles in APIs too — good). Validate inputs server-side (API routes) even if UI validates.
+- **Secrets management**: Never commit secrets; store keys in files with tight perms (project rule). Rotate/limit exposure (Firebase keys in client config are expected but treat service/admin secrets carefully).
+- **Reliability habits**: Fail safely (graceful errors in fetch handlers), log enough to debug without leaking secrets, plan for partial failures (network/offline is limited on web but consider UX messages).
+- **Change management**: Small, reviewable changes; test critical flows after deploy/config changes (matches your "Anti-Error Rule" for website changes).
+
+### PASMS/Ecosystem Applications:
+- **Skorz Electron vs Browser mode**: The handoff from "legacy localStorage secret copy" to "Electron safeStorage IPC" (commit 5a2060f) is a perfect example of defense in depth — the UI no longer handles secrets, the desktop IPC layer does. Browser mode still uses localStorage fallback by necessity, which is an acceptable risk documented in the handoff.
+- **PASMS Firestore rules**: The scoped client reads, server-only writes for grades/finance/audit, verified by the emulator test — this is least privilege in action. The rule "a school-scoped actor can never read another school" is enforced server-side, not via CSP or obfuscation.
+- **Hardcoded admin hash remediation**: The P0 fix removing `e8b4b65d566c809d` from `profile.js` and replacing `simpleHash` with PBKDF2 (salt + 100000 iterations + sha512) exemplifies both defense in depth and proper secrets management. The lesson: never trust client-supplied passwords; always use server-side verified hashing.
+- **Cookie Banner on Class Glasses**: The Cookie Banner (`CookieBanner.jsx`) blocking non-essential scripts until consent exemplifies "fail safely" — if no consent is given, scripts default to blocked state after 10 seconds auto-reject. This is a secure default.
+- **PASMS enrollment secret**: The optional `x-enrollment-secret` on the enrollment endpoint is a good example of least privilege — it's an optional config, not a default. Schools can opt into additional security.
+
+### Action Items:
+- Audit all API routes for input validation: ensure every POST/PUT/DELETE validates request body shape before processing
+- Review all CSP headers and ensure no inline scripts remain (Class Glasses already has this; verify Skorz and Pedalion too)
+- Create a secrets inventory: list every file, env var, and credential used across the ecosystem, mark each as "committed to repo," "in env files," or "external only"
+- For each app, document the "secure default" behavior — what happens when a user/teacher/administrator takes no action? (e.g., Cookie Banner auto-reject, grading engine defaults to F for <70%)
+- Add graceful error handling to all fetch handlers that logs server-side but returns generic client messages
+
+## 3. SOFTWARE DEVELOPMENT, DESIGN AND CODING (Dooley — general principles)
+
+### Key Takeaways:
+- **Favor clarity and maintainability over cleverness**: Small, well-named modules.
+- **Design for change**: Isolate I/O (DB, network, auth) behind clear interfaces/helpers (you already have `lib/roles`, API routes — keep that pattern).
+- **Test critical paths where practical**: Auth flows, role checks, post/vote APIs; even lightweight checks beat none for regressions.
+
+### PASMS/Ecosystem Applications:
+- **Skorz `src/` module map**: The existing module structure (`grading.mjs`, `assignment.mjs`, `worksheet-loader.mjs`, `scantron.mjs`, `draft-store.mjs`, `blob-store.mjs`, `media-store.mjs`, `export.mjs`, `pasms-sync.mjs`, `pasms-firebase.mjs`, `ai-vision.mjs`, `ai-writing.mjs`, `open-math.mjs`, `partial-credit.mjs`, `proposal.mjs`, `xlsx-writer.mjs`, `txt-writer.mjs`, `video-frame.mjs`) already follows this pattern — each module has a single responsibility and clear imports.
+- **PASMS `app/` module map**: The 56 modules in `app/` with DEFAULT DENY role checking (`roles.mjs`) exemplify "design for change" — adding a new role or permission is a contained change, not a cascade.
+- **Class Glasses test suite**: 15/15 tests passing after P0 remediations demonstrates "test critical paths." The test files (`tests/pasmsSync.test.js`, `tests/store.test.js`, `tests/pasmsFirebase.test.js`, etc.) cover the key data flows.
+- **Pedalion data bridge**: The `scripts/data-bridge.mjs` with its `--dry-run` guard, schema validation, and merge/refuse-non-empty behavior exemplifies testing critical paths before making changes.
+
+### Action Items:
+- Ensure every new module follows the single-responsibility pattern: one file, one concern, clear export
+- Add lightweight unit tests for critical paths: grading engine (gradeFromRaw, gradeWithRubric), worksheet path containment, data bridge schema validation
+- For each API route, document the "critical path" that must be tested after changes (auth + role + body validation + business logic)
+- Keep module imports minimal — if module A imports from modules B, C, D, consider whether a new module E should be created to reduce coupling
+
+## 4. DATABASES (Database1: Know It All; Database2: Beginning Database Design)
+
+### Key Takeaways:
+- **Model before code**: Clarify entities/relationships and required fields before adding columns/tables. For PASMS, changes go through defined migration paths.
+- **Normalization vs pragmatism**: Normalize to avoid duplication where it hurts, but don't over-normalize early if it complicates simple reads. You've added fields via migrations — acceptable if queries stay simple.
+- **Constraints and validation**: Enforce critical rules at the DB level where easy (NOT NULL, defaults) and always validate/sanitize at API boundaries. Prefer parameterized/prepared statements (you already use better-sqlite3 `.prepare()` with bound params).
+- **Indexes**: Add indexes when you have real slow queries — not preemptively. Measure first.
+- **Migrations hygiene**: Run `ALTER TABLE ... ADD COLUMN` guarded by PRAGMA checks. Consider a simple migration log if it grows.
+- **Backups**: User content lives in the DB; plan backups/exports before scaling or major changes.
+
+### PASMS/Ecosystem Applications:
+- **LocalFirestore vs Firestore**: The PASMS local desktop store (`~/.config/Pacific Atlantic School Management System/pacific-atlantic-sms.json`, LocalFirestore JSON, 0600) mirrors a SQLite DB in structure — explicit schema, migrations guarded by PRAGMA, backups before changes. The firewall between local and trusted backends is documented.
+- **Firestore rules test**: `npm run test:rules` in the emulator tests the server-side rules — this is the "migrations hygiene" applied to NoSQL rules. The skip in plain `npm test` (0 failures required) is the pragmatic choice noted in the handoff.
+- **Ecosystem ID scheme**: "7 unique random digits per person = student ID or employee number" is a pragmatic normalization — short, unique, no spaces, consistent across all 4 apps. The constraint "no duplicate usernames" is enforced at account creation.
+- **Skorz export**: `src/export.mjs` writes to stable export dir `~/Documents/Skorz/exports` (or `SKORZ_EXPORT_DIR`). The honest stub that "only reports linked+pending when PASMS is configured; it does NOT perform real cloud upload" exemplifies "plan backups/exports before scaling."
+- **Class Glasses data bridge schema**: The `classglasses.data-bridge.v1` schema with `profiles (array), workspaces (object), pasmsLinks (array), pasmsOutboxes (array)` and "secret redaction: API keys, auth tokens, passwords, service-account data" exemplifies constraints + validation at the boundary.
+
+### Action Items:
+- Document the ID scheme rationale (7 digits, no spaces, consistent across apps) in each project's ECOSYSTEM.md
+- Audit all DB/API boundary inputs: ensure every external input goes through parameterized validation, never string-concat
+- For Firestore rules, ensure the emulator test (`npm run test:rules`) is run before every push; document what each rule guards
+- Add a "migration log" section to the PASMS handoff for any schema changes going forward
+- Verify that all IndexedDB stores in Skorz (blob-store, media-store, draft-store) have proper key containment and don't allow path traversal
+
+## 5. VISUAL DISPLAY OF QUANTITATIVE INFORMATION (Tufte — data visualization)
+
+### Key Takeaways:
+- **Graphical Excellence**: Well-designed presentation of interesting data — substance, statistics, and design. Complex ideas communicated with clarity, precision, efficiency. Graphical excellence is nearly always multivariate.
+- **Graphical Integrity**: Representation of numbers should be directly proportional to numerical quantities. Clear, detailed, thorough labeling. Show data variation, not design variation. Avoid distortion (lying with graphics). The "lie factor" = size of effect in graphic / size of effect in data should be ≈ 1.
+- **Data-Ink Ratio**: Data-ink = non-erasable core of graphic (data itself). Maximize data-ink, erase non-data-ink. Chartjunk = non-data-ink or redundant data-ink. Gridlines, ducks (decorative graphic elements), excessive grid, decorative fonts reduce data-ink.
+- **Small Multiples**: Series of identical small graphics repeated for different subsets of data. Enables visual comparison across categories/times. Good for comparing many small datasets.
+- **Data Density**: High data density is good — more data per inch of graphic. But don't sacrifice clarity.
+- **Aesthetics and Technique**: Refinement, elegance, grace. Integrity of design matches integrity of data.
+
+### PASMS/Ecosystem Applications:
+- **Class Glasses analytics/visualization**: This is the primary application of Tufte's principles. The 7 theme colors (blue, purple, navy, green, orange, pink, teal, red) should be used consistently, but the charts/graphs in Class Glasses must follow data-ink ratio: no decorative gridlines, no 3D effects, no unnecessary shadows. Small multiples for comparing student performance across subjects or terms.
+- **Skorz grading dashboard**: The grading engine's output (percent, letter, passed/failed) should be displayed with graphical integrity — the percent bar should be directly proportional to the actual percent, no visual exaggeration. Small multiples could compare class performance across multiple assignments.
+- **Pedalion worksheet analytics**: If Pedalion displays class performance across worksheets, apply data-ink ratio: maximize the actual score data, erase chartjunk. The "lie factor" must be ≈ 1 — a student scoring 80% visually should take up 80% of the bar, not 90% due to design choices.
+- **PASMS website dashboards**: The school dashboard, portal, and settings pages all display quantitative data (student counts, grade distributions, finance). Tufte's principles should guide: clear labeling, show variation not design, high data density but clarity.
+
+### Action Items:
+- Audit all charts/graphs in Class Glasses: for each, ask "does this maximize data-ink?" and "is the lie factor ≈ 1?"
+- Replace any 3D charts with 2D small multiples where comparing across categories
+- Ensure all axis labels are clear and thorough; no unlabeled axes or legend ambiguity
+- For Skorz grading outputs, ensure percent bars are linearly proportional
+- Document the data-ink ratio audit results in the Class Glasses ECOSYSTEM.md
+
+## 6. MOBILE DESIGN (MobileDesign1: Pattern Gallery; MobileDesign2/3)
+
+### Key Takeaways:
+- **Primary nav (mobile)**: Tab bars / persistent bottom navigation are familiar and discoverable. Side drawers can hide key tasks; use sparingly. Lists/springboards/cards are common for content hubs.
+- **Forms (mobile)**: Keep sign-in/sign-up short, clear labels, visible errors, minimize steps. Multi-step flows should show progress.
+- **Touch and clarity**: Large tap targets (min-h ~40px), clear affordances, avoid relying on hover. Feedback on actions (loading/disabled states) matters.
+
+### PASMS/Ecosystem Applications:
+- **Skorz website UI**: The web UI (web/index.html, web/assignment-form.html, web/capture.html, web/review.html) should follow bottom tab navigation for core sections. Forms (assignment creation, capture upload) should have clear labels, visible errors, minimal steps.
+- **Pedalion mobile shell**: The Capacitor mobile app (`web/index.html`, `renderer-mobile.js`, `sms-shim.mjs`) should prefer bottom tab navigation for core sections (Home, Assignments, Grades, Profile). Forms should be minimal on mobile.
+- **Class Glasses desktop**: Being an Electron app, the mobile-responsiveness matters less, but any web-based companion should follow the same principles: large tap targets, clear affordances.
+
+### Action Items:
+- Audit Skorz web forms: are error messages visible? Are steps minimized? Is progress shown for multi-step flows?
+- Ensure all tap targets are ≥ 40px high (the project already uses min-h tokens; verify)
+- Document the mobile navigation pattern choice in each app's ECOSYSTEM.md
+- If Capacitor mobile app is being developed, test thumb reach for all primary navigation areas
+
+## 7. KIDS CODING (KidsCoding1 — Creative Coding For Kids)
+
+### Key Takeaways:
+- **Target audience**: Ages 7-17 (Level 1 for young beginners 7+, Level 2-3 for secondary 11-17).
+- **Pedagogy**: "Learning by doing" — short projects, each introduces one new idea, quick hands-on coding, regular experimentation/play breakpoints, challenges at end of each project. Learning from mistakes encouraged.
+- **Technology**: JavaScript via codeguppy.com (based on p5.js → Processing). Web-based, no installation, instant visual feedback, shareable via URL. Technology kept out of the way so focus stays on concepts.
+
+### PASMS/Ecosystem Applications:
+- **Coding curriculum in PASMS**: If PASMS adds any coding/quiz features, adopt the KidsCoding1 model: visual projects, one concept at a time, instant feedback, shareable results, challenges that stretch advanced students. Consider web-based (no-install) coding environment for accessibility.
+- **Skorz AI-assisted grading**: The AI vision/writing modules (`src/ai-vision.mjs`, `src/ai-writing.mjs`) could incorporate "learning from mistakes" feedback — not just a grade, but an explanation of what was wrong and how to improve, matching the KidsCoding1 pedagogy.
+- **Pedalion rubrics**: The 4-level rubric (Exemplary/Proficient/Developing/Beginning/No evidence) mapped to percent/letter could include "challenges at end of each project" style feedback for students.
+- **Class Glasses analytics for coding**: If Class Glasses tracks student progress in coding assignments, apply the "one concept at a time, instant feedback" model to the analytics display.
+
+### Action Items:
+- If any coding education feature is added, structure it as short projects (15-30 min each), each introducing one new JS/p5.js concept
+- Add instant feedback visualizations (not just pass/fail, but "here's what your code produces vs expected")
+- Include "challenges" at the end of each coding exercise that stretch advanced students
+- Make any coding environment web-based, no-install, with shareable result URLs
+- Document the coding curriculum structure in PASMS's ECOSYSTEM.md if added
+
+## 8. FOUNDATIONAL MATHEMATICS (Math2 — Basic Mathematics, Serge Lang)
+
+### Key Takeaways:
+- **Foundational content**: Integers, linear equations, real numbers, quadratic equations are core algebra topics.
+- **Logical progression**: Numbers → equations → real numbers → quadratics. Lang's approach emphasizes clarity and logical progression.
+- **Intended use**: One-year high school course (3rd/4th year), complementary reference for earlier grades, or one-semester college review. Prepares students for calculus, linear algebra, etc.
+
+### PASMS/Ecosystem Applications:
+- **Grading scale mapping**: The American grading scale (F<70, C 70-79, B 80-89, A 90-100) is a pragmatic application of foundational math — it maps percent ranges to letter grades. The logical progression is: raw score → percent → letter → pass/fail.
+- **Skorz rubric mapping**: The Pedalion 4-level rubric (Exemplary/Proficient/Developing/Beginning) mapped to percent/letter and further derived to bloom_level/formative_checks/difficulty_level from assignmentType/difficultyColor exemplifies Lang's progression: concrete (rubric levels) → abstract (bloom levels, difficulty) → applied (grades).
+- **PASMS subject boundaries**: Confirmed: chemistry = grade 7, physics = grade 8+, biology = grade 4+, geology = grade 3+, general science before grade 3. Lang's progression supports this: foundational math (integers, equations) comes before advanced topics.
+- **Class Glasses student progress**: The grade tracking (pointsScored/pointsPossible, percent) is directly applicable of Lang's math — it's the practical implementation of "numbers → percent → letter."
+
+### Action Items:
+- Document the grade mapping logic (percent → letter → pass/fail) in Skorz's grading.mjs with clear comments
+- Ensure Pedalion's rubric-to-grade mapping follows the same logical progression
+- For Class Glasses, display student progress using the same number/percent/letter hierarchy consistently
+- If any math content is added to the curriculum, follow Lang's progression: start with integers/numbers, then equations, then real numbers, then quadratics/complex topics
+
+## 9. CHEMISTRY & PHYSICS CONTENT (Chemistry2, Physics2 — grade-appropriate)
+
+### Key Takeaways from Chemistry2 (grade 7):
+- Matter and energy, atomic structure, periodic table, bonding, chemical reactions, electrochemistry, the mole, solutions, acids and bases, gases
+- The "For Dummies" style shows how to explain complex topics simply for students
+
+### Key Takeaways from Physics2 (grade 8+):
+- Rotational motion, mechanical properties of fluids, kinetic theory and thermodynamics, oscillations and waves, electrostatics and electric current, magnetism, modern physics
+- State board competency statements show how to frame learning objectives (what students should be able to do after studying each unit) — useful for writing assignment rubrics
+
+### PASMS/Ecosystem Applications:
+- **Skorz science grading**: If Skorz captures student work in science subjects, the grade mappings and rubric structures should align with these grade-appropriate topics. The single grading authority (`gradeFromPercent`) should work regardless of subject.
+- **Pedalion worksheet content**: The scan-ready worksheets (e.g., worksheet 100043 "Colors and Art") could incorporate science topics from these grade-appropriate frameworks. The worksheet ID system and external_ref_id tracking already supports this.
+- **Class Glasses science analytics**: If Class Glasses displays science subject performance, the competency-statement style from Physics2 ("what students should be able to do after studying each unit") could inform the analytics labels and progress tracking.
+- **PASMS subject grade boundaries**: The confirmed boundaries (chemistry=7, physics=8+, biology=4+, geology=3+) should be documented and enforced wherever subject-specific grading occurs.
+
+### Action Items:
+- Document the grade-level subject boundaries in PASMS's ECOSYSTEM.md and ensure all apps reference them
+- If Skorz adds science subject grading, ensure the rubric and grade mappings align with the grade-appropriate topics
+- If Pedalion adds science worksheets, use the competency-statement format for learning objectives
+- Ensure Class Glasses analytics can disaggregate by subject and grade level, respecting the boundaries
+
+## 10. ELECTRONICS & STEM (Electronics1 — Basic Electronics, grade 10)
+
+### Key Takeaways:
+- Units: Passive Components, Basics of Semiconductors, Semiconductor Diode, Power Supplies, Transistors, FETs, Logic Gates
+- Teaching approach: Objective-oriented, practical, relevant, job-oriented. Learner-focused facilitation: brainstorming (non-judgmental idea generation), demonstration, practical exercises, reflection, sharing, collaboration, exploration, innovation.
+- Curriculum goals: Develop linguistic and mathematical skills, science knowledge, ICT, environment, health, population, life skills; preserve arts/aesthetics, humanistic norms; respect ethnicity, gender, disabilities, languages, religions, cultures, regional diversity, human rights, social values.
+
+### PASMS/Ecosystem Applications:
+- **STEM content integration**: If PASMS adds STEM/electronics content, the learner-focused facilitation methods (brainstorming, demonstration, practical exercises) are useful for structuring hands-on content.
+- **Skorz project-based grading**: The "practical exercises, reflection, sharing, collaboration" model could inform how Skorz captures and grades student projects, not just bubble-sheet answers.
+- **Pedalion curriculum integration**: The objective-oriented, practical approach could integrate with Pedalion's worksheet/rubric system — each worksheet could have a "STEM extension" component.
+- **Class Glasses STEM analytics**: If Class Glasses tracks STEM subject performance, the respect for ethnicity, gender, disabilities, languages, religions, cultures principle should guide the display and avoid bias.
+
+### Action Items:
+- If STEM content is added to any app, structure it using the facilitation cycle: brainstorming → demonstration → practical exercise → reflection → sharing → collaboration → innovation
+- Ensure any grading/capture of STEM projects in Skorz uses the same local-first, PASMS-integrated approach as other subjects
+- Document the STEM content scope and sequence in PASMS's ECOSYSTEM.md
+- Audit Class Glasses analytics for bias across ethnicity, gender, disability, language, religion, culture dimensions
+
+---
+
+## CROSS-CUTTING SYNTHESIS: How Book Learnings Improve the PASMS Ecosystem
+
+### 1. Architecture & Boundaries
+**Before**: Loose coupling between apps; data flows were implicit; hardcoded values bypassed security.
+**After**: Explicit PASMS-HANDOFF comment conventions at every app boundary; versioned data contracts (worksheet IDs, grade records, student IDs); isolated critical modules (grading engine, data bridge, worksheet loader) with clear interfaces.
+
+### 2. Security by Design
+**Before**: P0 fixes were reactive (auth bypass, hardcoded hash); defense was after-the-fact.
+**After**: Defense in depth is baked in: least privilege at every layer (API routes + Firestore rules + IPC + UI), secrets never in client bundles, secure defaults (Cookie Banner auto-reject), and documented error handling that fails safely.
+
+### 3. Testable Critical Paths
+**Before**: 15/15 tests passing was the goal; critical paths were assumed working.
+**After**: Explicit critical-path testing for every change: auth + role + body validation + business logic. Lightweight checks for auth flows, grading engine, data bridge schema, worksheet path containment. The "Anti-Error Rule" is systematized, not ad-hoc.
+
+### 4. Data Integrity & Visualization
+**Before**: Charts existed; data-ink ratio was not consciously applied; lie factor was unchecked.
+**After**: All Class Glasses analytics follow Tufte's data-ink ratio; graphical integrity is verified (lie factor ≈ 1); small multiples replace 3D charts; all percent bars are linearly proportional; data density is high but clarity is paramount.
+
+### 5. Logical Progression & Grade Mapping
+**Before**: Grade scales were arbitrary; subject boundaries were undocumented; progression from numbers to letters was inconsistent.
+**After**: Lang's logical progression (numbers → equations → real numbers → quadratics) maps to PASMS's progression (raw score → percent → letter → pass/fail); subject boundaries (chemistry=7, physics=8+, biology=4+, geology=3+) are documented and enforced; grade mapping is consistent across all 4 apps.
+
+### 6. Pedagogy & Student Experience
+**Before**: Content delivery was static; feedback was limited to grades; mistakes were final.
+**After**: KidsCoding1's "learning by doing" model influences any coding/quiz features; "learning from mistakes" feedback is incorporated; Pedalion rubrics include formative_checks and difficulty_level; Skorz captures not just answers but incorrect notes and formative feedback; Class Glasses displays progress with encouragement, not just rankings.
+
+### 7. Mobile & Accessibility
+**Before**: Mobile support was afterthought; tap targets were default; forms were desktop-style.
+**After**: Bottom tab navigation for core sections; tap targets ≥ 40px; forms have clear labels, visible errors, minimal steps; loading/disabled states provide feedback; prefers-reduce-motion support is implemented (Class Glasses already has this); focus-visible states are standard for all interactive elements.
+
+### 8. STEM & Cross-Subject Integration
+**Before**: Subjects were siloed; grade boundaries were guesswork; cross-subject tracking was manual.
+**After**: Grade-level subject boundaries are documented and enforced; STEM content uses learner-focused facilitation (brainstorming → demonstration → practical → reflection → sharing → collaboration → innovation); cross-subject tracking respects the hierarchy; Class Glasses can disaggregate by subject and grade level.
+
+---
+
+## IMMEDIATE ACTION ITEMS (Prioritized)
+
+### High Priority (do within 2 sprints):
+1. [ ] Audit all API routes for input validation — ensure every POST/PUT/DELETE validates request body shape before processing (from Building Secure & Reliable Systems)
+2. [ ] Document the PASMS-HANDOFF comment convention in each project's ECOSYSTEM.md, with examples for worksheet IDs, grade records, student ID exchanges
+3. [ ] Audit Class Glasses charts/graphs for data-ink ratio and graphical integrity (from Tufte Statistics)
+4. [ ] Ensure all tap targets in Skorz web UI are ≥ 40px high and forms have clear labels/visible errors (from MobileDesign)
+5. [ ] Document grade-level subject boundaries (chemistry=7, physics=8+, biology=4+, geology=3+) in PASMS ECOSYSTEM.md and verify all apps reference them
+
+### Medium Priority (do within 1 month):
+6. [ ] Add lightweight unit tests for critical paths: grading engine (gradeFromRaw, gradeWithRubric), worksheet path containment, data bridge schema validation (from Software Development, Design and Coding)
+7. [ ] Create a secrets inventory: list every file, env var, and credential used across the ecosystem, mark each as "committed to repo," "in env files," or "external only" (from Building Secure & Reliable Systems)
+8. [ ] Audit all 7 theme colors in Class Glasses for consistent accessibility contrast (from Design improvements handoff)
+9. [ ] Document the logical progression of grade mapping (raw score → percent → letter → pass/fail) in Skorz grading.mjs with clear comments (from Math2)
+10. [ ] If any coding education feature is added, structure it using KidsCoding1's "one concept at a time, instant feedback, shareable results" model
+
+### Low Priority (do within 3 months):
+11. [ ] Audit Class Glasses for bias across ethnicity, gender, disability, language, religion, culture dimensions in analytics display (from Electronics1)
+12. [ ] If STEM content is added to any app, structure using the facilitation cycle: brainstorming → demonstration → practical exercise → reflection → sharing → collaboration → innovation (from Electronics1)
+13. [ ] Add formative feedback features to Skorz (not just grades but "what was wrong and how to improve") influenced by KidsCoding1 pedagogy
+14. [ ] Audit all charts in all 4 apps for lie factor ≈ 1 and replace any with small multiples comparing across categories
+15. [ ] Document the complete ID scheme rationale (7 digits, no spaces, consistent across all 4 apps) in PASMS's ECOSYSTEM.md
+
+---
+
+## FILE LOCATION & REFERENCE
+
+This file should be referenced from:
+- `/home/anthony/Documents/Handoffs_Prompts/PASMS_PROJECT_MASTER_HANDOFF.txt` — add summary as checkpoint
+- `/home/anthony/Documents/Handoffs_Prompts/CLASSGLASSES_MASTER_HANDOFF_2026-12-20.txt` — add as "Book Learnings" section
+- `/home/anthony/Documents/AnthonyVault/05-Reference/` — sync as project-specific book notes
+- `/home/anthony/.config/opencode/BOOK_NOTES_CODING_BOOKS.md` — consider adding cross-references
+
+Save progress: This file represents a significant synthesis of book learnings applied to the PASMS ecosystem. Update the PASMS master handoff and consider syncing relevant sections to the Obsidian vault and claude-mem work state for durable memory.
