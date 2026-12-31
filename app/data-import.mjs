@@ -27,6 +27,7 @@ import { loadClosedPeriods } from './finance-period.mjs';
 export const IMPORT_TYPES = [
   'students', 'classes', 'teachers', 'attendance', 'grades', 'subjects',       // existing
   'staff', 'organizations', 'finance', 'payroll', 'staff_attendance', 'messages', // Task 2 additive
+  'behavioral_incidents', // Task 3: behavioral incident import
 ];
 
 const APP_NAME = 'Pacific Atlantic School Management System';
@@ -273,6 +274,24 @@ export async function importRows(type, rows, opts = {}) {
         // deterministic id when absent (no random); no-overwrite + duplicate detection
         m.message_id = safeDocId(explicitId || `msg-${slugId(m.from)}-${slugId(m.to)}-${slugId(m.created_at)}-${slugId(m.body).slice(0, 40)}`);
         valid.push(m);
+      } else if (type === 'behavioral_incidents') {
+        const status = (pick(r, ['status', 'type', 'incident_type']) || '').toLowerCase();
+        const rec = {
+          student_id: safeDocId(pick(r, ['student_id', 'student', 'student id']) || ''),
+          class_id: safeDocId(pick(r, ['class_id', 'class', 'class id']) || ''),
+          incident_type: pick(r, ['incident_type', 'type', 'incident']) ?? undefined,
+          description: pick(r, ['description', 'details']) ?? undefined,
+          occurred_at: pick(r, ['occurred_at', 'date', 'occurred at', 'timestamp']) || now(),
+          recorded_by: slug(pick(r, ['recorded_by', 'recorded by']) || 'import'),
+        };
+        if (!rec.student_id) throw new Error('student_id required');
+        if (!rec.class_id) throw new Error('class_id required');
+        if (!incident_type) throw new Error('incident_type required');
+        // validate status if provided
+        const STATUS_CHOICES = ['behavior', 'disruption', 'violation', 'infragression', 'other'];
+        if (status && !STATUS_CHOICES.includes(status)) throw new Error(`status must be one of: ${STATUS_CHOICES.join(', ')}`);
+        rec.status = status || 'other';
+        valid.push(rec);
       }
     } catch (e) { errors.push({ line, error: safeMsg(e) }); }
   }
@@ -370,6 +389,38 @@ function normalizeStaffAttendanceRow(r) {
   if (check_out_at != null) out.check_out_at = check_out_at;
   const school_id = safeDocId(pick(r, ['school_id']) || ''); if (school_id && school_id !== 'id-unnamed') out.school_id = school_id;
   return out;
+}
+
+// ---------- behavioral incident import (flat scalar; no secrets; no nested cells) ----------
+function normalizeBehavioralRow(r, now) {
+  const allowed = new Set(['student_id', 'class_id', 'incident_type', 'description', 'occurred_at', 'recorded_by', 'status']);
+  for (const key of Object.keys(r)) {
+    const nk = String(key ?? '').trim().toLowerCase().replace(/\s+/g, '_');
+    if (!allowed.has(nk)) throw new Error(`unknown field: ${key}`);
+    const v = r[key];
+    if (v == null || v === '') continue;
+    if (!isScalar(v)) throw new Error(`field ${key} must be a flat scalar`);
+  }
+  const student_id = pick(r, ['student_id', 'student', 'student id']) || '';
+  if (!student_id) throw new Error('student_id required');
+  const class_id = pick(r, ['class_id', 'class', 'class id']) || '';
+  if (!class_id) throw new Error('class_id required');
+  const incident_type = pick(r, ['incident_type', 'type', 'incident']) || '';
+  if (!incident_type) throw new Error('incident_type required');
+  const status = (pick(r, ['status', 'type']) || 'behavior').toLowerCase();
+  const STATUS_CHOICES = ['behavior', 'disruption', 'violation', 'infragression', 'other'];
+  if (!STATUS_CHOICES.includes(status)) throw new Error(`status must be one of: ${STATUS_CHOICES.join(', ')}`);
+  const occurred_at = pick(r, ['occurred_at', 'date', 'occurred at', 'timestamp']) || now();
+  const recorded_by = pick(r, ['recorded_by', 'recorded by']) || 'import';
+  return {
+    student_id: safeDocId(student_id),
+    class_id: safeDocId(class_id),
+    incident_type,
+    description: pick(r, ['description', 'details']) ?? undefined,
+    occurred_at,
+    recorded_by,
+    status,
+  };
 }
 
 // Convenience: parse a file + normalize. bufferOrText + fileName.
